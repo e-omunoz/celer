@@ -16,6 +16,14 @@ export const BUILTIN_THEMES: { id: BuiltinTheme; label: string; light: boolean }
   { id: "contrast-light", label: "Alto contraste claro", light: true },
 ];
 
+/** Gentleman Sexy's own accent, used while the user keeps the default accent (Ajustes › Apariencia). */
+export const GENTLEMAN_ACCENT = "#FF4DA6";
+
+/** The accent a built-in theme shows: Gentleman Sexy turns the default accent pink; any chosen accent is kept. */
+export function themeAccent(theme: BuiltinTheme, accent: string, defaultAccent: string): string {
+  return theme === "gentleman" && accent.toLowerCase() === defaultAccent.toLowerCase() ? GENTLEMAN_ACCENT : accent;
+}
+
 /** A custom theme's id in `settings.theme` (and in the system light/dark choices): "custom:<id>". */
 export const CUSTOM_PREFIX = "custom:";
 

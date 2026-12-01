@@ -9,7 +9,8 @@ All notable changes to Celer are documented here. The format follows
 ### Added
 - **Gentleman Sexy theme**: a dark theme in pinks and gold (Ajustes › Apariencia). It comes with its own look: a pink
   logo and app icon (browser tab and desktop window), pink-and-gold spinners and progress bars with a mustache riding
-  them, a mustache on Gib and gentlemanly start-up captions. Any other theme keeps the regular Ember icon and loaders.
+  them, a mustache on Gib, gentlemanly start-up captions and a pink accent while the accent is still the default
+  one (a chosen accent is kept). Any other theme keeps the regular Ember icon and loaders.
 
 ## [2.5.0] - 2026-11-26
 

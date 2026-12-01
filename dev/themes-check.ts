@@ -11,6 +11,7 @@ import {
   duplicateTheme,
   exportThemeJson,
   importThemeJson,
+  themeAccent,
   isSafeColor,
   isSafeFont,
   newThemeId,
@@ -161,5 +162,13 @@ assert.equal(wcagLevel(7.2), "AAA");
 assert.equal(wcagLevel(4.6), "AA");
 assert.equal(wcagLevel(3.1), "AA grande");
 assert.equal(wcagLevel(2), "");
+
+// Gentleman Sexy brings its pink accent while the accent is still the default one; a chosen accent wins.
+assert.equal(themeAccent("gentleman", "#D97757", "#D97757"), "#FF4DA6", "Gentleman: default accent becomes pink");
+assert.equal(themeAccent("gentleman", "#d97757", "#D97757"), "#FF4DA6", "default accent compared without case");
+assert.equal(themeAccent("gentleman", "#3B82F6", "#D97757"), "#3B82F6", "Gentleman: a chosen accent is kept");
+for (const theme of BUILTIN_THEMES.filter((t) => t.id !== "gentleman")) {
+  assert.equal(themeAccent(theme.id, "#D97757", "#D97757"), "#D97757", `${theme.id}: accent unchanged`);
+}
 
 console.log("themes-check: ok");

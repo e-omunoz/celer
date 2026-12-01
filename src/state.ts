@@ -41,7 +41,7 @@ import { loadVariables, resolvedFor } from "./variableStore";
 import { RECOVERED_PREFIX, connLink, connectTimeText, markConn, markTab, tabLink } from "./connStatus";
 import { startConnWatch } from "./connWatch";
 import { labelColorOn, parseColor, toHex } from "./contrast";
-import { readCustomThemes, resolveTheme, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
+import { readCustomThemes, resolveTheme, themeAccent, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
 import { envOf, normalizeEnvironment } from "./environment";
 import { NO_TX, countStatements, reminderDue, txAfterRun, txDuration, txReminderText, txThresholds } from "./txWatch";
 import { gibDisplayName, gibShownIn, gibTint, normalizeGibPrefs, type GibPlace, type GibPrefs } from "./gib/prefs";
@@ -568,7 +568,7 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   const vars = custom ? themeVars(custom) : {};
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
   themeProps = Object.keys(vars);
-  const accent = vars["--accent"] ?? settings.accent;
+  const accent = vars["--accent"] ?? themeAccent(theme, settings.accent, defaultSettings.accent);
   root.style.setProperty("--accent", accent);
   // Gib's look, for every Gib on the page (App.css, "Gib: personalisation").
   const look = settings.gib ?? defaultSettings.gib;
