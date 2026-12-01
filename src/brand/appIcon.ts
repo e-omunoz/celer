@@ -12,6 +12,8 @@ const GENTLEMAN_ICON = "/brand/gentleman-icon.png";
 let windowIconGentleman = false;
 let wantedGentleman = false;
 let updating = false;
+// The icon this window could not take: not tried again until the theme asks for the other one.
+let failedGentleman: boolean | null = null;
 
 export function applyAppIcon(gentleman: boolean) {
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -19,6 +21,8 @@ export function applyAppIcon(gentleman: boolean) {
   if (link && link.getAttribute("href") !== href) link.setAttribute("href", href);
   if (!isTauri()) return;
   wantedGentleman = gentleman;
+  if (gentleman === failedGentleman) return;
+  failedGentleman = null;
   if (!updating) void syncWindowIcon();
 }
 
@@ -31,7 +35,9 @@ async function syncWindowIcon() {
         await setWindowIcon(target);
         windowIconGentleman = target;
       } catch {
-        // No icon change on this window (or no permission): keep the one it has, and do not retry in a loop.
+        // No icon change on this window (or no permission): keep the one it has, and do not retry on every
+        // settings change.
+        failedGentleman = target;
         return;
       }
     }
