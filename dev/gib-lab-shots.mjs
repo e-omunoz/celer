@@ -17,7 +17,7 @@ import { pathToFileURL } from "node:url";
 import { connect, headlessBrowser, sleep } from "./cdp-lib.mjs";
 
 var BASE = (process.env.GIB_LAB_URL || "http://localhost:1420").replace(/\/$/, "");
-const ALL_THEMES = ["dark", "light", "darcula", "contrast", "contrast-light", "fjord", "sand"];
+const ALL_THEMES = ["dark", "light", "darcula", "contrast", "contrast-light", "fjord", "sand", "gentleman"];
 // Every size Gib is drawn at in the app (see LAB_SIZES in src/gib/GibLab.tsx).
 const ALL_SIZES = [34, 46, 72, 76, 84, 112, 120, 128, 150];
 

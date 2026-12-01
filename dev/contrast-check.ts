@@ -26,7 +26,7 @@ const block = (selector: string) => {
 };
 const dark = block(":root,\n[data-theme-preview=\"dark\"]");
 const themes: Record<string, Record<string, string>> = { dark };
-for (const name of ["light", "darcula", "fjord", "sand", "contrast", "contrast-light"]) {
+for (const name of ["light", "darcula", "fjord", "sand", "gentleman", "contrast", "contrast-light"]) {
   themes[name] = { ...dark, ...block(`:root[data-theme="${name}"]`) };
 }
 const atLeast = (theme: string, fg: string, bg: string, min: number) => {

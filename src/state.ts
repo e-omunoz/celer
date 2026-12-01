@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { api, errorText, isTauri } from "./api";
+import { applyAppIcon } from "./brand/appIcon";
 import { asRaw, raw } from "./raw";
 import { busy, endBusy, nextPaint, startBusy, updateBusy } from "./busy";
 import { cellText, codeOnly, exportStatement, firstKeyword, fromTableOf, formatSql, rowsLabel, isMutating, needsProductionConfirm, splitSql, statementAt, wherePosition } from "./sql";
@@ -40,7 +41,7 @@ import { loadVariables, resolvedFor } from "./variableStore";
 import { RECOVERED_PREFIX, connLink, connectTimeText, markConn, markTab, tabLink } from "./connStatus";
 import { startConnWatch } from "./connWatch";
 import { labelColorOn, parseColor, toHex } from "./contrast";
-import { readCustomThemes, resolveTheme, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
+import { readCustomThemes, resolveTheme, themeAccent, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
 import { envOf, normalizeEnvironment } from "./environment";
 import { NO_TX, countStatements, reminderDue, txAfterRun, txDuration, txReminderText, txThresholds } from "./txWatch";
 import { gibDisplayName, gibShownIn, gibTint, normalizeGibPrefs, type GibPlace, type GibPrefs } from "./gib/prefs";
@@ -567,7 +568,7 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   const vars = custom ? themeVars(custom) : {};
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
   themeProps = Object.keys(vars);
-  const accent = vars["--accent"] ?? settings.accent;
+  const accent = vars["--accent"] ?? themeAccent(theme, settings.accent, defaultSettings.accent);
   root.style.setProperty("--accent", accent);
   // Gib's look, for every Gib on the page (App.css, "Gib: personalisation").
   const look = settings.gib ?? defaultSettings.gib;
@@ -585,6 +586,8 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.
   root.style.setProperty("--accent-fg", vars["--accent-fg"] ?? labelOn(accent));
   root.style.fontSize = `${settings.fontSize}px`;
+  // The app icon follows the chosen theme, not a theme card under the pointer.
+  if (preview === undefined) applyAppIcon(theme === "gentleman");
   if (isTauri()) {
     import("@tauri-apps/api/window")
       .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(LIGHT_THEMES.has(theme) ? "light" : "dark"))

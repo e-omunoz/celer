@@ -51,6 +51,10 @@ const ACC_HEAD = `
     <rect class="acc-fill" x="15" y="76" width="25" height="40" rx="11"/>
     <rect class="acc-fill" x="160" y="76" width="25" height="40" rx="11"/>
     <path d="M24 84v24M176 84v24" stroke="#000" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g class="acc acc-mustache" display="none">
+    <path fill="#2B1A12" stroke="#2B1A12" stroke-width="1.6" stroke-linejoin="round" d="M100 116C94 111 86 112 80 117C76 120 71 120 70 115C69 111 73 109 75 112C73 114 75 117 79 115C85 111 93 116 100 121C107 116 115 111 121 115C125 117 127 114 125 112C127 109 131 111 130 115C129 120 124 120 120 117C114 112 106 111 100 116z"/>
+    <path d="M86 115q7-1 13 3M114 115q-7-1-13 3" stroke="#fff" stroke-opacity=".18" stroke-width="1.4" stroke-linecap="round"/>
   </g>`;
 const ACC_NECK = `
   <g class="acc acc-scarf" display="none">

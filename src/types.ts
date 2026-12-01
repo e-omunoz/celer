@@ -247,7 +247,7 @@ export interface ExportOptions {
   columnOrder?: { names: string[]; order: number[] } | null;
 }
 
-export type ThemeName = "system" | "light" | "dark" | "darcula" | "contrast" | "contrast-light" | "fjord" | "sand";
+export type ThemeName = "system" | "light" | "dark" | "darcula" | "contrast" | "contrast-light" | "fjord" | "sand" | "gentleman";
 /** A built-in theme, "system", or a custom theme ("custom:<id>", src/themes.ts). */
 export type ThemeChoice = ThemeName | `custom:${string}`;
 
