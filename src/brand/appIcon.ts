@@ -7,17 +7,37 @@ const FAVICON = "/favicon.svg";
 const GENTLEMAN_FAVICON = "/brand/gentleman-favicon.svg";
 const GENTLEMAN_ICON = "/brand/gentleman-icon.png";
 
+// The window starts with the bundled (Ember) icon. Changes run one at a time and always end on the latest wish,
+// so switching themes quickly never leaves the wrong icon behind.
 let windowIconGentleman = false;
+let wantedGentleman = false;
+let updating = false;
 
 export function applyAppIcon(gentleman: boolean) {
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   const href = gentleman ? GENTLEMAN_FAVICON : FAVICON;
   if (link && link.getAttribute("href") !== href) link.setAttribute("href", href);
-  if (!isTauri() || gentleman === windowIconGentleman) return;
-  windowIconGentleman = gentleman;
-  void setWindowIcon(gentleman).catch(() => {
-    windowIconGentleman = !gentleman;
-  });
+  if (!isTauri()) return;
+  wantedGentleman = gentleman;
+  if (!updating) void syncWindowIcon();
+}
+
+async function syncWindowIcon() {
+  updating = true;
+  try {
+    while (wantedGentleman !== windowIconGentleman) {
+      const target = wantedGentleman;
+      try {
+        await setWindowIcon(target);
+        windowIconGentleman = target;
+      } catch {
+        // No icon change on this window (or no permission): keep the one it has, and do not retry in a loop.
+        return;
+      }
+    }
+  } finally {
+    updating = false;
+  }
 }
 
 async function setWindowIcon(gentleman: boolean) {

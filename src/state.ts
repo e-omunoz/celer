@@ -586,7 +586,8 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.
   root.style.setProperty("--accent-fg", vars["--accent-fg"] ?? labelOn(accent));
   root.style.fontSize = `${settings.fontSize}px`;
-  applyAppIcon(theme === "gentleman");
+  // The app icon follows the chosen theme, not a theme card under the pointer.
+  if (preview === undefined) applyAppIcon(theme === "gentleman");
   if (isTauri()) {
     import("@tauri-apps/api/window")
       .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(LIGHT_THEMES.has(theme) ? "light" : "dark"))
