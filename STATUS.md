@@ -54,7 +54,7 @@ one has today.
   a script or CSV / JSON.
 - **Migrate**: connections from DBeaver (saved passwords only when asked) and DbVisualizer, with folders, production
   flags and Informix properties.
-- **Settings**: 8 themes (Celer Oscuro and Claro, Darcula, Fjord, Sand, high contrast dark and light, follow the
+- **Settings**: 9 themes (Celer Oscuro and Claro, Darcula, Fjord, Sand, Gentleman Sexy with its own pink app icon, high contrast dark and light, follow the
   system, with a theme for its light mode and one for its dark mode) with live previews; a theme editor makes custom
   themes from any built-in one (every token, fonts, radius, motion speed; live preview, WCAG contrast checks,
   `.celer-theme.json` export/import); sections grouped as General, Editor, Conexiones and IA y MCP; accent colour,

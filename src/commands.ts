@@ -71,6 +71,7 @@ const THEMES: { id: ThemeName; label: string }[] = [
   { id: "light", label: "Celer Claro" },
   { id: "darcula", label: "Darcula" },
   { id: "fjord", label: "Fjord" },
+  { id: "gentleman", label: "Gentleman Sexy" },
   { id: "sand", label: "Sand" },
   { id: "contrast", label: "Alto contraste oscuro" },
   { id: "contrast-light", label: "Alto contraste claro" },

@@ -3,13 +3,14 @@
 // on <html> over its base's `data-theme` (state.ts, applyTheme), so every component that reads the tokens follows
 // it, tear-off windows included (the settings are shared). Pure logic: no DOM here (dev/themes-check.ts).
 
-export type BuiltinTheme = "dark" | "light" | "darcula" | "fjord" | "sand" | "contrast" | "contrast-light";
+export type BuiltinTheme = "dark" | "light" | "darcula" | "fjord" | "sand" | "gentleman" | "contrast" | "contrast-light";
 
 export const BUILTIN_THEMES: { id: BuiltinTheme; label: string; light: boolean }[] = [
   { id: "dark", label: "Celer Oscuro", light: false },
   { id: "light", label: "Celer Claro", light: true },
   { id: "darcula", label: "Darcula", light: false },
   { id: "fjord", label: "Fjord", light: false },
+  { id: "gentleman", label: "Gentleman Sexy", light: false },
   { id: "sand", label: "Sand", light: true },
   { id: "contrast", label: "Alto contraste oscuro", light: false },
   { id: "contrast-light", label: "Alto contraste claro", light: true },
