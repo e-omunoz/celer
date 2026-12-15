@@ -6,6 +6,8 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-15
+
 ### Added
 - **Microsoft Entra ID sign-in** for SQL Server / Azure SQL / Synapse / Fabric, Azure Database for PostgreSQL and
   Azure Database for MySQL. The connection form has a new *Inicio de sesión* selector: **navegador** (opens the system
@@ -1095,7 +1097,8 @@ All notable changes to Celer are documented here. The format follows
 - Phase 1 client: SQL Server, Informix, SQLite and ODBC drivers, CodeMirror editor, canvas grid, table viewer,
   export, history and themes.
 
-[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/e-omunoz/celer/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/e-omunoz/celer/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/e-omunoz/celer/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/e-omunoz/celer/compare/v2.2.0...v2.3.0
