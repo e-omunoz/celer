@@ -60,6 +60,12 @@ export interface ConnConfig {
   password?: string | null;
   savePassword: boolean;
   integratedAuth: boolean;
+  /** "" (user and password, or Windows) | entra-auto | entra-password | entra-sp | entra-cli | entra-token: Microsoft Entra ID (connForm.ts ENTRA_METHODS). */
+  authMethod?: string;
+  /** Entra ID: tenant (id or domain); empty: any work or school account. */
+  entraTenant?: string;
+  /** Entra ID: application (client) id; empty: the public client of Azure CLI. */
+  entraClientId?: string;
   encryption: string;
   trustCert: boolean;
   /** Informix: "auto" (Client SDK if installed, else JDBC) | "jdbc" | "sqli" (Client SDK, ODBC) | "drda" (IBM CLI). */
@@ -474,6 +480,9 @@ export function emptyConn(kind: DbKind = "sqlite"): ConnConfig {
     password: "",
     savePassword: true,
     integratedAuth: false,
+    authMethod: "",
+    entraTenant: "",
+    entraClientId: "",
     encryption: kind === "mssql" ? "required" : "login",
     trustCert: true,
     informixMode: "auto",

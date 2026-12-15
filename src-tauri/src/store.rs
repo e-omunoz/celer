@@ -92,6 +92,31 @@ fn keyring_set(id: &str, value: &str) -> bool {
     set(id, &format!("{PARTS_MARK}{}", parts.len()))
 }
 
+/// A secret of the system's store read without a `Store` (the Entra refresh token, from the driver threads): whole,
+/// also when it was kept in parts. None when it is not there.
+pub(crate) fn secret_read(account: &str) -> Option<String> {
+    let first = keyring_get(account)?;
+    match parts_of(&first) {
+        Some(n) => (1..=n).map(|i| keyring_get(&part_account(account, i))).collect::<Option<String>>(),
+        None => Some(first),
+    }
+}
+
+/// Writes a secret to the system's store (no file fallback). False when the store did not take it.
+pub(crate) fn secret_write(account: &str, value: &str) -> bool {
+    mark_deleted(account, false);
+    keyring_set(account, value)
+}
+
+/// Deletes a secret written with `secret_write`.
+pub(crate) fn secret_forget(account: &str) {
+    mark_deleted(account, true);
+    delete_parts(account);
+    if let Ok(e) = keyring::Entry::new(keyring_service(), account) {
+        let _ = e.delete_credential();
+    }
+}
+
 /// Removes the parts of a long secret, if `id` was one.
 fn delete_parts(id: &str) {
     let Some(n) = keyring::Entry::new(keyring_service(), id).and_then(|e| e.get_password()).ok().as_deref().and_then(parts_of) else { return };

@@ -25,6 +25,7 @@ import type {
 } from "./types";
 import { defaultSettings, emptyConn, engineOf } from "./types";
 import { odbcNeedsPassword } from "./connTree";
+import { entraNeedsSecret, isEntra } from "./connForm";
 import { binaryKeysWritable, changeStatements, explainPrefix, paramNamesFor, selectLimit, upsertSql, whereOf } from "./sqlgen";
 import { bindParams, findParams, hasUnfilteredWrite, literalDialect, paramNames } from "./snippets";
 import { erNeighbourhood, erNeighbours, type ErEdge, type ErTable } from "./erLayout";
@@ -1272,6 +1273,8 @@ export function answerPassword(value: string | null) {
 
 function needsPassword(conn: ConnSummary) {
   const network = conn.kind !== "sqlite" && (conn.kind !== "odbc" || odbcNeedsPassword(conn));
+  // Microsoft Entra ID signs in on its own (browser, refresh token, Azure CLI): only some methods keep a secret.
+  if (isEntra(conn) && !entraNeedsSecret(conn.authMethod)) return false;
   return !conn.integratedAuth && network && !conn.hasPassword && !state.passwords[conn.id];
 }
 

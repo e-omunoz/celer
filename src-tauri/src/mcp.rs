@@ -2719,6 +2719,8 @@ fn default_origin() -> String {
 
 /// Bucle principal de `celer --mcp`: JSON-RPC por stdio, un mensaje por línea.
 pub fn serve_stdio() -> i32 {
+    // No one to look at a browser: Microsoft Entra ID connections only sign in silently here.
+    crate::entra::allow_browser(false);
     let rt = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

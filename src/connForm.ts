@@ -9,6 +9,24 @@ const NETWORK: DbKind[] = ["postgres", "mysql", "mssql", "informix"];
 
 export const isNetwork = (kind: DbKind) => NETWORK.includes(kind);
 
+/** Microsoft Entra ID sign-in methods (src-tauri/src/entra.rs). `secret`: the password field holds a secret. */
+export const ENTRA_METHODS = [
+  { value: "entra-auto", label: "Microsoft Entra ID · navegador", hint: "Abre el navegador para iniciar sesión (admite MFA) y recuerda la sesión.", secret: "" },
+  { value: "entra-password", label: "Microsoft Entra ID · usuario y contraseña", hint: "No sirve si la cuenta exige MFA o acceso condicional.", secret: "Contraseña" },
+  { value: "entra-sp", label: "Microsoft Entra ID · service principal", hint: "Aplicación con secreto de cliente: tenant, id de aplicación y secreto.", secret: "Secreto del cliente" },
+  { value: "entra-cli", label: "Microsoft Entra ID · Azure CLI", hint: "Usa la sesión de «az login» de este equipo.", secret: "" },
+  { value: "entra-token", label: "Microsoft Entra ID · token de acceso", hint: "Un token ya obtenido (caduca en torno a una hora).", secret: "Token de acceso" },
+] as const;
+
+/** The engines that sign in with Microsoft Entra ID. */
+export const supportsEntra = (kind: DbKind) => kind === "mssql" || kind === "postgres" || kind === "mysql";
+
+/** The connection signs in with Microsoft Entra ID. */
+export const isEntra = (cfg: { kind: DbKind; authMethod?: string }) => supportsEntra(cfg.kind) && Boolean(cfg.authMethod?.startsWith("entra"));
+
+/** The Entra method keeps a secret in the password field (so the connection may need it asked for). */
+export const entraNeedsSecret = (method: string | undefined) => ENTRA_METHODS.some((m) => m.value === method && m.secret !== "");
+
 /** The fields of the form that apply to this connection (the others are hidden, not disabled). */
 export interface VisibleFields {
   file: boolean;
@@ -19,6 +37,14 @@ export interface VisibleFields {
   password: boolean;
   savePassword: boolean;
   integratedAuth: boolean;
+  /** The «Inicio de sesión» selector (Microsoft Entra ID), and the fields of the chosen method. */
+  entra: boolean;
+  entraTenant: boolean;
+  entraClient: boolean;
+  /** What the chosen Entra method does ("" without one). */
+  entraHint: string;
+  userLabel: string;
+  passwordLabel: string;
   database: boolean;
   instance: boolean;
   /** "Instancia" (SQL Server) or "INFORMIXSERVER". */
@@ -36,14 +62,17 @@ export interface VisibleFields {
 export function visibleFields(cfg: ConnConfig): VisibleFields {
   const kind = cfg.kind;
   const network = isNetwork(kind);
-  const windows = kind === "mssql" && cfg.integratedAuth;
+  const entra = isEntra(cfg);
+  const method = entra ? (cfg.authMethod ?? "") : "";
+  const windows = kind === "mssql" && cfg.integratedAuth && !entra;
   // Generic ODBC: the user only when the connection string does not carry it. The password always has its field, so
   // it is kept in the credential store (a PWD= in the string is moved there on save).
   const odbcUser = kind === "odbc" && !/(^|;)\s*UID\s*=/i.test(cfg.odbcConnStr);
   const odbcPassword = kind === "odbc";
   const tls = kind === "postgres" || kind === "mysql" || kind === "mssql";
-  const user = (network && !windows) || odbcUser;
-  const password = (network && !windows) || odbcPassword;
+  // Entra: a service principal and Azure CLI have no user; the others take it as the account (optional with the browser).
+  const user = (network && !windows && method !== "entra-sp" && method !== "entra-cli" && !(method === "entra-token" && kind === "mssql")) || odbcUser;
+  const password = (network && !windows && (!entra || entraNeedsSecret(method))) || odbcPassword;
   return {
     file: kind === "sqlite",
     odbc: kind === "odbc",
@@ -52,7 +81,13 @@ export function visibleFields(cfg: ConnConfig): VisibleFields {
     user,
     password,
     savePassword: password,
-    integratedAuth: kind === "mssql",
+    integratedAuth: kind === "mssql" && !entra,
+    entra: supportsEntra(kind),
+    entraTenant: entra && method !== "entra-token",
+    entraClient: method === "entra-auto" || method === "entra-password" || method === "entra-sp",
+    entraHint: ENTRA_METHODS.find((m) => m.value === method)?.hint ?? "",
+    userLabel: method === "entra-auto" ? "Cuenta (opcional)" : method === "entra-password" ? "Cuenta de Entra ID" : kind === "mssql" || !entra ? "Usuario" : "Usuario (cuenta de Entra ID)",
+    passwordLabel: ENTRA_METHODS.find((m) => m.value === method)?.secret || "Contraseña",
     database: network,
     // DRDA has no INFORMIXSERVER: the IBM CLI reaches the database by host and port.
     instance: kind === "mssql" || (kind === "informix" && cfg.informixMode !== "drda"),
@@ -239,7 +274,10 @@ export function applyJdbcUrl(cfg: ConnConfig, url: string): { cfg: ConnConfig; n
     next.port = info.port ?? defaultPort(next);
     next.database = info.database ?? "";
     if (info.user) next.user = info.user;
-    if (info.kind === "mssql") next.integratedAuth = info.integratedAuth ?? false;
+    if (info.kind === "mssql") {
+      next.authMethod = info.authMethod ?? "";
+      next.integratedAuth = !info.authMethod && (info.integratedAuth ?? false);
+    }
     if (info.encryption) next.encryption = info.encryption;
     if (info.trustCert !== undefined) next.trustCert = info.trustCert;
     next.extra = info.params ?? "";
@@ -247,7 +285,8 @@ export function applyJdbcUrl(cfg: ConnConfig, url: string): { cfg: ConnConfig; n
     if (next.instance) filled.push(`${info.kind === "informix" ? "INFORMIXSERVER" : "instancia"} ${next.instance}`);
     filled.push(`puerto ${next.port ?? "predeterminado"}`);
     if (next.database) filled.push(`base ${next.database}`);
-    if (next.integratedAuth) filled.push("autenticación de Windows");
+    if (next.authMethod?.startsWith("entra")) filled.push(ENTRA_METHODS.find((m) => m.value === next.authMethod)?.label ?? "Microsoft Entra ID");
+    else if (next.integratedAuth) filled.push("autenticación de Windows");
     else if (info.user) filled.push(`usuario ${info.user}`);
     if (info.kind === "informix") filled.push(next.informixMode === "drda" ? "protocolo DRDA" : "protocolo SQLI");
     if (info.encryption) filled.push(ENCRYPTION_LABEL[info.encryption] ?? info.encryption);

@@ -5,7 +5,7 @@ import { api } from "../api";
 import { browseSqlite, connect, copyText, formatMs, plainError, setState, state, submitConnection, testConnection } from "../state";
 import { knownFolders } from "../connManage";
 import { ENGINES, emptyConn, emptySsh, engineOf, type ConnConfig, type ConnSummary, type ConnTestReport, type DbKind, type SshConfig } from "../types";
-import { applyJdbcUrl, defaultPort, hasErrors, looksLikeJdbcUrl, validateConn, visibleFields, withInstanceName, type FieldIssue, type IssueField } from "../connForm";
+import { ENTRA_METHODS, applyJdbcUrl, defaultPort, hasErrors, looksLikeJdbcUrl, validateConn, visibleFields, withInstanceName, type FieldIssue, type IssueField } from "../connForm";
 import { Dialog } from "./Modals";
 import { EnvChip } from "./ConsoleSafety";
 import { ENV_SWATCHES, ENVIRONMENTS, envIdOf, envPatch, envSuggestions, type EnvId } from "../environment";
@@ -261,6 +261,9 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
   };
   const fix = (patch: Partial<ConnConfig>) => setCfg({ ...cfg(), ...patch });
 
+  /** The sign-in method: Microsoft Entra ID replaces Windows authentication, which is a checkbox of its own. */
+  const pickAuth = (method: string) => fix({ authMethod: method, integratedAuth: method ? false : cfg().integratedAuth });
+
   function pickEngine(next: DbKind) {
     const base = emptyConn(next);
     const current = cfg();
@@ -493,18 +496,46 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
             </label>
           </Show>
 
+          <Show when={show().entra}>
+            <label class="field">
+              <span>Inicio de sesión</span>
+              <select value={cfg().authMethod ?? ""} onChange={(event) => pickAuth(event.currentTarget.value)}>
+                <option value="">{kind() === "mssql" ? "Usuario y contraseña de SQL Server (o Windows)" : "Usuario y contraseña"}</option>
+                <For each={ENTRA_METHODS}>{(method) => <option value={method.value}>{method.label}</option>}</For>
+              </select>
+              <Show when={show().entraHint}><small class="field-hint">{show().entraHint}</small></Show>
+            </label>
+          </Show>
+
+          <Show when={show().entraTenant || show().entraClient}>
+            <div class="form-row">
+              <Show when={show().entraTenant}>
+                <label class="field grow">
+                  <span>Tenant <Show when={cfg().authMethod !== "entra-sp"}><small class="muted">(opcional)</small></Show></span>
+                  <input value={cfg().entraTenant ?? ""} spellcheck={false} placeholder="id o dominio, p. ej. contoso.onmicrosoft.com" onInput={(event) => set("entraTenant", event.currentTarget.value)} />
+                </label>
+              </Show>
+              <Show when={show().entraClient}>
+                <label class="field grow">
+                  <span>Id de aplicación (cliente) <Show when={cfg().authMethod !== "entra-sp"}><small class="muted">(opcional)</small></Show></span>
+                  <input value={cfg().entraClientId ?? ""} spellcheck={false} placeholder={cfg().authMethod === "entra-sp" ? "obligatorio" : "por defecto, el cliente público de Azure CLI"} onInput={(event) => set("entraClientId", event.currentTarget.value)} />
+                </label>
+              </Show>
+            </div>
+          </Show>
+
           <Show when={show().user || show().password}>
             <div class="form-row">
               <Show when={show().user}>
                 <label class="field grow">
-                  <span>Usuario</span>
+                  <span>{show().userLabel}</span>
                   <input value={cfg().user} spellcheck={false} aria-invalid={invalid("user")} onInput={(event) => set("user", event.currentTarget.value)} onBlur={() => touch("user")} />
                   <FieldMessages issues={issuesOf("user")} onFix={fix} />
                 </label>
               </Show>
               <Show when={show().password}>
                 <label class="field grow">
-                  <span>Contraseña</span>
+                  <span>{show().passwordLabel}</span>
                   <input type="password" value={cfg().password ?? ""} placeholder={editing() ? "sin cambios" : ""} onInput={(event) => set("password", event.currentTarget.value)} />
                 </label>
               </Show>

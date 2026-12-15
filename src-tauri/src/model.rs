@@ -169,6 +169,20 @@ pub struct ConnConfig {
     pub save_password: bool,
     /// SQL Server: autenticación integrada de Windows.
     pub integrated_auth: bool,
+    /// "" | "password" (usuario y contraseña) | "entra-auto" | "entra-password" | "entra-sp" | "entra-cli" |
+    /// "entra-token": Microsoft Entra ID (src/entra.rs), for SQL Server, PostgreSQL and MySQL.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub auth_method: String,
+    /// Entra ID: tenant (id or domain); empty: "organizations".
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub entra_tenant: String,
+    /// Entra ID: application (client) id; empty: the public client of Azure CLI.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub entra_client_id: String,
+    /// The Entra access token a SQL Server connection logs in with: set by `entra::apply` on the copy the driver
+    /// opens, never read from or written to disk.
+    #[serde(skip)]
+    pub aad_token: Option<String>,
     /// SQL Server: "required" | "login" | "off".
     pub encryption: String,
     pub trust_cert: bool,
@@ -297,6 +311,10 @@ impl Default for ConnConfig {
             password: None,
             save_password: true,
             integrated_auth: false,
+            auth_method: String::new(),
+            entra_tenant: String::new(),
+            entra_client_id: String::new(),
+            aad_token: None,
             encryption: "required".into(),
             trust_cert: true,
             informix_mode: "drda".into(),
@@ -318,6 +336,11 @@ impl Default for ConnConfig {
 }
 
 impl ConnConfig {
+    /// The connection signs in with Microsoft Entra ID (only SQL Server, PostgreSQL and MySQL have it).
+    pub fn uses_entra(&self) -> bool {
+        self.auth_method.starts_with("entra") && matches!(self.kind, DbKind::Mssql | DbKind::Postgres | DbKind::Mysql)
+    }
+
     /// The environment and the production flag agree: a connection saved before environments existed with the
     /// production flag is "prod"; "prod" is always production and the other built-in environments never are. An
     /// unknown environment (a later version's) is left as it is. src/environment.ts does the same.
