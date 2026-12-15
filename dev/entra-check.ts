@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { ENTRA_METHODS, applyJdbcUrl, entraNeedsSecret, isEntra, supportsEntra, visibleFields } from "../src/connForm.ts";
 import { entraMethodOf } from "../src/migrateParse.ts";
+import { exportConnectionsJson, parseConnectionsJson } from "../src/connTree.ts";
 import { emptyConn, type ConnConfig } from "../src/types.ts";
 
 const conn = (patch: Partial<ConnConfig>): ConnConfig => ({ ...emptyConn(patch.kind ?? "mssql"), ...patch });
@@ -86,5 +87,17 @@ assert.equal(applied.cfg.integratedAuth, true);
 applied = applyJdbcUrl(applied.cfg, "jdbc:sqlserver://srv3:1433;user=app;password=x")!;
 assert.equal(applied.cfg.authMethod, "");
 assert.equal(applied.cfg.integratedAuth, false);
+
+// Export and import: the method travels only when set, with its tenant and client; a file without it is unchanged.
+const plain = JSON.parse(exportConnectionsJson([conn({ kind: "mssql", name: "a" })], [], new Date())).connections[0];
+assert.ok(!("authMethod" in plain) && !("entraTenant" in plain) && !("entraClientId" in plain), "no Entra keys without a method");
+const entraConn = conn({ kind: "postgres", name: "b", authMethod: "entra-sp", entraTenant: "contoso.onmicrosoft.com", entraClientId: "0000-1111", password: "secret" });
+const exported = exportConnectionsJson([entraConn], [], new Date());
+assert.ok(!exported.includes("secret"), "the secret never travels");
+const back = parseConnectionsJson(exported).connections[0];
+assert.deepEqual([back.authMethod, back.entraTenant, back.entraClientId, back.integratedAuth], ["entra-sp", "contoso.onmicrosoft.com", "0000-1111", false]);
+const noMethod = parseConnectionsJson(JSON.stringify({ format: "celer-connections", version: 1, connections: [{ kind: "mssql", authMethod: "bogus", entraTenant: "x" }] })).connections[0];
+assert.equal(noMethod.authMethod, undefined, "an unknown method is not taken");
+assert.equal(noMethod.entraTenant, undefined);
 
 console.log("entra-check: ok");

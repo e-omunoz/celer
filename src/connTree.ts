@@ -351,6 +351,10 @@ export function exportConnectionsJson(conns: ConnConfig[], folders: string[], ex
     }
     if (conn.startupSql) out.startupSql = conn.startupSql;
     if (conn.keepaliveMin) out.keepaliveMin = conn.keepaliveMin;
+    // Microsoft Entra ID (only for connections that use it, so the others export exactly as before it existed).
+    if (conn.authMethod) out.authMethod = conn.authMethod;
+    if (conn.authMethod && conn.entraTenant) out.entraTenant = conn.entraTenant;
+    if (conn.authMethod && conn.entraClientId) out.entraClientId = conn.entraClientId;
     // The SSH tunnel's settings, never its secrets (only for connections that have one).
     const ssh = portableSsh(conn.ssh);
     if (ssh) out.ssh = ssh;
@@ -491,6 +495,12 @@ export function parseConnectionsJson(text: string): { connections: ConnConfig[];
       } else if (typeof value === want) cfg[key] = value;
     }
     if (typeof item.keepaliveMin === "number" && Number.isInteger(item.keepaliveMin) && item.keepaliveMin > 0) cfg.keepaliveMin = Math.min(item.keepaliveMin, 1440);
+    if (typeof item.authMethod === "string" && item.authMethod.startsWith("entra-")) {
+      cfg.authMethod = item.authMethod;
+      cfg.integratedAuth = false;
+      if (typeof item.entraTenant === "string") cfg.entraTenant = item.entraTenant;
+      if (typeof item.entraClientId === "string") cfg.entraClientId = item.entraClientId;
+    }
     cfg.id = "";
     cfg.password = "";
     const ssh = readSsh(item.ssh);
