@@ -1517,6 +1517,16 @@ fn warehouse_table_ddl(engine: Engine, table: &str, t: &TableParts) -> String {
 }
 
 async fn connect_client(cfg: &ConnConfig, database: Option<String>) -> Result<Cli> {
+    // Microsoft Entra ID: the token is asked for on every open, so a session that outlives its token signs in again.
+    let applied;
+    let cfg = if cfg.uses_entra() {
+        let mut c = cfg.clone();
+        crate::entra::apply(&mut c)?;
+        applied = c;
+        &applied
+    } else {
+        cfg
+    };
     let mut config = Config::new();
     let host = if cfg.host.trim().is_empty() {
         "localhost"
@@ -1549,7 +1559,9 @@ async fn connect_client(cfg: &ConnConfig, database: Option<String>) -> Result<Cl
     // tiberius corta por defecto una respuesta que tarde más de 30 s (una consulta larga de Synapse, por ejemplo):
     // aquí la consulta dura lo que tenga que durar y se para con Cancelar.
     config.command_timeout(None);
-    if cfg.integrated_auth {
+    if let Some(token) = cfg.aad_token.as_deref().filter(|_| cfg.uses_entra()) {
+        config.authentication(AuthMethod::aad_token(token));
+    } else if cfg.integrated_auth {
         #[cfg(windows)]
         config.authentication(AuthMethod::Integrated);
         #[cfg(not(windows))]
@@ -1561,6 +1573,8 @@ async fn connect_client(cfg: &ConnConfig, database: Option<String>) -> Result<Cl
         ));
     }
     config.encryption(match cfg.encryption.as_str() {
+        // A token travels in the login: Azure refuses it without encryption.
+        _ if cfg.uses_entra() => EncryptionLevel::Required,
         "off" => EncryptionLevel::NotSupported,
         "login" => EncryptionLevel::Off,
         _ => EncryptionLevel::Required,

@@ -1,4 +1,5 @@
 mod drivers;
+mod entra;
 #[cfg(test)]
 mod engine_tests;
 mod errlog;
@@ -501,6 +502,7 @@ fn delete_connection(window: tauri::WebviewWindow, state: State<'_, Arc<AppState
         }
         state.store.delete_password(&account);
     }
+    entra::forget(&id);
     {
         let mut conns = state.conns.lock();
         conns.retain(|c| c.id != id);

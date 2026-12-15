@@ -1416,6 +1416,16 @@ fn open_client(
     tls: &MakeTlsConnector,
     notices: Option<Arc<Mutex<Vec<String>>>>,
 ) -> Result<Client> {
+    // Microsoft Entra ID: the token is the password, asked for on every open (it lasts about an hour).
+    let applied;
+    let cfg = if cfg.uses_entra() {
+        let mut c = cfg.clone();
+        crate::entra::apply(&mut c)?;
+        applied = c;
+        &applied
+    } else {
+        cfg
+    };
     let mut config: Config = conn_string(cfg, database)?
         .parse()
         .map_err(|e: ::postgres::Error| anyhow!("Configuración de conexión no válida: {e}"))?;

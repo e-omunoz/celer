@@ -6,6 +6,18 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Microsoft Entra ID sign-in** for SQL Server / Azure SQL / Synapse / Fabric, Azure Database for PostgreSQL and
+  Azure Database for MySQL. The connection form has a new *Inicio de sesión* selector: **navegador** (opens the system
+  browser on Connect, authorization code + PKCE; a browser already signed in to the work account goes through without
+  typing, and MFA works), **usuario y contraseña** (not for accounts that need MFA), **service principal**, **Azure CLI**
+  (`az login` of the machine) and a **pasted token**. After the first sign-in the refresh token lives in the system's
+  credential store, so the next connections, and a session that outlives its token (about an hour), renew it without
+  opening anything. The MCP server only signs in silently. Tenant and application id are optional (by default any
+  work or school account and the public client of Azure CLI); a JDBC URL with `authentication=ActiveDirectory…` fills
+  the form. SQL Server uses the TDS federated login; PostgreSQL and MySQL take the token as the password (MySQL with the
+  cleartext plugin over TLS), and without a user they take the account's name from the token.
+
 ## [2.5.0] - 2026-11-26
 
 ### Added

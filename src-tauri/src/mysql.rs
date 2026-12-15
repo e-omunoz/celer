@@ -775,6 +775,8 @@ pub struct MysqlDriver {
     /// `None` mientras la tiene el hilo lector o si se perdió (se reabre al usarla).
     conn: Option<Conn>,
     opts: Opts,
+    /// The connection as configured when it signs in with Microsoft Entra ID: a reopened connection asks for a token.
+    entra: Option<ConnConfig>,
     conn_id: Arc<AtomicU32>,
     busy: Arc<AtomicBool>,
     autocommit: bool,
@@ -797,6 +799,13 @@ pub struct MysqlDriver {
 
 impl MysqlDriver {
     pub fn connect(cfg: ConnConfig) -> Result<MysqlDriver> {
+        // Microsoft Entra ID: the token is the password (asked for again whenever the connection is reopened, see
+        // `ensure_conn`); the original is kept for that.
+        let entra = cfg.uses_entra().then(|| cfg.clone());
+        let mut cfg = cfg;
+        if entra.is_some() {
+            crate::entra::apply(&mut cfg)?;
+        }
         let extra = parse_extra(&cfg.extra)?;
         let host = if cfg.host.trim().is_empty() {
             "localhost".to_string()
@@ -836,7 +845,7 @@ impl MysqlDriver {
             .read_timeout(extra.read_timeout)
             .write_timeout(extra.write_timeout)
             .max_allowed_packet(extra.max_allowed_packet)
-            .enable_cleartext_plugin(extra.cleartext)
+            .enable_cleartext_plugin(extra.cleartext || entra.is_some())
             .init(init);
         if extra.compress {
             base = base.compress(Some(::mysql::Compression::default()));
@@ -880,6 +889,7 @@ impl MysqlDriver {
             conn_id: Arc::new(AtomicU32::new(conn.connection_id())),
             conn: Some(conn),
             opts,
+            entra,
             busy: Arc::new(AtomicBool::new(false)),
             autocommit: true,
             in_tx: false,
@@ -909,6 +919,11 @@ impl MysqlDriver {
     /// Conexión lista para usar; la reabre si se perdió.
     fn ensure_conn(&mut self) -> Result<&mut Conn> {
         if self.conn.is_none() {
+            if let Some(original) = &self.entra {
+                let mut fresh = original.clone();
+                crate::entra::apply(&mut fresh)?;
+                self.opts = OptsBuilder::from_opts(self.opts.clone()).pass(fresh.password.clone()).into();
+            }
             let mut c = Conn::new(self.opts.clone()).map_err(mysql_err)?;
             self.conn_id.store(c.connection_id(), Ordering::Relaxed);
             if !self.database.is_empty() {

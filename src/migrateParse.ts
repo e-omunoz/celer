@@ -66,6 +66,8 @@ export interface JdbcInfo {
   trustCert?: boolean;
   /** SQL Server: Windows authentication (integratedSecurity=true). */
   integratedAuth?: boolean;
+  /** SQL Server: Microsoft Entra ID (authentication=ActiveDirectory…), as connForm.ts ENTRA_METHODS. */
+  authMethod?: string;
   /** Informix: "drda" for jdbc:ids URLs, "auto" for informix-sqli (SQLI). */
   informixMode?: string;
   /** What has no field of its own but the driver understands, as Celer's "Parámetros extra" (k=v;k=v). */
@@ -77,6 +79,16 @@ export interface JdbcInfo {
 }
 
 const isTrue = (value: string) => /^(true|yes|1|on)$/i.test(value.trim());
+
+/** `authentication=ActiveDirectory…` of the SQL Server JDBC URL as Celer's Microsoft Entra ID method ("" when it is not one). */
+export function entraMethodOf(value: string): string {
+  const v = value.trim().toLowerCase();
+  if (v === "activedirectorypassword") return "entra-password";
+  if (v === "activedirectoryserviceprincipal") return "entra-sp";
+  if (v === "activedirectoryazcli") return "entra-cli";
+  if (v === "activedirectoryinteractive" || v === "activedirectorydefault" || v === "activedirectorydevicecode") return "entra-auto";
+  return "";
+}
 
 /** URL-decoded text, or the text as it is when it is not valid percent-encoding. */
 function safeDecode(part: string) {
@@ -290,10 +302,13 @@ export function parseJdbc(url: string): JdbcInfo | null {
         case "integratedsecurity":
           info.integratedAuth = isTrue(value);
           break;
-        case "authentication":
-          if (/integrated/i.test(value)) info.integratedAuth = true;
+        case "authentication": {
+          const entra = entraMethodOf(value);
+          if (entra) info.authMethod = entra;
+          else if (/integrated/i.test(value)) info.integratedAuth = true;
           else info.ignored.push(key);
           break;
+        }
         default:
           info.ignored.push(key);
       }
@@ -558,7 +573,10 @@ function applyJdbcInfo(cfg: ConnConfig, info: JdbcInfo, notes: string[]) {
   cfg.database = info.database ?? "";
   const informixPort = cfg.informixMode === "drda" ? 9089 : 9088;
   cfg.port = info.port ?? (info.kind === "informix" ? informixPort : info.kind === "mssql" && cfg.instance ? null : cfg.port);
-  if (info.kind === "mssql") cfg.integratedAuth = info.integratedAuth ?? false;
+  if (info.kind === "mssql") {
+    cfg.authMethod = info.authMethod ?? "";
+    cfg.integratedAuth = !info.authMethod && (info.integratedAuth ?? false);
+  }
   if (info.encryption) cfg.encryption = info.encryption;
   if (info.trustCert !== undefined) cfg.trustCert = info.trustCert;
   cfg.extra = info.params ?? "";
