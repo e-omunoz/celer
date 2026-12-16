@@ -1,6 +1,7 @@
 // Quick checks for src/gib/advice.ts: node --experimental-strip-types dev/gib-advice-check.ts
 import assert from "node:assert/strict";
 import { nextTip, queryAdvice, SLOW_MS, statementKey, TIPS, type RunInfo } from "../src/gib/advice.ts";
+import { DEFAULT_GIB_OUTFIT, GIB_ACCESSORIES, wornAccessories } from "../src/gib/accessories.ts";
 import { defaultGibLook, defaultGibPrefs, gibDisplayName, gibShownIn, gibTint, normalizeGibLook, normalizeGibPrefs } from "../src/gib/prefs.ts";
 import { budgetAllows, dayKey, isFridayAfternoon, isLate, LONG_RUN_MS, LONG_SESSION_MS, pickRoutine, REACTIONS_PER_HOUR, reactionFor, spend, type ReactionContext } from "../src/gib/reactions.ts";
 
@@ -85,12 +86,18 @@ assert.notEqual(statementKey("SELECT 1"), statementKey("SELECT 2"));
 // Gib's look (Settings › Apariencia › Gib): whatever is stored becomes a valid look.
 assert.deepEqual(normalizeGibLook(undefined), defaultGibLook, "missing: the default look");
 assert.deepEqual(normalizeGibLook("nonsense"), defaultGibLook);
-assert.deepEqual(normalizeGibLook({ color: "#3B82F6", accessories: ["scarf", "cap", "hat", "cap"], name: "  Bob   el  mono ", pose: "icon" }), {
+assert.deepEqual(normalizeGibLook({ color: "#3B82F6", accessories: ["scarf", "cap", "hat", "wizard", "cap"], name: "  Bob   el  mono ", pose: "icon" }), {
   color: "#3b82f6",
-  accessories: ["cap", "scarf"],
+  outfit: { head: "cap", eyes: "theme", face: "theme", neck: "scarf", hand: "theme", back: "theme" },
   name: "Bob el mono",
   pose: "icon",
-}, "colour lowercased, unknown and repeated accessories dropped (in a fixed order), name tidied");
+}, "colour lowercased, the old accessory list read into slots (first per slot, unknown dropped, the rest follow the theme), name tidied");
+assert.deepEqual(normalizeGibLook({ outfit: { head: "crown", eyes: "none", face: "scarf", hand: 3, back: "wings" }, accessories: ["cap"] }).outfit, { head: "crown", eyes: "none", face: "theme", neck: "theme", hand: "theme", back: "wings" }, "the per-slot outfit wins over an old list; an item in the wrong slot follows the theme");
+assert.deepEqual(wornAccessories({ ...DEFAULT_GIB_OUTFIT }, { head: "tophat", face: "mustache" }), ["tophat", "mustache"], "following the theme");
+assert.deepEqual(wornAccessories({ ...DEFAULT_GIB_OUTFIT, head: "cap", face: "none" }, { head: "tophat", face: "mustache", neck: "bowtie" }), ["cap", "bowtie"], "the user's choice per slot wins over the theme's");
+assert.deepEqual(wornAccessories({ ...DEFAULT_GIB_OUTFIT, hand: "wand" }, { eyes: "none" }), ["wand"]);
+assert.deepEqual(wornAccessories(undefined, undefined), []);
+assert.equal(new Set(GIB_ACCESSORIES).size, GIB_ACCESSORIES.length, "accessory ids are unique");
 assert.equal(normalizeGibLook({ color: "red" }).color, "classic", "only #rrggbb, classic or accent");
 assert.equal(normalizeGibLook({ color: "accent" }).color, "accent");
 assert.equal(normalizeGibLook({ pose: "dancing" }).pose, "poker");

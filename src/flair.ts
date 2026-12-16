@@ -5,7 +5,7 @@
 // flair in themes.ts (BUILTIN_THEMES); a custom theme keeps only what it overrides. Pure logic: no DOM here, so
 // dev/flair-check.ts tests it without the app; state.ts (applyTheme) puts the result on the document root.
 
-import { GIB_ACCESSORIES, type GibAccessory } from "./gib/prefs.ts";
+import { mergeThemeOutfit, sanitizeThemeOutfit, themeOutfitValid, type GibThemeOutfit } from "./gib/accessories.ts";
 
 /** Loader styles: CSS rules under `:root[data-loader="<id>"]` (App.css, "Theme flair"). "classic" has none. */
 export const LOADER_STYLES = [
@@ -84,8 +84,11 @@ export interface ThemeFlair {
   loader: LoaderStyle;
   rider: RiderId;
   splash: SplashSetId;
-  /** What the theme puts on Gib, besides what the user chose (Ajustes › Apariencia › Gib). */
-  gib: readonly GibAccessory[];
+  /**
+   * What the theme puts on Gib, per body slot (src/gib/accessories.ts). The user's own choice for a slot wins unless it
+   * is «Del tema» (Ajustes › Apariencia › Gib); a custom theme overrides its base slot by slot.
+   */
+  gib: GibThemeOutfit;
   /** The window and browser-tab icon take the logo colours (--brand-1..3) instead of the regular Ember ones. */
   appIcon: boolean;
 }
@@ -93,14 +96,16 @@ export interface ThemeFlair {
 /** What a custom theme changes against its base: only the fields it sets. */
 export type FlairOverrides = Partial<ThemeFlair>;
 
-export const DEFAULT_FLAIR: ThemeFlair = { loader: "classic", rider: "none", splash: "classic", gib: [], appIcon: false };
+export const DEFAULT_FLAIR: ThemeFlair = { loader: "classic", rider: "none", splash: "classic", gib: {}, appIcon: false };
 
 const isId = <T extends readonly { id: string }[]>(list: T, value: unknown): value is T[number]["id"] =>
   typeof value === "string" && list.some((item) => item.id === value);
 
 /** The flair a theme shows: the defaults, then what its base theme brings, then what the custom theme overrides. */
 export function resolveFlair(base: FlairOverrides | undefined, own: FlairOverrides | undefined): ThemeFlair {
-  return { ...DEFAULT_FLAIR, ...clean(base), ...clean(own) };
+  const from = clean(base);
+  const mine = clean(own);
+  return { ...DEFAULT_FLAIR, ...from, ...mine, gib: mergeThemeOutfit(from.gib, mine.gib) };
 }
 
 /** Only the known fields with valid values (settings.json or a theme file edited by hand), the rest left out. */
@@ -111,7 +116,9 @@ export function sanitizeFlair(value: unknown): FlairOverrides {
   if (isId(LOADER_STYLES, raw.loader)) out.loader = raw.loader;
   if (isId(RIDERS, raw.rider)) out.rider = raw.rider;
   if (isId(SPLASH_SETS, raw.splash)) out.splash = raw.splash;
-  if (Array.isArray(raw.gib)) out.gib = GIB_ACCESSORIES.filter((name) => (raw.gib as unknown[]).includes(name));
+  // Up to v2.8 a list of accessories; now one per slot (sanitizeThemeOutfit reads both).
+  const gib = sanitizeThemeOutfit(raw.gib);
+  if (gib) out.gib = gib;
   if (typeof raw.appIcon === "boolean") out.appIcon = raw.appIcon;
   return out;
 }
@@ -131,7 +138,7 @@ export function flairProblems(value: unknown): string[] {
   if (raw.loader !== undefined && !isId(LOADER_STYLES, raw.loader)) problems.push("cargadores no válidos");
   if (raw.rider !== undefined && !isId(RIDERS, raw.rider)) problems.push("adorno de las barras no válido");
   if (raw.splash !== undefined && !isId(SPLASH_SETS, raw.splash)) problems.push("frases de arranque no válidas");
-  if (raw.gib !== undefined && (!Array.isArray(raw.gib) || raw.gib.some((name) => !(GIB_ACCESSORIES as readonly unknown[]).includes(name)))) {
+  if (raw.gib !== undefined && !themeOutfitValid(raw.gib)) {
     problems.push("accesorios de Gib no válidos");
   }
   if (raw.appIcon !== undefined && typeof raw.appIcon !== "boolean") problems.push("icono de la app no válido");
@@ -143,7 +150,10 @@ export function compactFlair(value: FlairOverrides): FlairOverrides {
   const clean = sanitizeFlair(value);
   const out: FlairOverrides = {};
   for (const key of ["loader", "rider", "splash", "gib", "appIcon"] as const) {
-    if (clean[key] !== undefined) (out as Record<string, unknown>)[key] = clean[key];
+    if (clean[key] === undefined) continue;
+    // A Gib field that sets no slot changes nothing.
+    if (key === "gib" && !Object.keys(clean.gib ?? {}).length) continue;
+    (out as Record<string, unknown>)[key] = clean[key];
   }
   return out;
 }

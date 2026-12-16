@@ -16,7 +16,7 @@ import {
   sanitizeFlair,
   splashLines,
 } from "../src/flair.ts";
-import { GIB_ACCESSORIES } from "../src/gib/prefs.ts";
+import { GIB_ITEMS, GIB_SLOTS } from "../src/gib/accessories.ts";
 import { BUILTIN_THEMES, builtinFlair } from "../src/themes.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -52,11 +52,20 @@ for (const set of SPLASH_SETS) {
 }
 assert.deepEqual(splashLines("classic"), { lines: SPLASH_SETS[0].lines, done: "¡Listo!" });
 
-// Every Gib accessory is drawn and has its display rule.
-for (const name of GIB_ACCESSORIES) {
-  assert.ok(gib.includes(`class="acc acc-${name}"`), `Gib accessory ${name}: no drawing in Gib.tsx`);
-  assert.ok(css.includes(`:root[data-gib-acc~="${name}"] .gib:not(.acc-own) .acc-${name}`), `Gib accessory ${name}: no display rule`);
+// Gib's accessories: drawn, labelled, and Gib.tsx puts every slot's layer somewhere (src/gib/accessories.ts).
+assert.ok(GIB_ITEMS.length >= 30, "at least 30 accessories");
+for (const slot of GIB_SLOTS) assert.ok(GIB_ITEMS.filter((item) => item.slot === slot).length >= 4, `slot ${slot}: at least 4 accessories`);
+for (const item of GIB_ITEMS) {
+  assert.ok(item.label.trim() && /^<[a-z]/.test(item.art) && !item.art.includes("display="), `Gib accessory ${item.id}: drawing and label`);
+  assert.ok(!/\bid=/.test(item.art), `Gib accessory ${item.id}: no ids (every Gib on the page would share them)`);
 }
+for (const marker of ["<!-- acc:head -->", "acc:neck", '<g class="g-all">', '<rect class="finger"']) assert.ok(gib.includes(marker), `Gib.tsx: no ${marker} anchor`);
+for (const pose of ["poker", "laptop", "monday", "icon"]) {
+  const svg = read(`../docs/brand/mascot/gib-${pose}.svg`);
+  assert.ok(svg.includes("<!-- acc:head -->") && svg.includes("<!-- acc:neck") && svg.includes('<g class="g-all">'), `gib-${pose}.svg: accessory anchors`);
+}
+assert.ok(read("../docs/brand/mascot/gib-poker.svg").includes('<rect class="finger"'), "gib-poker.svg: the hand anchor");
+assert.ok(css.includes(".gib.wears-bowtie .tie") && css.includes(".gib.wears-eyes .glasses"), "what an accessory replaces is hidden");
 
 // Built-in themes: their flair is valid as written, and a custom theme's own choices win over its base's.
 for (const theme of BUILTIN_THEMES) {
@@ -69,16 +78,26 @@ assert.equal(resolveFlair(gentleman, {}).rider, "mustache", "the base's flair");
 assert.equal(resolveFlair(gentleman, { rider: "duck" }).rider, "duck", "the custom theme's flair wins");
 assert.equal(resolveFlair(gentleman, { rider: "duck" }).loader, "elegant", "what it does not set comes from the base");
 assert.deepEqual(resolveFlair(undefined, undefined), DEFAULT_FLAIR, "no flair at all");
-assert.deepEqual(resolveFlair({}, { gib: [] }).gib, [], "an empty list takes Gib's accessories off");
+assert.deepEqual(resolveFlair(gentleman, {}).gib, { head: "tophat", face: "mustache", neck: "bowtie" });
+assert.deepEqual(resolveFlair(gentleman, { gib: { head: "none", eyes: "monocle" } }).gib, { head: "none", face: "mustache", neck: "bowtie", eyes: "monocle" }, "a custom theme overrides Gib slot by slot");
+assert.deepEqual(resolveFlair(gentleman, { gib: [] as never }).gib, { head: "none", eyes: "none", face: "none", neck: "none", hand: "none", back: "none" }, "an old empty list takes the base's accessories off");
+assert.deepEqual(sanitizeFlair({ gib: ["cap", "wizard", "scarf"] }).gib, { head: "cap", eyes: "none", face: "none", neck: "scarf", hand: "none", back: "none" }, "an old list: one per slot, the rest emptied");
+assert.deepEqual(sanitizeFlair({ gib: { head: "scarf", eyes: "glasses", hand: "nope", tail: "x" } }).gib, { eyes: "glasses" }, "items only in their own slot");
+assert.deepEqual(compactFlair({ gib: {} }), {}, "a Gib field that sets nothing is left out");
 
 // Hand-edited values: unknown ones are dropped from settings and refuse an import.
-assert.deepEqual(sanitizeFlair({ loader: "disco", rider: "rocket", splash: 3, gib: ["cap", "cape"], appIcon: "yes", x: 1 }), { rider: "rocket", gib: ["cap"] });
+assert.deepEqual(sanitizeFlair({ loader: "disco", rider: "rocket", splash: 3, gib: { head: "cap", back: "cloak" }, appIcon: "yes", x: 1 }), { rider: "rocket", gib: { head: "cap" } });
 assert.deepEqual(sanitizeFlair(null), {});
 assert.deepEqual(sanitizeFlair([1, 2]), {});
 assert.deepEqual(flairProblems(undefined), []);
 assert.deepEqual(flairProblems({ loader: "retro", rider: "duck", splash: "geek", gib: ["wizard"], appIcon: true }), []);
 assert.equal(flairProblems({ loader: "disco" }).length, 1);
-assert.equal(flairProblems({ gib: ["cape"] }).length, 1);
+assert.deepEqual(flairProblems({ gib: { head: "crown", hand: "none" } }), [], "per-slot Gib");
+assert.deepEqual(flairProblems({ gib: ["mustache", "glasses"] }), [], "old theme files (a list) still import");
+assert.equal(flairProblems({ gib: ["cloak"] }).length, 1);
+assert.equal(flairProblems({ gib: { head: "glasses" } }).length, 1, "an item in another slot");
+assert.equal(flairProblems({ gib: { tail: "cap" } }).length, 1, "an unknown slot");
+assert.equal(flairProblems({ gib: "cap" }).length, 1);
 assert.equal(flairProblems({ appIcon: 1 }).length, 1);
 assert.equal(flairProblems({ hack: true }).length, 1);
 assert.equal(flairProblems("retro").length, 1);

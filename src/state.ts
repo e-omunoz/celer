@@ -47,6 +47,8 @@ import { DEFAULT_FLAIR, resolveFlair, riderMask, type ThemeFlair } from "./flair
 import { envOf, normalizeEnvironment } from "./environment";
 import { NO_TX, countStatements, reminderDue, txAfterRun, txDuration, txReminderText, txThresholds } from "./txWatch";
 import { gibDisplayName, gibShownIn, gibTint, normalizeGibPrefs, type GibPlace, type GibPrefs } from "./gib/prefs";
+import { wornAccessories } from "./gib/accessories";
+import { setGibWorn } from "./gib/worn";
 import type { ColumnOrder } from "./columnOrder";
 import { appendOutput, type OutputEntry } from "./outputLog";
 
@@ -591,8 +593,11 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
     root.style.removeProperty("--gib-tint");
     delete root.dataset.gibTint;
   }
-  // What the user put on him, plus what the theme brings.
-  root.dataset.gibAcc = [...new Set([...look.accessories, ...flair.gib])].join(" ");
+  // What he wears: the user's choice per slot, the theme's where the user follows it (src/gib/accessories.ts). Every Gib
+  // draws it (Gib.tsx); the root keeps the list for the checks.
+  const worn = wornAccessories(look.outfit, flair.gib);
+  setGibWorn(worn);
+  root.dataset.gibAcc = worn.join(" ");
   // Read by every Gib at each pointer move (Gib.tsx): his eyes follow the cursor, or look ahead.
   root.dataset.gibEyes = look.eyes ? "on" : "off";
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.

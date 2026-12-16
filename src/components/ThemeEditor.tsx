@@ -41,7 +41,7 @@ import {
   type ShadowLevel,
 } from "../themes";
 import { Gib } from "../gib/Gib";
-import { GIB_ACCESSORIES, GIB_ACCESSORY_LABEL, type GibAccessory } from "../gib/prefs";
+import { GIB_ACCESSORY_LABEL, GIB_SLOT_LABEL, GIB_SLOTS, gibSlotItems, themeItemFor, type GibAccessory, type GibSlot } from "../gib/accessories";
 import { LOADER_STYLES, RIDERS, SPLASH_SETS, compactFlair, resolveFlair, type FlairOverrides, type LoaderStyle, type RiderId, type SplashSetId } from "../flair";
 import { defaultSettings } from "../types";
 import { ObjIcon } from "../icons";
@@ -125,11 +125,16 @@ export function ThemeEditor() {
   const baseFlair = () => resolveFlair(builtinFlair(draft().base), undefined);
   const setFlair = (patch: FlairOverrides) => update({ flair: compactFlair({ ...ownFlair(), ...patch }) });
   const labelOf = (list: readonly { id: string; label: string }[], id: string) => list.find((item) => item.id === id)?.label ?? id;
-  const gibList = (list: readonly GibAccessory[]) => (list.length ? list.map((name) => GIB_ACCESSORY_LABEL[name]).join(", ") : "ninguno");
-  const toggleGib = (name: GibAccessory) => {
-    const now = ownFlair().gib ?? baseFlair().gib;
-    const on = now.includes(name);
-    setFlair({ gib: GIB_ACCESSORIES.filter((item) => (item === name ? !on : now.includes(item))) });
+  // Gib: per slot the base theme's item ("" here), nothing, or an accessory of that slot.
+  const baseGibLabel = (slot: GibSlot) => {
+    const item = themeItemFor(baseFlair().gib, slot);
+    return item ? GIB_ACCESSORY_LABEL[item] : "nada";
+  };
+  const setGibSlot = (slot: GibSlot, value: string) => {
+    const next = { ...(ownFlair().gib ?? {}) };
+    if (value === "") delete next[slot];
+    else next[slot] = value as GibAccessory | "none";
+    setFlair({ gib: next });
   };
   const setColor = (name: string, value: string | null) => {
     const colors = { ...draft().colors };
@@ -313,27 +318,22 @@ export function ThemeEditor() {
                 </select>
                 <small class="field-hint">En la barra de título, la barra de tareas y la pestaña del navegador.</small>
               </label>
-              <fieldset class="te-fieldset">
+              <fieldset class="te-fieldset te-gib">
                 <legend>Lo que el tema pone a Gib</legend>
-                <label class="check">
-                  <input type="checkbox" checked={ownFlair().gib === undefined} onChange={(event) => setFlair({ gib: event.currentTarget.checked ? undefined : [...baseFlair().gib] })} />
-                  <span>Lo del tema base ({gibList(baseFlair().gib)})</span>
-                </label>
-                <Show when={ownFlair().gib !== undefined}>
-                  <div class="te-chips">
-                    <For each={GIB_ACCESSORIES}>
-                      {(name) => (
-                        <label class="check">
-                          <input type="checkbox" checked={(ownFlair().gib ?? []).includes(name)} onChange={() => toggleGib(name)} />
-                          <span>{GIB_ACCESSORY_LABEL[name]}</span>
-                        </label>
-                      )}
-                    </For>
-                  </div>
-                </Show>
-                <small class="field-hint">Se suma a lo que le hayas puesto en Apariencia › Gib.</small>
-              </fieldset>
-            </Show>
+                <For each={GIB_SLOTS}>
+                  {(slot) => (
+                    <label class="field">
+                      <span>{GIB_SLOT_LABEL[slot]}</span>
+                      <select data-te-gib={slot} value={ownFlair().gib?.[slot] ?? ""} onChange={(event) => setGibSlot(slot, event.currentTarget.value)}>
+                        <option value="">Lo del tema base ({baseGibLabel(slot)})</option>
+                        <option value="none">Nada</option>
+                        <For each={gibSlotItems(slot)}>{(item) => <option value={item}>{GIB_ACCESSORY_LABEL[item]}</option>}</For>
+                      </select>
+                    </label>
+                  )}
+                </For>
+                <small class="field-hint">Quien use el tema lo ve en cada parte que tenga en «Del tema» (Apariencia › Gib); lo que haya elegido allí manda.</small>
+              </fieldset>            </Show>
             <For each={TOKEN_GROUPS}>
               {(item) => (
                 <Show when={group() === item.id}>

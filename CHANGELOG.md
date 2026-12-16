@@ -6,6 +6,26 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Gib's accessories by body slot, 37 of them.** Ajustes › Apariencia › Gib groups them in *Cabeza* (gorra, gorro de
+  lana, chistera, sombrero vaquero, gorro de mago, corona, gorro de fiesta, gorro de cocinero, antenas, cascos),
+  *Ojos* (gafas, gafas de sol, monóculo, antifaz, gafas pixeladas, parche pirata), *Cara* (bigote, bigote de manillar,
+  barba, nariz de payaso, pipa), *Cuello* (bufanda, pajarita, collar de perlas, medalla, pañuelo, acreditación),
+  *Mano* (taza, varita, llave inglesa, lupa, rosa, globo) and *Espalda* (capa, mochila cohete, alas, guitarra). One per
+  slot, combinable, each tile a live preview of the whole outfit, with *Ninguno* per slot, *Quitar todo* and *Todo del
+  tema*. Every accessory follows his head, arm and body through every pose, mood and idle activity; the bow tie
+  replaces the tie and anything over his eyes replaces the laptop pose's glasses.
+- **A theme dresses Gib slot by slot, and your choice wins.** The theme's accessories used to be added on top of
+  yours, so you could not take off the Gentleman mustache; now each slot shows the theme's item only while it is on
+  *Del tema*, and the settings preview shows exactly what every Gib wears. The theme editor picks the theme's item per
+  slot (or *Nada*, or the base theme's). Gentleman Sexy now brings top hat, mustache and bow tie; Synthwave sunglasses
+  and a jetpack; Fósforo headphones and a badge.
+
+### Fixed
+- Gib's accessories missing in places: glasses and monocle vanished whenever he worked at the laptop (busy overlays,
+  the E-R diagram, the empty editor), and the settings preview did not show what the theme put on him. Your previous
+  accessories and theme files from 2.7–2.8 (a list of accessories) are read into the new slots.
+
 ## [2.8.0] - 2026-12-16
 
 ### Added

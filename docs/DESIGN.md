@@ -268,8 +268,8 @@ captions) and **Fósforo** (green-phosphor terminal, 8-bit loaders, a pixel alie
 icon (browser tab and desktop window) take the theme's logo colours; any other theme keeps the regular Ember icon.
 
 **Theme flair** (`src/flair.ts`) is everything a theme brings besides colours, as registries: loader styles (CSS rules
-under `:root[data-loader]`), riders (an SVG path painted through a mask in `--fx-1`), start-up caption sets, Gib
-accessories the theme adds and whether the app icon follows the logo colours (`--brand-1..3`, generated from
+under `:root[data-loader]`), riders (an SVG path painted through a mask in `--fx-1`), start-up caption sets, what the theme puts on Gib
+(one accessory per body slot, src/gib/accessories.ts; the user's own choice per slot wins unless it is *Del tema*) and whether the app icon follows the logo colours (`--brand-1..3`, generated from
 `public/favicon.svg`). Built-in themes declare theirs in `BUILTIN_THEMES` (`src/themes.ts`); a custom theme stores
 only what it overrides (Ajustes › Editor de tema › Estilo) and exports it with the theme. Adding a loader style, a
 rider or a caption set is one registry entry (plus its CSS for a loader style); `dev/flair-check.ts` fails if an

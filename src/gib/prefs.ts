@@ -1,21 +1,12 @@
-// Gib as the user made him (Settings › Apariencia › Gib): colour, accessories, name and the companion's pose. Pure, so
+// Gib as the user made him (Settings › Apariencia › Gib): colour, accessories (one per body slot), name and the companion's pose. Pure, so
 // dev/gib-advice-check.ts can test it without the app; the app puts the look on the document root (state.ts,
 // applyTheme) and every Gib picks it up from there through CSS (App.css, "Gib: personalisation").
 
+import { DEFAULT_GIB_OUTFIT, normalizeGibOutfit, type GibOutfit } from "./accessories.ts";
+
+export { GIB_ACCESSORIES, GIB_ACCESSORY_LABEL, GIB_SLOTS, GIB_SLOT_LABEL, type GibAccessory, type GibChoice, type GibOutfit, type GibSlot } from "./accessories.ts";
+
 export type GibPose = "poker" | "laptop" | "monday" | "icon";
-/** In the order the settings offer them; each one is an SVG layer in Gib.tsx and a display rule in App.css. */
-export const GIB_ACCESSORIES = ["cap", "glasses", "headphones", "scarf", "mustache", "monocle", "wizard", "antennae"] as const;
-export type GibAccessory = (typeof GIB_ACCESSORIES)[number];
-export const GIB_ACCESSORY_LABEL: Record<GibAccessory, string> = {
-  cap: "Gorra",
-  glasses: "Gafas",
-  headphones: "Cascos",
-  scarf: "Bufanda",
-  mustache: "Bigote",
-  monocle: "Monóculo",
-  wizard: "Gorro de mago",
-  antennae: "Antenas",
-};
 /** Poses the companion can wear while idle (in the order the settings offer them). */
 export const COMPANION_POSES: GibPose[] = ["poker", "monday", "icon", "laptop"];
 export const DEFAULT_GIB_NAME = "Gib";
@@ -24,14 +15,15 @@ export const GIB_NAME_MAX = 20;
 export interface GibLook {
   /** "classic" (black tie, accessories in the accent colour), "accent" (all in the accent colour) or a #rrggbb colour. */
   color: string;
-  accessories: GibAccessory[];
+  /** One choice per body slot (src/gib/accessories.ts): an accessory, nothing, or what the theme brings. */
+  outfit: GibOutfit;
   /** How he is called in his messages. */
   name: string;
   /** The companion's pose while nothing is going on. */
   pose: GibPose;
 }
 
-export const defaultGibLook: GibLook = { color: "classic", accessories: [], name: DEFAULT_GIB_NAME, pose: "poker" };
+export const defaultGibLook: GibLook = { color: "classic", outfit: { ...DEFAULT_GIB_OUTFIT }, name: DEFAULT_GIB_NAME, pose: "poker" };
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -39,12 +31,11 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export function normalizeGibLook(raw: unknown): GibLook {
   const value = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const color = typeof value.color === "string" && (value.color === "classic" || value.color === "accent" || HEX.test(value.color)) ? value.color.toLowerCase() : defaultGibLook.color;
-  const accessories = Array.isArray(value.accessories)
-    ? GIB_ACCESSORIES.filter((name) => (value.accessories as unknown[]).includes(name))
-    : [];
+  // Up to v2.8 a single list of accessories (`accessories`); read once into the per-slot outfit.
+  const outfit = normalizeGibOutfit(value.outfit, value.accessories);
   const name = typeof value.name === "string" ? value.name.replace(/\s+/g, " ").trim().slice(0, GIB_NAME_MAX) : "";
   const pose = COMPANION_POSES.includes(value.pose as GibPose) ? (value.pose as GibPose) : defaultGibLook.pose;
-  return { color, accessories, name: name || DEFAULT_GIB_NAME, pose };
+  return { color, outfit, name: name || DEFAULT_GIB_NAME, pose };
 }
 
 /** His name for messages: what the user typed, or «Gib». */

@@ -761,10 +761,27 @@ kbd {
 .gib-look { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .gib-look .field input[type="text"] { max-width: 240px; }
 .gib-look .seg { flex-wrap: wrap; width: fit-content; }
-.gib-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.gib-chip { height: 26px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border-strong); color: var(--text-muted); font-size: 12px; transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast); }
-.gib-chip:hover { color: var(--text); background: var(--hover); }
-.gib-chip.on { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+/* Accessories by body slot: a tile per choice with Gib wearing it, the chosen one outlined in the accent. */
+.gib-acc { gap: 8px; }
+.gib-acc-head { display: flex; align-items: center; gap: 6px; }
+.gib-acc-head > span { flex: 1; }
+.gib-acc-slot { display: flex; flex-direction: column; gap: 5px; padding: 8px 0 2px; border-top: 1px solid var(--border); }
+.gib-acc-slot-name { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
+.gib-acc-slot-name small { color: var(--text-muted); font-size: 11px; }
+.gib-acc-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.gib-acc-tile { width: 80px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 8px 4px 5px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 11px; line-height: 1.2; text-align: center; transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast); }
+.gib-acc-tile > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; min-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
+/* The picture zooms on the slot's part: the head close up, the right hand of the standing pose, the whole back. */
+.gib-acc-pic { position: relative; display: flex; justify-content: center; align-items: flex-start; width: 64px; height: 56px; overflow: hidden; border-radius: calc(var(--radius) - 2px); }
+.gib-acc-pic .gib { transform-origin: 50% 0; }
+.gib-acc-tile[data-gib-slot="head"] .gib-acc-pic .gib { transform: translateY(1px) scale(1.12); }
+.gib-acc-tile:is([data-gib-slot="eyes"], [data-gib-slot="face"]) .gib-acc-pic .gib { transform: translateY(-8px) scale(1.4); }
+.gib-acc-tile[data-gib-slot="neck"] .gib-acc-pic .gib { transform: translateY(-26px) scale(1.3); }
+.gib-acc-tile[data-gib-slot="hand"] .gib-acc-pic .gib { transform-origin: 0 0; transform: translate(-46px, -58px) scale(1.9); }
+.gib-acc-tile[data-gib-slot="back"] .gib-acc-pic .gib { transform: translateY(2px); }
+.gib-acc-tile:hover { color: var(--text); background: var(--hover); border-color: var(--border-strong); }
+.gib-acc-tile.on { color: var(--text); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
+.gib-acc-tile .gib { pointer-events: none; }
 .gib-presence { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
 .gib-check { align-items: flex-start; }
 .gib-check input { margin-top: 2px; flex: none; }
@@ -1702,7 +1719,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .te-fieldset legend { padding: 0; margin-bottom: 5px; font-size: 12px; font-weight: 500; color: var(--text-muted); }
 .te-fieldset .field-hint { margin-top: 2px; }
-.te-chips { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-left: 21px; }
+.te-gib { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; }
+.te-gib legend, .te-gib .field-hint { grid-column: 1 / -1; }
 .te-token { display: grid; grid-template-columns: 26px minmax(0, 1fr) 150px 18px; align-items: center; gap: 8px; padding: 3px 4px; border-radius: var(--radius-sm); }
 .te-token:hover { background: var(--hover); }
 .te-token.changed .te-label { color: var(--text); font-weight: 500; }
@@ -1902,25 +1920,21 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .gib.is-poke { --lid: 1.6; --pupil-s: 0.8; }
 .gib.is-poke .g-all { animation: gib-poke calc(0.5s * var(--motion-gib)) cubic-bezier(.3, .7, .4, 1) both; }
 @keyframes gib-poke { 0%, 100% { transform: none; } 25% { transform: scale(1.05, 0.9); } 55% { transform: translateY(-6px) scale(0.97, 1.04); } }
-/* Gib: personalisation (Settings › Apariencia › Gib). The root carries the user's choice (state.ts, applyTheme):
-   data-gib-acc lists the accessories, --gib-tint the colour (absent: the classic black tie); a Gib with its own
-   (the preview, the lab) has .acc-own / .tinted instead. Accessories take the tint, or the accent colour. */
+/* Gib: personalisation (Settings › Apariencia › Gib). --gib-tint on the root carries the user's colour (state.ts,
+   applyTheme; absent: the classic black tie); a Gib with its own (the preview, the lab) has .tinted instead. What he
+   wears is drawn into his SVG (Gib.tsx, src/gib/accessories.ts); accessories take the tint, or the accent colour. */
 .gib { --gib-acc: var(--gib-tint, var(--accent, #D97757)); }
 .gib .acc-fill { fill: var(--gib-acc); }
+.gib .acc-line { stroke: var(--gib-acc); }
 .gib .acc-frame { stroke: var(--gib-tint, #2A2B30); }
-:is(:root[data-gib-tint] .gib:not(.acc-own), .gib.tinted) .tie path[fill] { fill: var(--gib-tint); }
-:is(:root[data-gib-tint] .gib:not(.acc-own), .gib.tinted) .tie path[stroke] { stroke: color-mix(in srgb, var(--gib-tint) 78%, #fff); }
-:root[data-gib-acc~="cap"] .gib:not(.acc-own) .acc-cap, .gib.acc-cap .acc-cap,
-:root[data-gib-acc~="glasses"] .gib:not(.acc-own) .acc-glasses, .gib.acc-glasses .acc-glasses,
-:root[data-gib-acc~="headphones"] .gib:not(.acc-own) .acc-headphones, .gib.acc-headphones .acc-headphones,
-:root[data-gib-acc~="scarf"] .gib:not(.acc-own) .acc-scarf, .gib.acc-scarf .acc-scarf,
-:root[data-gib-acc~="mustache"] .gib:not(.acc-own) .acc-mustache, .gib.acc-mustache .acc-mustache,
-:root[data-gib-acc~="monocle"] .gib:not(.acc-own) .acc-monocle, .gib.acc-monocle .acc-monocle,
-:root[data-gib-acc~="wizard"] .gib:not(.acc-own) .acc-wizard, .gib.acc-wizard .acc-wizard,
-:root[data-gib-acc~="antennae"] .gib:not(.acc-own) .acc-antennae, .gib.acc-antennae .acc-antennae { display: inline; }
-/* The laptop pose already wears its own glasses: nothing else over his eyes. */
-.gib.pose-laptop :is(.acc-glasses, .acc-monocle) { display: none !important; }
-/* Not looking at the cursor: thinking, asleep, at work, and while an idle activity directs the eyes. */
+.gib .acc-fur { fill: var(--gib-fur-shade, #56392A); }
+:is(:root[data-gib-tint] .gib, .gib.tinted) .tie path[fill] { fill: var(--gib-tint); }
+:is(:root[data-gib-tint] .gib, .gib.tinted) .tie path[stroke] { stroke: color-mix(in srgb, var(--gib-tint) 78%, #fff); }
+/* What an accessory replaces: the tie under a bow tie, the laptop pose's own glasses under anything over his eyes. */
+.gib.wears-bowtie .tie,
+.gib.wears-eyes .glasses { display: none; }
+/* A prop in his hand during an activity (the mug, the book, the balls) takes the place of the one he holds. */
+.gib:is(.act-coffee-out, .act-coffee-away, .act-coffee-in, .act-coffee-sip, .act-coffee-done, .act-read, .act-juggle) .acc-slot-hand { display: none; }/* Not looking at the cursor: thinking, asleep, at work, and while an idle activity directs the eyes. */
 .gib:is(.mood-think, .mood-sleep, .mood-offline, .mood-busy, .mood-idea, .mood-sad, [class*=" act-"]) .pupils { --look-x: 0px; --look-y: 0px; }
 .gib .brow-l, .gib .brow-r { transform-box: fill-box; transform-origin: center; transition: transform calc(240ms * var(--motion-gib)) var(--ease-spring); }
 .gib .mouth { transition: d calc(260ms * var(--motion-gib)) var(--ease-out), stroke-width calc(200ms * var(--motion-gib)); }
