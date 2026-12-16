@@ -6,6 +6,8 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-17
+
 ### Added
 - **Community themes.** Themes proposed by users now ship with Celer, marked *Comunidad* in *Ajustes › Apariencia*,
   the command palette and the *Seguir al sistema* choices. A new *Proponer un tema* issue form takes the exported
@@ -1206,7 +1208,8 @@ All notable changes to Celer are documented here. The format follows
 - Phase 1 client: SQL Server, Informix, SQLite and ODBC drivers, CodeMirror editor, canvas grid, table viewer,
   export, history and themes.
 
-[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/e-omunoz/celer/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/e-omunoz/celer/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/e-omunoz/celer/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/e-omunoz/celer/compare/v2.5.0...v2.6.0
