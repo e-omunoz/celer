@@ -599,8 +599,8 @@ Las secciones van en cuatro grupos: **General** (Apariencia, Editor de tema, Ven
 (Editor, Resultados, Ejecución, Historial, Plantillas, Atajos de teclado), **Conexiones** (Seguridad, Drivers) e
 **IA y MCP**.
 
-- **Apariencia**: ocho temas y los tuyos, color de acento, densidad, tamaño de la interfaz, Gib y animaciones. Con
-  *Seguir al sistema*, eliges qué tema usar cuando el sistema está en modo claro y cuál en modo oscuro (también temas
+- **Apariencia**: diez temas, los de la comunidad y los tuyos, color de acento, densidad, tamaño de la interfaz, Gib
+  y animaciones. Con *Seguir al sistema*, eliges qué tema usar cuando el sistema está en modo claro y cuál en modo oscuro (también temas
   propios). El lápiz de un tema propio lo abre en el editor de tema.
 - **Editor de tema**: ver [Editor de tema](#editor-de-tema).
 - **Editor**: tamaño y tipo de letra, tabulador (2, 4 u 8; con espacios o tabuladores), ajuste de línea, números de
@@ -686,7 +686,7 @@ Celer: se eligen como cualquier otro, también para *Seguir al sistema*, pero no
 el *Editor de tema* abre una copia como tema propio (su fichero también está en `themes/community/` del repositorio).
 
 Para proponer el tuyo, abre en GitHub el formulario [Proponer un tema](https://github.com/e-omunoz/celer/issues/new?template=theme_submission.yml)
-(*Proponer este tema* en el editor de tema lo abre ya relleno), pega el fichero que escribe *Exportar* y arrastra las
+(*Proponer al proyecto* en el editor de tema lo abre ya relleno), pega el fichero que escribe *Exportar* y arrastra las
 imágenes que use y una captura. Un bot comprueba el tema al abrir o editar la issue y deja el resultado en un
 comentario; cuando un mantenedor lo acepta se abre solo el PR que lo añade, y al fusionarlo el tema llega en la
 siguiente versión. Detalles y qué se revisa: [docs/THEMES.md](THEMES.md).
