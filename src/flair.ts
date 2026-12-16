@@ -28,6 +28,10 @@ export const RIDERS = [
     id: "mustache",
     label: "Bigote",
     box: "67 106 66 18",
+    // A thin ribbon whose curls cross themselves: filled by the non-zero rule and outlined (as Gib wears it), or it
+    // breaks into pieces at bar size.
+    rule: "nonzero",
+    stroke: 2.4,
     d: ["M100 116C94 111 86 112 80 117C76 120 71 120 70 115C69 111 73 109 75 112C73 114 75 117 79 115C85 111 93 116 100 121C107 116 115 111 121 115C125 117 127 114 125 112C127 109 131 111 130 115C129 120 124 120 120 117C114 112 106 111 100 116z"],
   },
   {
@@ -437,7 +441,9 @@ export function flairRoot(flair: ThemeFlair): { data: Record<string, string>; va
 export function riderMask(id: RiderId): string {
   const rider = RIDERS.find((item) => item.id === id);
   if (!rider || !rider.box) return "none";
-  const paths = (rider.d as readonly string[]).map((d) => `<path fill='black' fill-rule='evenodd' d='${d}'/>`).join("");
+  const rule = "rule" in rider ? rider.rule : "evenodd";
+  const stroke = "stroke" in rider ? ` stroke='black' stroke-width='${rider.stroke}' stroke-linejoin='round'` : "";
+  const paths = (rider.d as readonly string[]).map((d) => `<path fill='black' fill-rule='${rule}'${stroke} d='${d}'/>`).join("");
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${rider.box}'>${paths}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}")`;
 }
