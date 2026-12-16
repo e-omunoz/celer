@@ -51,7 +51,7 @@ pub fn allow_browser(on: bool) {
 pub fn scope_for(kind: DbKind) -> Result<&'static str> {
     match kind {
         DbKind::Mssql => Ok("https://database.windows.net/.default"),
-        DbKind::Postgres | DbKind::Mysql => Ok("https://ossrdbms-aad.windows.net/.default"),
+        DbKind::Postgres | DbKind::Mysql => Ok("https://ossrdbms-aad.database.windows.net/.default"),
         _ => bail!("Microsoft Entra ID solo está disponible para SQL Server, PostgreSQL y MySQL"),
     }
 }
@@ -710,8 +710,8 @@ mod tests {
     #[test]
     fn each_engine_has_its_audience() {
         assert_eq!(scope_for(DbKind::Mssql).unwrap(), "https://database.windows.net/.default");
-        assert_eq!(scope_for(DbKind::Postgres).unwrap(), "https://ossrdbms-aad.windows.net/.default");
-        assert_eq!(scope_for(DbKind::Mysql).unwrap(), "https://ossrdbms-aad.windows.net/.default");
+        assert_eq!(scope_for(DbKind::Postgres).unwrap(), "https://ossrdbms-aad.database.windows.net/.default");
+        assert_eq!(scope_for(DbKind::Mysql).unwrap(), "https://ossrdbms-aad.database.windows.net/.default");
         assert!(scope_for(DbKind::Sqlite).is_err());
     }
 
