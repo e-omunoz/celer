@@ -17,6 +17,10 @@ All notable changes to Celer are documented here. The format follows
   such as a resource the tenant does not have, are shown as they are. The MCP server never opens it.
 
 ### Fixed
+- **Entra ID sign-in to Azure Database for PostgreSQL and MySQL**: the token was requested for
+  `https://ossrdbms-aad.windows.net`, a resource that does not exist, so every Entra method failed with
+  `AADSTS500011` ("resource principal ... was not found in the tenant"). It now asks for
+  `https://ossrdbms-aad.database.windows.net`, the one `az account get-access-token --resource-type oss-rdbms` uses.
 - **Updating Celer no longer hangs while an assistant's MCP server is running** (#253): the updater waited for every
   `celer.exe` of the install folder to exit, including the window-less `celer.exe --mcp` an AI assistant keeps open,
   so it sat at "Esperando a que Celer se cierre". It now ignores those processes and closes them before replacing the
