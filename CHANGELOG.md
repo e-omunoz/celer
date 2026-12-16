@@ -12,6 +12,10 @@ All notable changes to Celer are documented here. The format follows
   them, a mustache on Gib, gentlemanly start-up captions and a pink accent while the accent is still the default
   one (a chosen accent is kept). Any other theme keeps the regular Ember icon and loaders.
 
+- **Azure CLI sign-in starts the session when there is none**: the *Microsoft Entra ID · Azure CLI* method runs `az login`
+  (system browser) if Azure CLI has no account or its session expired, and asks for the token again. Other failures,
+  such as a resource the tenant does not have, are shown as they are. The MCP server never opens it.
+
 ### Fixed
 - **Updating Celer no longer hangs while an assistant's MCP server is running** (#253): the updater waited for every
   `celer.exe` of the install folder to exit, including the window-less `celer.exe --mcp` an AI assistant keeps open,

@@ -14,7 +14,7 @@ export const ENTRA_METHODS = [
   { value: "entra-auto", label: "Microsoft Entra ID · navegador", hint: "Abre el navegador para iniciar sesión (admite MFA) y recuerda la sesión.", secret: "" },
   { value: "entra-password", label: "Microsoft Entra ID · usuario y contraseña", hint: "No sirve si la cuenta exige MFA o acceso condicional.", secret: "Contraseña" },
   { value: "entra-sp", label: "Microsoft Entra ID · service principal", hint: "Aplicación con secreto de cliente: tenant, id de aplicación y secreto.", secret: "Secreto del cliente" },
-  { value: "entra-cli", label: "Microsoft Entra ID · Azure CLI", hint: "Usa la sesión de «az login» de este equipo.", secret: "" },
+  { value: "entra-cli", label: "Microsoft Entra ID · Azure CLI", hint: "Usa la sesión de «az login» de este equipo y la inicia si no la hay.", secret: "" },
   { value: "entra-token", label: "Microsoft Entra ID · token de acceso", hint: "Un token ya obtenido (caduca en torno a una hora).", secret: "Token de acceso" },
 ] as const;
 
