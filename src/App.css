@@ -3034,8 +3034,9 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-loader="elegant"] .ai-thinking i { background: var(--fx-1); box-shadow: 0 0 6px color-mix(in srgb, var(--fx-1) 60%, transparent); }
 :root[data-loader="elegant"] .ai-thinking i:nth-child(2) { background: var(--fx-3); }
 :root[data-loader="elegant"] .ai-thinking i:nth-child(3) { background: var(--fx-2); }
-:root[data-loader="elegant"] .splash-bg { background: radial-gradient(55% 45% at 50% 42%, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg)), var(--bg); }
-:root[data-loader="elegant"] .splash-bg::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg at 50% 42%, transparent 0deg, color-mix(in srgb, var(--accent) 9%, transparent) 60deg, transparent 120deg 180deg, color-mix(in srgb, var(--fx-2) 7%, transparent) 240deg, transparent 300deg); animation: spin calc(9s * var(--motion-scale)) linear infinite; }
+:root[data-loader="elegant"] .splash-bg { background: radial-gradient(55% 45% at 50% 42%, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg)), var(--bg); overflow: hidden; }
+/* The turning sheen: a square larger than the window, centred on the glow, so turning it never shows its edges. */
+:root[data-loader="elegant"] .splash-bg::after { content: ""; position: absolute; left: 50%; top: 42%; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax; background: conic-gradient(from 0deg,transparent 0deg, color-mix(in srgb, var(--accent) 9%, transparent) 60deg, transparent 120deg 180deg, color-mix(in srgb, var(--fx-2) 7%, transparent) 240deg, transparent 300deg); animation: spin calc(9s * var(--motion-scale)) linear infinite; }
 :root[data-loader="elegant"] .splash-mover { animation: fx-entrance calc(620ms * var(--motion-scale)) var(--ease-spring); }
 :root[data-loader="elegant"] .splash-brand span { background: linear-gradient(90deg, var(--text) 0 30%, var(--fx-1) 45%, var(--fx-2) 55%, var(--text) 70% 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fx-shimmer calc(2.2s * var(--motion-scale)) linear infinite; }
 :root[data-loader="elegant"] .splash-text p { color: var(--accent-text); font-style: italic; }
