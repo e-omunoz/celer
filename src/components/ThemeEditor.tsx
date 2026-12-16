@@ -445,7 +445,8 @@ export function ThemeEditor() {
         </label>
         <span class="te-label">
           <span class="te-label-text" title={props.token.label}>{props.token.label}</span>
-          <code>{props.group ? `${props.group} · ${name}` : name}</code>
+          {/* The token's name first: in a narrow row the group is what gets cut, not the name to search for. */}
+          <code title={props.group ? `${name} · ${props.group}` : name}>{props.group ? `${name} · ${props.group}` : name}</code>
         </span>
         <span class="te-styles">
           <Show when={STYLE_TOKENS.has(name)}>
