@@ -1729,7 +1729,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .theme-card.custom:hover .theme-card-edit, .theme-card-edit:focus-visible { opacity: 1; }
 .theme-card.community { position: relative; }
 .theme-card.community .theme-card-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.theme-card-badge { position: absolute; top: 10px; left: 10px; padding: 1px 6px; border-radius: 999px; background: var(--popover); color: var(--text-muted); border: 1px solid var(--border); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; box-shadow: var(--shadow-md); }
+/* In the preview's lower right corner, over the result lines rather than the sample SQL. */
+.theme-card-badge { position: absolute; bottom: 34px; right: 10px; padding: 1px 6px; border-radius: 999px; background: var(--popover); color: var(--text-muted); border: 1px solid var(--border); font-size: 10px; font-weight: 600; letter-spacing: 0.02em; box-shadow: var(--shadow-md); }
 .theme-card.new { justify-content: center; align-items: center; min-height: 92px; color: var(--text-muted); border-style: dashed; }
 .theme-card.new:hover { color: var(--text); }
 .theme-new-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); }
