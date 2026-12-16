@@ -6,6 +6,12 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Dependencies
+- December update of the npm (17) and Rust (24) dependencies from Dependabot, plus security fixes for cookie,
+  curve25519-dalek, p521, rustls-webpki, url and semver (`npm audit` and `cargo audit` report no vulnerabilities).
+  SolidJS stays on 1.9 because 2.0 is not yet supported by lucide-solid; SSH tunnels keep every cipher, key exchange
+  and encrypted-key format they had (russh 0.66 moved them behind features).
+
 ## [2.8.0] - 2026-12-16
 
 ### Added
