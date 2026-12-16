@@ -120,6 +120,11 @@ interface Palette {
   match: string;
   key: string;
   number: string;
+  /** Cell text by kind (Editor de tema › Tabla de resultados). */
+  nullFg: string;
+  date: string;
+  boolTrue: string;
+  boolFalse: string;
   mono: string;
   sans: string;
 }
@@ -163,18 +168,18 @@ function readPalette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback = "") => (name === "--mono" || name === "--sans" ? css.getPropertyValue(name).trim() || fallback : resolveColor(name, fallback));
   return {
-    fg: v("--text"),
+    fg: v("--grid-fg", v("--text")),
     muted: v("--text-muted"),
     faint: v("--text-faint"),
     line: v("--grid-line"),
     head: v("--grid-head"),
-    headFg: v("--text"),
+    headFg: v("--grid-head-fg", v("--text")),
     sel: v("--grid-sel"),
     selStrong: v("--grid-sel-strong", v("--grid-sel")),
     accent: v("--accent"),
     dnd: v("--dnd-line", v("--accent")),
     alt: v("--grid-alt"),
-    bg: v("--surface"),
+    bg: v("--grid-bg", v("--surface")),
     modified: v("--grid-modified"),
     inserted: v("--grid-inserted"),
     deleted: v("--grid-deleted"),
@@ -184,6 +189,10 @@ function readPalette(): Palette {
     match: v("--grid-match"),
     key: v("--obj-key"),
     number: v("--grid-number", v("--text")),
+    nullFg: v("--grid-null", v("--text-faint")),
+    date: v("--grid-date", v("--text")),
+    boolTrue: v("--grid-bool-true", v("--success")),
+    boolFalse: v("--grid-bool-false", v("--text-faint")),
     mono: v("--mono", "monospace"),
     sans: v("--sans", "sans-serif"),
   };
@@ -500,11 +509,11 @@ export function DataGrid(props: GridProps) {
       }
       if (kind === "bool" && !isNull) {
         const on = raw === true || raw === 1 || /^(true|t|1|yes|y)$/i.test(String(raw));
-        ctx.fillStyle = on ? p.success : p.faint;
+        ctx.fillStyle = on ? p.boolTrue : p.boolFalse;
         ctx.fillText(on ? "✓ true" : "✗ false", x + 8, y + RH / 2 + 0.5);
       } else {
         const right = kind === "number" && !isNull;
-        ctx.fillStyle = isNull ? p.faint : right ? p.number : p.fg;
+        ctx.fillStyle = isNull ? p.nullFg : right ? p.number : kind === "date" ? p.date : p.fg;
         const tx = right ? x + w - 8 - labelW : x + 8;
         ctx.fillText(label, tx, y + RH / 2 + 0.5);
         if (isDeleted) {

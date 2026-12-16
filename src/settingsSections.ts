@@ -47,7 +47,7 @@ export const SETTINGS_SECTIONS: SettingsSectionInfo[] = [
     id: "theme",
     label: "Editor de tema",
     group: "General",
-    items: ["Editor de tema", "Temas propios", "Importar un tema", "Exportar un tema", "Contraste", "Fuente de la interfaz", "Radio de las esquinas", "Sombras", "Velocidad de las animaciones"],
+    items: ["Editor de tema", "Temas propios", "Importar un tema", "Exportar un tema", "Contraste", "Fuente de la interfaz", "Radio de las esquinas", "Sombras", "Velocidad de las animaciones", "Colores de la sintaxis SQL", "Cursor y selección del editor", "Tamaño de letra y altura de línea del editor", "Colores de la tabla de resultados", "Proponer un tema al proyecto"],
     keys: [],
   },
   {

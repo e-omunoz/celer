@@ -11,7 +11,7 @@ import {
 } from "@codemirror/autocomplete";
 import { copyLineDown, defaultKeymap, deleteLine, history, historyKeymap, indentWithTab, moveLineDown, moveLineUp, toggleComment } from "@codemirror/commands";
 import { MariaSQL, MSSQL, MySQL, PostgreSQL, sql, SQLite, StandardSQL } from "@codemirror/lang-sql";
-import { bracketMatching, foldGutter, foldKeymap, HighlightStyle, indentOnInput, indentUnit, syntaxHighlighting, syntaxTree } from "@codemirror/language";
+import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
 import { Compartment, EditorState, RangeSetBuilder, StateEffect, StateField, type Extension } from "@codemirror/state";
 import {
@@ -20,6 +20,7 @@ import {
   drawSelection,
   dropCursor,
   EditorView,
+  highlightActiveLine,
   highlightActiveLineGutter,
   highlightSpecialChars,
   keymap,
@@ -30,7 +31,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
-import { tags } from "@lezer/highlight";
+import { editorTheme, sqlHighlight } from "../editorTheme";
 import { createEffect, on, onCleanup, onMount, untrack } from "solid-js";
 import { chordsFor, codeMirrorKey } from "../keymap";
 import { splitSql } from "../sql";
@@ -77,20 +78,6 @@ export function editorFontFamily(font: string): string {
   const clean = font.replace(/[;{}<>\\]/g, "").trim();
   return clean ? `${clean}, var(--mono)` : "var(--mono)";
 }
-
-const sqlHighlight = HighlightStyle.define([
-  { tag: [tags.keyword, tags.operatorKeyword, tags.modifier], color: "var(--syntax-keyword)" },
-  { tag: [tags.function(tags.variableName), tags.function(tags.name), tags.standard(tags.name)], color: "var(--syntax-function)" },
-  { tag: [tags.typeName, tags.standard(tags.typeName)], color: "var(--syntax-type)" },
-  { tag: [tags.string, tags.special(tags.string)], color: "var(--syntax-string)" },
-  { tag: [tags.number, tags.bool, tags.null], color: "var(--syntax-number)" },
-  { tag: [tags.comment, tags.lineComment, tags.blockComment], color: "var(--syntax-comment)", fontStyle: "italic" },
-  { tag: [tags.special(tags.variableName), tags.variableName], color: "var(--syntax-param)" },
-  { tag: [tags.className, tags.namespace, tags.propertyName], color: "var(--syntax-table)" },
-  { tag: tags.special(tags.name), color: "var(--syntax-table)" },
-  { tag: [tags.operator, tags.punctuation, tags.bracket], color: "var(--syntax-punct)" },
-  { tag: tags.name, color: "var(--text)" },
-]);
 
 function dialectOf(kind: DbKind) {
   if (kind === "postgres") return PostgreSQL;
@@ -442,33 +429,7 @@ export function SqlEditor(props: {
   }
 
   function themeExtension(): Extension {
-    return EditorView.theme({
-      "&": { height: "100%", fontSize: `${props.fontSize}px`, background: "var(--editor-bg)", color: "var(--text)" },
-      ".cm-scroller": { fontFamily: editorFontFamily(prefs().font), lineHeight: "1.55" },
-      ".cm-content": { padding: "8px 0", caretColor: "var(--accent)" },
-      ".cm-gutters": { background: "var(--editor-bg)", border: "none", color: "var(--text-faint)", paddingLeft: "6px" },
-      ".cm-lineNumbers .cm-gutterElement": { padding: "0 10px 0 6px", minWidth: "32px", fontSize: "0.9em" },
-      ".cm-activeLineGutter": { background: "transparent", color: "var(--text)" },
-      ".cm-foldGutter .cm-gutterElement": { color: "var(--text-faint)", cursor: "pointer", padding: "0 4px" },
-      "&.cm-focused": { outline: "none" },
-      ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--accent)", borderLeftWidth: "2px" },
-      "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection": { background: "var(--editor-selection) !important" },
-      ".cm-selectionMatch": { background: "var(--editor-match)" },
-      ".cm-matchingBracket": { background: "var(--editor-match)", outline: "1px solid var(--border-strong)", color: "inherit" },
-      ".cm-searchMatch": { background: "var(--grid-match)", outline: "1px solid var(--warning)" },
-      ".cm-searchMatch.cm-searchMatch-selected": { background: "var(--editor-selection)" },
-      ".cm-tooltip": { background: "var(--popover)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-lg)", overflow: "hidden" },
-      ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--mono)", fontSize: "12.5px", maxHeight: "18em", padding: "4px" },
-      ".cm-tooltip-autocomplete > ul > li": { padding: "3px 8px", borderRadius: "var(--radius-sm)", lineHeight: "1.5" },
-      ".cm-tooltip-autocomplete > ul > li[aria-selected]": { background: "var(--selection)", color: "var(--text)" },
-      ".cm-completionDetail": { color: "var(--text-faint)", fontStyle: "normal", marginLeft: "8px" },
-      ".cm-completionIcon": { opacity: "0.75", width: "1.2em" },
-      ".cm-stmt": { background: "var(--editor-stmt)" },
-      ".cm-table-link": { textDecoration: "underline", textUnderlineOffset: "3px", color: "var(--accent)", cursor: "pointer" },
-      ".cm-var-tip": { padding: "4px 8px", fontFamily: "var(--mono)", fontSize: "12px", color: "var(--text)" },
-      ".cm-var-tip code": { color: "var(--syntax-param)" },
-      ".cm-unfiltered": { textDecoration: "underline wavy var(--warning)", textUnderlineOffset: "3px", textDecorationSkipInk: "none" },
-    });
+    return editorTheme(props.fontSize, editorFontFamily(prefs().font));
   }
 
   // Keywords and functions come from lang-sql; tables and columns from catalogCompletion (always current).
@@ -528,6 +489,7 @@ export function SqlEditor(props: {
         extensions: [
           gutter.of(gutterExtension()),
           highlightSpecialChars(),
+          highlightActiveLine(),
           foldGutter({ openText: "⌄", closedText: "›" }),
           history(),
           drawSelection(),
@@ -775,14 +737,8 @@ export function CodeView(props: { doc: string; kind: DbKind }) {
           spanishPhrases,
           panelTheme,
           keymap.of([...searchKeymap, ...defaultKeymap]),
-          EditorView.theme({
-            "&": { height: "100%", fontSize: "13px", background: "var(--editor-bg)", color: "var(--text)" },
-            ".cm-scroller": { fontFamily: "var(--mono)", lineHeight: "1.55" },
-            ".cm-content": { padding: "10px 0" },
-            ".cm-gutters": { background: "var(--editor-bg)", border: "none", color: "var(--text-faint)", paddingLeft: "6px" },
-            "&.cm-focused": { outline: "none" },
-            ".cm-selectionBackground, ::selection": { background: "var(--editor-selection) !important" },
-          }),
+          editorTheme(13, "var(--mono)"),
+          EditorView.theme({ ".cm-content": { padding: "10px 0" } }),
         ],
       }),
     });
