@@ -13,6 +13,28 @@ All notable changes to Celer are documented here. The format follows
   with the result, and when a maintainer adds `theme-accepted` it writes `themes/community/<slug>/` (images downloaded
   only from GitHub's attachment store, SVGs cleaned), adds the CHANGELOG line and opens the PR that closes the issue.
   Once merged, the next build includes the theme. First one: *Aurora*. How it works: docs/THEMES.md.
+- **Theme editor: almost every part of the SQL editor and the results grid is themable.** Every syntax token
+  (keywords, operators, functions, types, strings, numbers, booleans/NULL, comments, identifiers, quoted identifiers,
+  tables, parameters, punctuation, brackets, syntax errors) takes a colour plus bold, italic and underline; the editor's
+  text, gutter, line numbers, active line and its gutter, cursor colour and width, selection with and without focus,
+  other occurrences, matched and unmatched brackets, search results, the current-statement band, the warning
+  underline, fold marks, scrollbar, the completion list and tooltips; font size, line height, letter spacing and
+  ligatures. The grid adds its background, text, header text, NULL, dates and true/false. Untouched, every built-in
+  and existing theme looks exactly as before.
+- **A better theme editor.** Search across every token, groups split into *Sintaxis SQL*, *Editor*, *Autocompletado y
+  avisos* and *Tabla de resultados*, undo/redo (buttons and Ctrl+Z / Ctrl+Y), reset per token and per group, *Copiar
+  de otro tema…* (the group shown, or the whole theme, from any built-in or own theme), contrast warnings right under
+  each colour that falls below WCAG AA, author and description fields, and a live preview with the real SQL editor on
+  a sample that shows every token, a grid with every kind of cell, the completion list and a dialog. It no longer
+  overflows in small windows: under ~820 px it stacks in one column.
+- **Proponer al proyecto.** A theme can be proposed for inclusion in Celer from the editor: it is checked (a name of its
+  own, something changed, valid values), saved and offered for export, its JSON is copied to the clipboard and GitHub's
+  *Proponer un tema* form opens with the name, author and description filled in; the JSON goes in *Tema (JSON)* and
+  any image in *Imágenes*.
+
+### Changed
+- Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens);
+  others are still written as version 1 so older Celer versions keep reading them.
 
 ### Dependencies
 - December update of the npm (17) and Rust (24) dependencies from Dependabot, plus security fixes for cookie,

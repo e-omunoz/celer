@@ -107,7 +107,49 @@ export interface CustomTheme {
   motionScale: number;
   /** Loaders, rider, captions, Gib and app icon (src/flair.ts): only what differs from the base theme's. */
   flair: FlairOverrides;
+  /** Bold/italic/underline of the syntax tokens: only what differs from the base (STYLE_DEFAULTS). */
+  styles: Record<string, TextStyle>;
+  /** The SQL editor's metrics: only what the theme fixes (the rest follows Ajustes › Editor and the base). */
+  editor: EditorMetrics;
+  /** Who made it and what it is about (shown when the theme is proposed to the project). */
+  author: string;
+  description: string;
 }
+
+export interface TextStyle {
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+}
+
+export interface EditorMetrics {
+  /** Font size in px (overrides Ajustes › Editor's size while the theme is in use). */
+  fontSize?: number;
+  /** Line height as a multiple of the font size. */
+  lineHeight?: number;
+  /** Space between letters in px (may be negative). */
+  letterSpacing?: number;
+  /** Ligatures of fonts that have them (=> ≠ ...): false turns them off. */
+  ligatures?: boolean;
+  /** Cursor width in px. */
+  cursorWidth?: number;
+}
+
+export const EDITOR_METRICS: { key: Exclude<keyof EditorMetrics, "ligatures">; label: string; min: number; max: number; step: number; unit: string; fallback: number }[] = [
+  { key: "fontSize", label: "Tamaño de letra", min: 10, max: 24, step: 1, unit: "px", fallback: 13 },
+  { key: "lineHeight", label: "Altura de línea", min: 1.2, max: 2.2, step: 0.05, unit: "×", fallback: 1.55 },
+  { key: "letterSpacing", label: "Espacio entre letras", min: -1, max: 3, step: 0.1, unit: "px", fallback: 0 },
+  { key: "cursorWidth", label: "Ancho del cursor", min: 1, max: 4, step: 1, unit: "px", fallback: 2 },
+];
+
+export const TEXT_STYLES: { key: keyof TextStyle; label: string; short: string }[] = [
+  { key: "bold", label: "Negrita", short: "N" },
+  { key: "italic", label: "Cursiva", short: "C" },
+  { key: "underline", label: "Subrayado", short: "S" },
+];
+
+/** What every syntax token looks like in the base themes (comments in italics, the rest plain). */
+export const STYLE_DEFAULTS: Record<string, TextStyle> = { "--syntax-comment": { italic: true } };
 
 export interface TokenInfo {
   name: string;
@@ -179,36 +221,84 @@ export const TOKEN_GROUPS: TokenGroup[] = [
     ],
   },
   {
-    id: "grid",
-    label: "Tabla de resultados",
-    tokens: [
-      { name: "--grid-head", label: "Cabecera" },
-      { name: "--grid-line", label: "Líneas" },
-      { name: "--grid-alt", label: "Filas alternas" },
-      { name: "--grid-sel", label: "Selección" },
-      { name: "--grid-number", label: "Números" },
-      { name: "--grid-modified", label: "Celda cambiada" },
-      { name: "--grid-inserted", label: "Fila nueva" },
-      { name: "--grid-deleted", label: "Fila borrada" },
-      { name: "--grid-match", label: "Coincidencia de búsqueda" },
-    ],
-  },
-  {
     id: "syntax",
-    label: "Editor y sintaxis",
+    label: "Sintaxis SQL",
     tokens: [
-      { name: "--editor-bg", label: "Fondo del editor" },
-      { name: "--editor-selection", label: "Selección en el editor" },
-      { name: "--editor-stmt", label: "Sentencia actual" },
-      { name: "--syntax-keyword", label: "Palabras clave" },
+      { name: "--syntax-keyword", label: "Palabras clave (SELECT, FROM…)" },
+      { name: "--syntax-operator", label: "Operadores (=, +, ||)" },
       { name: "--syntax-function", label: "Funciones" },
       { name: "--syntax-type", label: "Tipos" },
       { name: "--syntax-string", label: "Cadenas" },
       { name: "--syntax-number", label: "Números" },
+      { name: "--syntax-literal", label: "Booleanos y NULL" },
       { name: "--syntax-comment", label: "Comentarios" },
-      { name: "--syntax-table", label: "Tablas" },
-      { name: "--syntax-param", label: "Parámetros" },
-      { name: "--syntax-punct", label: "Puntuación" },
+      { name: "--syntax-identifier", label: "Identificadores (columnas, alias)" },
+      { name: "--syntax-quoted", label: "Identificadores entre comillas" },
+      { name: "--syntax-table", label: "Tablas y esquemas" },
+      { name: "--syntax-param", label: "Parámetros y variables" },
+      { name: "--syntax-punct", label: "Puntuación (, ; .)" },
+      { name: "--syntax-bracket", label: "Paréntesis y corchetes" },
+      { name: "--syntax-error", label: "Errores de sintaxis" },
+    ],
+  },
+  {
+    id: "editor",
+    label: "Editor",
+    tokens: [
+      { name: "--editor-bg", label: "Fondo del editor" },
+      { name: "--editor-fg", label: "Texto del editor" },
+      { name: "--editor-gutter-bg", label: "Fondo del margen" },
+      { name: "--editor-gutter-fg", label: "Números de línea" },
+      { name: "--editor-active-line", label: "Línea actual" },
+      { name: "--editor-active-gutter-bg", label: "Margen de la línea actual" },
+      { name: "--editor-active-gutter-fg", label: "Número de la línea actual" },
+      { name: "--editor-cursor", label: "Cursor" },
+      { name: "--editor-selection", label: "Selección (con foco)" },
+      { name: "--editor-selection-blur", label: "Selección (sin foco)" },
+      { name: "--editor-match", label: "Otras apariciones de lo seleccionado" },
+      { name: "--editor-stmt", label: "Sentencia actual" },
+      { name: "--editor-bracket", label: "Paréntesis emparejado" },
+      { name: "--editor-bracket-bad", label: "Paréntesis sin pareja" },
+      { name: "--editor-search", label: "Resultados de búsqueda" },
+      { name: "--editor-search-outline", label: "Borde de los resultados de búsqueda" },
+      { name: "--editor-search-current", label: "Resultado de búsqueda actual" },
+      { name: "--editor-lint-warning", label: "Subrayado de avisos (UPDATE/DELETE sin WHERE)" },
+      { name: "--editor-fold", label: "Marcas de plegado" },
+      { name: "--editor-scrollbar", label: "Barra de desplazamiento" },
+    ],
+  },
+  {
+    id: "popups",
+    label: "Autocompletado y avisos",
+    tokens: [
+      { name: "--editor-tooltip-bg", label: "Fondo de la lista y los avisos" },
+      { name: "--editor-tooltip-fg", label: "Texto de la lista y los avisos" },
+      { name: "--editor-tooltip-border", label: "Borde de la lista y los avisos" },
+      { name: "--editor-completion-sel", label: "Sugerencia elegida" },
+      { name: "--editor-completion-sel-fg", label: "Texto de la sugerencia elegida" },
+      { name: "--editor-completion-detail", label: "Detalle de la sugerencia (tipo, tabla)" },
+    ],
+  },
+  {
+    id: "grid",
+    label: "Tabla de resultados",
+    tokens: [
+      { name: "--grid-bg", label: "Fondo" },
+      { name: "--grid-fg", label: "Texto" },
+      { name: "--grid-head", label: "Cabecera" },
+      { name: "--grid-head-fg", label: "Texto de la cabecera" },
+      { name: "--grid-line", label: "Líneas" },
+      { name: "--grid-alt", label: "Filas alternas (cebra)" },
+      { name: "--grid-sel", label: "Selección" },
+      { name: "--grid-null", label: "NULL" },
+      { name: "--grid-number", label: "Números" },
+      { name: "--grid-date", label: "Fechas y horas" },
+      { name: "--grid-bool-true", label: "Booleano verdadero" },
+      { name: "--grid-bool-false", label: "Booleano falso" },
+      { name: "--grid-modified", label: "Celda cambiada" },
+      { name: "--grid-inserted", label: "Fila nueva" },
+      { name: "--grid-deleted", label: "Fila borrada" },
+      { name: "--grid-match", label: "Coincidencia de búsqueda" },
     ],
   },
   {
@@ -253,6 +343,21 @@ export const TOKEN_GROUPS: TokenGroup[] = [
 
 export const ALL_TOKENS = new Set(TOKEN_GROUPS.flatMap((group) => group.tokens.map((token) => token.name)));
 
+/** The tokens that take bold/italic/underline besides a colour: every syntax token. */
+export const STYLE_TOKENS = new Set(TOKEN_GROUPS.find((group) => group.id === "syntax")!.tokens.map((token) => token.name));
+
+/** The tokens version 1 of the file format knew: a file that uses only these still opens in older versions. */
+const V1_TOKENS = new Set([
+  "--bg", "--panel", "--surface", "--surface-alt", "--popover", "--hover", "--active", "--scrim", "--text", "--text-muted", "--text-faint",
+  "--border", "--border-strong", "--focus-ring", "--accent", "--accent-fg", "--accent-soft", "--accent-text", "--selection", "--success",
+  "--warning", "--danger", "--danger-fg", "--info", "--run", "--run-fg", "--grid-head", "--grid-line", "--grid-alt", "--grid-sel",
+  "--grid-number", "--grid-modified", "--grid-inserted", "--grid-deleted", "--grid-match", "--editor-bg", "--editor-selection",
+  "--editor-stmt", "--syntax-keyword", "--syntax-function", "--syntax-type", "--syntax-string", "--syntax-number", "--syntax-comment",
+  "--syntax-table", "--syntax-param", "--syntax-punct", "--obj-db", "--obj-schema", "--obj-table", "--obj-view", "--obj-column",
+  "--obj-routine", "--obj-key", "--obj-index", "--obj-trigger", "--obj-sequence", "--brand-1", "--brand-2", "--brand-3", "--fx-1", "--fx-2",
+  "--fx-3", "--gib-fur", "--gib-fur-shade", "--gib-blush", "--gib-tie",
+]);
+
 /**
  * Text/background pairs the contrast checker measures: `min` is what WCAG AA asks (4.5 text, 3 large text and
  * shapes). `under` is the opaque surface a translucent background sits on.
@@ -277,6 +382,21 @@ export const CONTRAST_PAIRS: { fg: string; bg: string; label: string; min: numbe
   { fg: "--syntax-keyword", bg: "--editor-bg", label: "Palabras clave", min: 4.5 },
   { fg: "--syntax-string", bg: "--editor-bg", label: "Cadenas", min: 4.5 },
   { fg: "--syntax-comment", bg: "--editor-bg", label: "Comentarios", min: 3 },
+  { fg: "--syntax-function", bg: "--editor-bg", label: "Funciones", min: 3 },
+  { fg: "--syntax-type", bg: "--editor-bg", label: "Tipos", min: 3 },
+  { fg: "--syntax-number", bg: "--editor-bg", label: "Números en el editor", min: 3 },
+  { fg: "--syntax-table", bg: "--editor-bg", label: "Tablas en el editor", min: 3 },
+  { fg: "--syntax-param", bg: "--editor-bg", label: "Parámetros", min: 3 },
+  { fg: "--syntax-operator", bg: "--editor-bg", label: "Operadores", min: 3 },
+  { fg: "--syntax-identifier", bg: "--editor-bg", label: "Identificadores", min: 4.5 },
+  { fg: "--editor-fg", bg: "--editor-bg", label: "Texto del editor", min: 4.5 },
+  { fg: "--editor-gutter-fg", bg: "--editor-gutter-bg", label: "Números de línea", min: 3 },
+  { fg: "--editor-tooltip-fg", bg: "--editor-tooltip-bg", label: "Autocompletado y avisos", min: 4.5 },
+  { fg: "--editor-completion-detail", bg: "--editor-tooltip-bg", label: "Detalle de las sugerencias", min: 3 },
+  { fg: "--grid-fg", bg: "--grid-bg", label: "Texto de la tabla", min: 4.5 },
+  { fg: "--grid-head-fg", bg: "--grid-head", label: "Cabecera de la tabla", min: 4.5 },
+  { fg: "--grid-null", bg: "--grid-bg", label: "NULL en la tabla", min: 3 },
+  { fg: "--grid-date", bg: "--grid-bg", label: "Fechas en la tabla", min: 4.5 },
   { fg: "--border-strong", bg: "--surface", label: "Borde de los campos", min: 1.5 },
 ];
 
@@ -307,7 +427,7 @@ export const ROW_RANGE = { min: 20, max: 34 } as const;
 
 /** A theme like `base`, nothing changed yet. */
 export function blankTheme(id: string, name: string, base: BuiltinTheme): CustomTheme {
-  return { id, name, base, colors: {}, uiFont: "", editorFont: "", radius: null, rowHeight: null, shadow: "base", motionScale: 1, flair: {} };
+  return { id, name, base, colors: {}, uiFont: "", editorFont: "", radius: null, rowHeight: null, shadow: "base", motionScale: 1, flair: {}, styles: {}, editor: {}, author: "", description: "" };
 }
 
 export function newThemeId(now = Date.now(), random = Math.random()): string {
@@ -328,7 +448,15 @@ export function uniqueThemeName(name: string, taken: string[]): string {
 
 /** A copy of `theme` with a new id and a free name ("… (copia)"). */
 export function duplicateTheme(theme: CustomTheme, id: string, taken: string[]): CustomTheme {
-  return { ...theme, id, colors: { ...theme.colors }, flair: compactFlair(theme.flair), name: uniqueThemeName(`${theme.name} (copia)`, taken) };
+  return {
+    ...theme,
+    id,
+    colors: { ...theme.colors },
+    flair: compactFlair(theme.flair),
+    styles: Object.fromEntries(Object.entries(theme.styles ?? {}).map(([name, style]) => [name, { ...style }])),
+    editor: { ...(theme.editor ?? {}) },
+    name: uniqueThemeName(`${theme.name} (copia)`, taken),
+  };
 }
 
 /**
@@ -361,6 +489,55 @@ export function isSafeFont(value: string): boolean {
 const clampNumber = (value: unknown, min: number, max: number): number | null =>
   typeof value === "number" && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : null;
 
+const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/;
+const AUTHOR_MAX = 60;
+const DESCRIPTION_MAX = 300;
+
+/** A theme's author or description as kept: trimmed, cut to size, no control characters (newlines kept in a description). */
+function cleanText(value: unknown, max: number, multiline: boolean): string {
+  if (typeof value !== "string") return "";
+  const text = value.replace(multiline ? /[\u0000-\u0008\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g, " ").trim();
+  return text.slice(0, max);
+}
+
+/** Bold/italic/underline a theme may keep: syntax tokens only, booleans only, and only what differs from the base. */
+export function sanitizeStyles(value: unknown): Record<string, TextStyle> {
+  const out: Record<string, TextStyle> = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+  for (const name of Object.getOwnPropertyNames(value)) {
+    if (!STYLE_TOKENS.has(name)) continue;
+    const raw = (value as Record<string, unknown>)[name];
+    if (!raw || typeof raw !== "object") continue;
+    const style: TextStyle = {};
+    for (const { key } of TEXT_STYLES) {
+      const flag = (raw as Record<string, unknown>)[key];
+      if (typeof flag === "boolean" && flag !== baseStyle(name)[key]) style[key] = flag;
+    }
+    if (Object.keys(style).length) out[name] = style;
+  }
+  return out;
+}
+
+/** How a syntax token looks in the base themes (every flag set). */
+export function baseStyle(name: string): Required<TextStyle> {
+  return { bold: false, italic: false, underline: false, ...STYLE_DEFAULTS[name] };
+}
+
+const stepped = (value: number, min: number, max: number, step: number) => +(Math.round(Math.min(max, Math.max(min, value)) / step) * step).toFixed(2);
+
+/** The editor metrics a theme may keep, each clamped to its range and step. */
+export function sanitizeEditorMetrics(value: unknown): EditorMetrics {
+  const out: EditorMetrics = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return out;
+  const raw = value as Record<string, unknown>;
+  for (const metric of EDITOR_METRICS) {
+    const number = raw[metric.key];
+    if (typeof number === "number" && Number.isFinite(number)) out[metric.key] = stepped(number, metric.min, metric.max, metric.step);
+  }
+  if (typeof raw.ligatures === "boolean") out.ligatures = raw.ligatures;
+  return out;
+}
+
 /** A theme read from settings.json or from a file, with every field checked; null when it is not one. */
 export function sanitizeTheme(value: unknown, id?: string): CustomTheme | null {
   if (!value || typeof value !== "object") return null;
@@ -392,6 +569,10 @@ export function sanitizeTheme(value: unknown, id?: string): CustomTheme | null {
     shadow,
     motionScale: speed,
     flair: compactFlair(sanitizeFlair(raw.flair)),
+    styles: sanitizeStyles(raw.styles),
+    editor: sanitizeEditorMetrics(raw.editor),
+    author: cleanText(raw.author, AUTHOR_MAX, false),
+    description: cleanText(raw.description, DESCRIPTION_MAX, true),
   };
 }
 
@@ -411,13 +592,24 @@ export function readCustomThemes(value: unknown): CustomTheme[] {
 }
 
 const FILE_KIND = "celer-theme";
+/** The newest file format this version reads: 2 added syntax styles, editor metrics and the editor/grid tokens. */
+const FILE_VERSION = 2;
+
+/** Whether a theme needs version 2 of the format (otherwise it is written as version 1, which older Celer reads). */
+function needsV2(theme: CustomTheme): boolean {
+  return Object.keys(theme.colors).some((name) => !V1_TOKENS.has(name)) || Object.keys(theme.styles ?? {}).length > 0 || Object.keys(theme.editor ?? {}).length > 0;
+}
 
 /** The JSON file a theme is exported as (shareable: no id, the importer gives it a new one). */
 export function exportThemeJson(theme: CustomTheme): string {
+  const styles = sanitizeStyles(theme.styles);
+  const editor = sanitizeEditorMetrics(theme.editor);
   const file = {
     kind: FILE_KIND,
-    version: 1,
+    version: needsV2(theme) ? 2 : 1,
     name: theme.name,
+    ...(theme.author?.trim() ? { author: theme.author.trim() } : {}),
+    ...(theme.description?.trim() ? { description: theme.description.trim() } : {}),
     base: theme.base,
     colors: Object.fromEntries(Object.entries(theme.colors).sort(([a], [b]) => a.localeCompare(b))),
     fonts: { ui: theme.uiFont, editor: theme.editorFont },
@@ -427,6 +619,8 @@ export function exportThemeJson(theme: CustomTheme): string {
     motionScale: theme.motionScale,
     // Only when the theme changes any: files of themes without flair stay as older versions wrote them.
     ...(Object.keys(compactFlair(theme.flair)).length ? { flair: compactFlair(theme.flair) } : {}),
+    ...(Object.keys(styles).length ? { styles: Object.fromEntries(Object.entries(styles).sort(([a], [b]) => a.localeCompare(b))) } : {}),
+    ...(Object.keys(editor).length ? { editor } : {}),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -454,7 +648,7 @@ export function importThemeJson(text: string, id: string, taken: string[]): Cust
 export function themeFileFatal(raw: unknown): string | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw) || (raw as { kind?: unknown }).kind !== FILE_KIND) return "El fichero no es un tema de Celer";
   const version = (raw as { version?: unknown }).version;
-  if (typeof version === "number" && version > 1) return "El tema se hizo con una versión más nueva de Celer";
+  if (typeof version === "number" && version > FILE_VERSION) return "El tema se hizo con una versión más nueva de Celer";
   if (!sanitizeTheme(raw, "check")) return "El tema no indica un tema base válido";
   return null;
 }
@@ -544,6 +738,42 @@ export function themeFileProblems(raw: Record<string, unknown>): string[] {
       problems.push(`${label} ${short(value)} fuera de ${min}–${max}`);
     }
   };
+  for (const [key, label, max, multiline] of [["author", "autor", AUTHOR_MAX, false], ["description", "descripción", DESCRIPTION_MAX, true]] as const) {
+    const text = raw[key];
+    if (text === undefined) continue;
+    if (typeof text !== "string" || text.length > max || (multiline ? CONTROL.test(text) : /[\u0000-\u001f\u007f]/.test(text))) problems.push(`${label} no válido`);
+  }
+  if (raw.styles !== undefined) {
+    if (!raw.styles || typeof raw.styles !== "object" || Array.isArray(raw.styles)) problems.push("estilos de texto no válidos");
+    else {
+      for (const name of Object.getOwnPropertyNames(raw.styles)) {
+        const style = (raw.styles as Record<string, unknown>)[name];
+        if (!STYLE_TOKENS.has(name)) problems.push(`estilo de texto desconocido ${short(name)}`);
+        else if (!style || typeof style !== "object" || Array.isArray(style)) problems.push(`${name}: estilo no válido`);
+        else {
+          for (const key of Object.getOwnPropertyNames(style)) {
+            if (!TEXT_STYLES.some((item) => item.key === key) || typeof (style as Record<string, unknown>)[key] !== "boolean") problems.push(`${name}: ${short(key)} no válido`);
+          }
+        }
+      }
+    }
+  }
+  if (raw.editor !== undefined) {
+    if (!raw.editor || typeof raw.editor !== "object" || Array.isArray(raw.editor)) problems.push("ajustes del editor no válidos");
+    else {
+      const editor = raw.editor as Record<string, unknown>;
+      for (const key of Object.getOwnPropertyNames(editor)) {
+        const metric = EDITOR_METRICS.find((item) => item.key === key);
+        const value = editor[key];
+        if (key === "ligatures") {
+          if (typeof value !== "boolean") problems.push("ligaduras no válidas");
+        } else if (!metric) problems.push(`ajuste del editor desconocido ${short(key)}`);
+        else if (typeof value !== "number" || !Number.isFinite(value) || value < metric.min || value > metric.max) {
+          problems.push(`${metric.label.toLowerCase()} ${short(value)} fuera de ${metric.min}–${metric.max}`);
+        }
+      }
+    }
+  }
   inRange("radius", "radio", RADIUS_RANGE.min, RADIUS_RANGE.max, true, true);
   inRange("rowHeight", "alto de fila", ROW_RANGE.min, ROW_RANGE.max, true, true);
   inRange("motionScale", "velocidad de animación", 0.5, 2, false, false);
@@ -579,6 +809,31 @@ export function themeVars(theme: CustomTheme): Record<string, string> {
     vars["--shadow-lg"] = SHADOW_VALUES[theme.shadow].lg;
   }
   if (theme.motionScale !== 1) vars["--motion-scale"] = String(theme.motionScale);
+  Object.assign(vars, styleVars(theme.styles ?? {}), editorVars(theme.editor ?? {}));
+  return vars;
+}
+
+/** The text-style properties of the syntax tokens a theme changes (read by src/editorTheme.ts). */
+export function styleVars(styles: Record<string, TextStyle>): Record<string, string> {
+  const vars: Record<string, string> = {};
+  for (const [name, style] of Object.entries(styles)) {
+    if (!STYLE_TOKENS.has(name) || !style) continue;
+    if (typeof style.bold === "boolean") vars[`${name}-weight`] = style.bold ? "700" : "400";
+    if (typeof style.italic === "boolean") vars[`${name}-style`] = style.italic ? "italic" : "normal";
+    if (typeof style.underline === "boolean") vars[`${name}-decoration`] = style.underline ? "underline" : "none";
+  }
+  return vars;
+}
+
+/** The editor metrics a theme fixes, as the properties src/editorTheme.ts reads. */
+export function editorVars(editor: EditorMetrics): Record<string, string> {
+  const clean = sanitizeEditorMetrics(editor);
+  const vars: Record<string, string> = {};
+  if (clean.fontSize !== undefined) vars["--editor-font-size"] = `${clean.fontSize}px`;
+  if (clean.lineHeight !== undefined) vars["--editor-line-height"] = String(clean.lineHeight);
+  if (clean.letterSpacing !== undefined) vars["--editor-letter-spacing"] = `${clean.letterSpacing}px`;
+  if (clean.ligatures !== undefined) vars["--editor-ligatures"] = clean.ligatures ? "normal" : "none";
+  if (clean.cursorWidth !== undefined) vars["--editor-cursor-width"] = `${clean.cursorWidth}px`;
   return vars;
 }
 
@@ -589,7 +844,12 @@ export function radiusVars(md: number): Record<string, string> {
 }
 
 /** Every property themeVars() may set: they are cleared before another theme is applied. */
-export const THEME_PROPERTIES = [...ALL_TOKENS, "--sans", "--mono", "--radius-xs", "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--row-h", "--bar-h", "--shadow-md", "--shadow-lg", "--motion-scale"];
+export const THEME_PROPERTIES = [
+  ...ALL_TOKENS,
+  ...[...STYLE_TOKENS].flatMap((name) => [`${name}-weight`, `${name}-style`, `${name}-decoration`]),
+  "--sans", "--mono", "--radius-xs", "--radius-sm", "--radius-md", "--radius-lg", "--radius-xl", "--row-h", "--bar-h", "--shadow-md", "--shadow-lg", "--motion-scale",
+  "--editor-font-size", "--editor-line-height", "--editor-letter-spacing", "--editor-ligatures", "--editor-cursor-width",
+];
 
 /**
  * What a theme choice comes to: "system" takes the theme chosen for the system's light or dark mode, a custom
@@ -628,4 +888,58 @@ export function changedColors(edited: Record<string, string>, base: Record<strin
     if (ALL_TOKENS.has(name) && value.trim() && value.trim().toLowerCase() !== (base[name] ?? "").trim().toLowerCase()) out[name] = value.trim();
   }
   return out;
+}
+
+/** How many things a theme changes against its base (colours, text styles, editor metrics, fonts, shape, flair). */
+export function themeChangeCount(theme: CustomTheme): number {
+  return (
+    Object.keys(theme.colors).length +
+    Object.keys(theme.styles ?? {}).length +
+    Object.keys(theme.editor ?? {}).length +
+    Object.keys(compactFlair(theme.flair)).length +
+    [theme.uiFont, theme.editorFont].filter(Boolean).length +
+    [theme.radius, theme.rowHeight].filter((value) => value !== null).length +
+    (theme.shadow !== "base" ? 1 : 0) +
+    (theme.motionScale !== 1 ? 1 : 0)
+  );
+}
+
+/** The GitHub form a theme is proposed through (.github/ISSUE_TEMPLATE/theme_submission.yml, field ids below). */
+export const THEME_SUBMISSION_URL = "https://github.com/e-omunoz/celer/issues/new";
+
+/** What keeps a theme from being proposed to the project (empty when it can be). */
+export function themeProposalProblems(theme: CustomTheme): string[] {
+  const problems: string[] = [];
+  const name = theme.name.trim();
+  if (!name || /^(mi tema|tema sin nombre|tema)( \(\d+\))?$/i.test(name)) problems.push("Ponle al tema un nombre propio (no «Mi tema»).");
+  if (!themeChangeCount(theme)) problems.push("El tema no cambia nada de su tema base.");
+  problems.push(...themeFileProblems(JSON.parse(exportThemeJson(theme)) as Record<string, unknown>));
+  return problems;
+}
+
+/** A one-line summary of a theme for the proposal's description when it has none of its own. */
+export function themeSummary(theme: CustomTheme): string {
+  const base = builtinTheme(theme.base)?.label ?? theme.base;
+  const colors = Object.keys(theme.colors).length;
+  const parts = [`Basado en «${base}»`, colors === 1 ? "1 color cambiado" : `${colors} colores cambiados`];
+  if (Object.keys(theme.styles ?? {}).length) parts.push("estilos de sintaxis propios");
+  if (Object.keys(theme.editor ?? {}).length) parts.push("tipografía del editor propia");
+  if (Object.keys(compactFlair(theme.flair)).length) parts.push("con su propio estilo (cargadores, Gib…)");
+  return `${parts.join(", ")}.`;
+}
+
+/**
+ * The prefilled GitHub issue form for proposing `theme` (the JSON itself goes through the clipboard: it does not
+ * fit in a URL). Field ids: name, author, description (theme_json and assets are filled in by hand).
+ */
+export function themeSubmissionUrl(theme: CustomTheme): string {
+  const params: [string, string][] = [
+    ["template", "theme_submission.yml"],
+    ["labels", "theme-submission"],
+    ["title", `Tema: ${theme.name.trim()}`],
+    ["name", theme.name.trim()],
+  ];
+  if (theme.author?.trim()) params.push(["author", theme.author.trim()]);
+  params.push(["description", theme.description?.trim() || themeSummary(theme)]);
+  return `${THEME_SUBMISSION_URL}?${params.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join("&")}`;
 }

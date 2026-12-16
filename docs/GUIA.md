@@ -635,18 +635,35 @@ Las secciones van en cuatro grupos: **General** (Apariencia, Editor de tema, Ven
 
 *Ajustes › Editor de tema* (también *Editor de tema* en *Apariencia*, o *Editor de tema…* en la paleta) crea un tema
 propio a partir de cualquiera de serie. Mientras lo editas, toda la interfaz lo muestra en vivo; la muestra de la
-derecha reúne explorador, pestañas, editor, resultados, un diálogo y a Gib para verlo de un vistazo.
+derecha reúne explorador, pestañas, el editor SQL de verdad (con una consulta que enseña cada tipo de token, la
+selección, el cursor, paréntesis emparejados y sin pareja, resultados de búsqueda y un aviso), una tabla de resultados
+con todo tipo de celdas, la lista de autocompletado, un diálogo y a Gib.
 
-- **General**: el tema base (lo que no cambies se toma de él, y decide si es claro u oscuro), la fuente de la
-  interfaz y la del editor (cualquier fuente instalada), el radio de las esquinas, la altura de las filas de
-  resultados, las sombras y la velocidad de las animaciones.
-- **Colores**, por grupos: superficies, texto, bordes, acento, estados, tabla de resultados, editor y sintaxis,
-  explorador y Gib. Cada color se elige con el selector o se escribe (`#1e1f22`, `rgb(0 0 0 / 0.4)`…); la flecha
-  vuelve al del tema base.
+- **General**: autor y descripción (opcionales; se usan al proponer el tema), el tema base (lo que no cambies se toma
+  de él, y decide si es claro u oscuro), la fuente de la interfaz y la del editor (cualquier fuente instalada), el
+  radio de las esquinas, la altura de las filas de resultados, las sombras y la velocidad de las animaciones.
+- **Colores**, por grupos: superficies, texto, bordes, acento, estados, **Sintaxis SQL** (palabras clave, operadores,
+  funciones, tipos, cadenas, números, booleanos y NULL, comentarios, identificadores, identificadores entre comillas,
+  tablas, parámetros, puntuación, paréntesis y errores; cada uno con **N**egrita, **C**ursiva y **S**ubrayado),
+  **Editor** (fondo, texto, margen y números de línea, línea actual, cursor, selección con y sin foco, otras
+  apariciones, paréntesis, búsqueda, sentencia actual, subrayado de avisos, plegado y barra de desplazamiento, más el
+  tamaño de letra, la altura de línea, el espacio entre letras, el ancho del cursor y las ligaduras),
+  **Autocompletado y avisos**, **Tabla de resultados** (fondo, texto, cabecera, líneas, cebra, selección, NULL,
+  números, fechas, verdadero/falso, celdas cambiadas, filas nuevas y borradas, coincidencias), explorador, logo y
+  efectos y Gib. Cada color se elige con el selector o se escribe (`#1e1f22`, `rgb(0 0 0 / 0.4)`…); la flecha vuelve
+  al del tema base.
+- **Buscar** encima de los grupos encuentra cualquier color por su nombre o su token (`cursor`, `null`,
+  `--grid-date`…). **Copiar de otro tema…** trae los colores del grupo que ves (o de todo el tema desde General) de
+  cualquier tema de serie o propio, y **Restablecer el grupo** los devuelve al tema base. **Deshacer** y **Rehacer**
+  (también Ctrl+Z y Ctrl+Y) recorren los cambios.
 - **Contraste**: cada par de texto y fondo muestra su relación de contraste y avisa de los que no llegan a AA (4,5:1;
-  3:1 en texto grande y bordes).
+  3:1 en texto grande y bordes); el aviso sale también debajo del propio color.
 - *Guardar*, *Guardar y usar* y *Descartar cambios*; arriba, el tema que editas, su nombre, tema nuevo, duplicar,
   importar, exportar y borrar. Si sales del editor con cambios sin guardar, Celer pregunta antes.
+- **Proponer al proyecto** comprueba el tema (un nombre propio, que cambie algo, valores válidos), lo guarda, te deja
+  exportarlo, copia su JSON al portapapeles y abre en GitHub el formulario *Proponer un tema* con el nombre, el autor y
+  la descripción ya puestos. Pega el JSON en el campo **Tema (JSON)** y arrastra a **Imágenes** las capturas o
+  imágenes que necesite. Si se acepta tras revisarlo, el tema llega a Celer con la siguiente versión.
 
 Un tema exportado es un fichero `.celer-theme.json`: al importarlo en otro equipo se ve igual (lleva su color de
 acento). Un fichero que no es un tema de Celer, que está dañado, que hizo una versión más nueva o que trae valores que
