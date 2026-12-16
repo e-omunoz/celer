@@ -570,12 +570,39 @@ pub fn current_options(layout: &Layout, dir: &Path) -> InstallOptions {
     }
 }
 
+/// `true` if `line` is the command line of the MCP server (`celer.exe --mcp`), the window-less process an AI
+/// assistant keeps open. The check mirrors the app's own (`--mcp` as a separate argument).
+pub fn is_mcp_command_line(line: &str) -> bool {
+    line.split_whitespace().any(|a| a.trim_matches('"') == "--mcp")
+}
+
+/// Parses `pid<TAB>command line` lines (the output of the process query) into pairs, skipping malformed ones.
+pub fn parse_command_lines(text: &str) -> Vec<(u32, String)> {
+    text.lines()
+        .filter_map(|l| {
+            let (pid, cmd) = l.trim_end_matches('\r').split_once('\t')?;
+            Some((pid.trim().parse().ok()?, cmd.to_string()))
+        })
+        .collect()
+}
+
 /// Espera a que Celer termine de cerrarse en `dir` (la app lanza el instalador y sale).
+/// Los servidores MCP (`celer.exe --mcp`) que un asistente mantiene abiertos no cuentan: se cierran, porque
+/// no tienen ventana ni estado y el asistente arranca otro en su siguiente llamada.
 /// Devuelve `false` si sigue abierto pasado `timeout`.
 pub fn wait_until_closed(dir: &Path, timeout: std::time::Duration) -> bool {
     let exe = exe_path(dir);
     let started = std::time::Instant::now();
+    let mut tick = 0u32;
     while win::is_running(&exe) {
+        // The first pass and then about every two seconds (each pass may start PowerShell).
+        if tick % 10 == 0 {
+            win::stop_mcp_servers(&exe);
+            if !win::is_running(&exe) {
+                break;
+            }
+        }
+        tick += 1;
         if started.elapsed() > timeout {
             return false;
         }
@@ -601,6 +628,7 @@ pub fn install(
     report(progress, Step::Prepare, 0.0, "Comprobando la carpeta");
     let dir = validate_install_dir(&opts.dir, &layout.sys)?;
     let exe = exe_path(&dir);
+    win::stop_mcp_servers(&exe);
     if win::is_running(&exe) {
         return Err("Cierra Celer antes de actualizar.".into());
     }
@@ -609,6 +637,7 @@ pub fn install(
         .map(|e| PathBuf::from(e.dir))
         .filter(|d| is_abs_local(d) && !same_path(d, &dir) && validate_install_dir(&d.to_string_lossy(), &layout.sys).is_ok());
     if let Some(od) = &old_dir {
+        win::stop_mcp_servers(&exe_path(od));
         if win::is_running(&exe_path(od)) {
             return Err("Cierra Celer antes de actualizar.".into());
         }
@@ -805,6 +834,7 @@ pub fn uninstall(
     let dir = validate_install_dir(&dir.to_string_lossy(), &layout.sys)
         .map_err(|e| format!("La carpeta registrada no es válida para desinstalar: {e}"))?;
     let exe = exe_path(&dir);
+    win::stop_mcp_servers(&exe);
     if win::is_running(&exe) {
         return Err("Cierra Celer antes de desinstalar.".into());
     }
@@ -880,6 +910,30 @@ pub fn launch(path: &Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mcp_command_line_is_recognised() {
+        assert!(is_mcp_command_line(r#""C:\Users\ana\AppData\Local\Programs\Celer\celer.exe" --mcp"#));
+        assert!(is_mcp_command_line(r"celer.exe --data-dir D:\x --mcp"));
+        assert!(is_mcp_command_line(r#"celer.exe "--mcp""#));
+        // The window is never taken for the server.
+        assert!(!is_mcp_command_line(r#""C:\Celer\celer.exe""#));
+        assert!(!is_mcp_command_line(r"C:\mcp\celer.exe --update"));
+        assert!(!is_mcp_command_line(r"celer.exe --mcp-port 1"));
+        assert!(!is_mcp_command_line(""));
+    }
+
+    #[test]
+    fn command_lines_are_parsed() {
+        let out = "12\t\"C:\\Celer\\celer.exe\" --mcp\r\n34\t\"C:\\Celer\\celer.exe\"\r\nbasura\r\nx\tc\r\n56\t\r\n";
+        let got = parse_command_lines(out);
+        assert_eq!(got.len(), 3);
+        assert_eq!(got[0], (12, "\"C:\\Celer\\celer.exe\" --mcp".to_string()));
+        assert_eq!(got[1].0, 34);
+        assert_eq!(got[2], (56, String::new()));
+        assert!(is_mcp_command_line(&got[0].1));
+        assert!(!is_mcp_command_line(&got[1].1));
+    }
 
     fn sys() -> SysDirs {
         SysDirs {

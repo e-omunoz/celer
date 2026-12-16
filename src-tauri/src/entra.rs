@@ -51,7 +51,7 @@ pub fn allow_browser(on: bool) {
 pub fn scope_for(kind: DbKind) -> Result<&'static str> {
     match kind {
         DbKind::Mssql => Ok("https://database.windows.net/.default"),
-        DbKind::Postgres | DbKind::Mysql => Ok("https://ossrdbms-aad.windows.net/.default"),
+        DbKind::Postgres | DbKind::Mysql => Ok("https://ossrdbms-aad.database.windows.net/.default"),
         _ => bail!("Microsoft Entra ID solo está disponible para SQL Server, PostgreSQL y MySQL"),
     }
 }
@@ -299,29 +299,84 @@ fn cli_grant(cfg: &ConnConfig, scope: &str) -> Result<Grant> {
         args.push("--tenant");
         args.push(tenant);
     }
-    let out = run_az(&args).map_err(|e| anyhow!("No se pudo ejecutar Azure CLI (az): {e}. Instálalo y ejecuta «az login»"))?;
+    let run = |args: &[&str]| run_az(args).map_err(|e| anyhow!("No se pudo ejecutar Azure CLI (az): {e}. Instálalo y vuelve a intentarlo"));
+    let mut out = run(&args[..])?;
+    // No session (or an expired one): sign in with `az login` and ask again, once. Any other failure (a resource that
+    // the tenant does not have, no access to the subscription...) is not fixed by signing in, so it is reported as is.
+    if !out.status.success() && az_needs_login(&String::from_utf8_lossy(&out.stderr)) && BROWSER_ALLOWED.load(Ordering::SeqCst) {
+        az_login(tenant)?;
+        out = run(&args[..])?;
+    }
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         let first = err.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("error desconocido");
-        bail!("Azure CLI no dio un token: {first}. Ejecuta «az login»");
+        bail!("Azure CLI no dio un token: {first}");
     }
     let token = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if token.is_empty() {
-        bail!("Azure CLI no devolvió ningún token. Ejecuta «az login»");
+        bail!("Azure CLI no devolvió ningún token");
     }
     let secs = jwt_remaining(&token).unwrap_or(1800);
     Ok(Grant { access: token, refresh: None, expires_in: Duration::from_secs(secs) })
 }
 
+/// `az` as a child process without a console window and without a terminal to read from.
 #[cfg(windows)]
-fn run_az(args: &[&str]) -> std::io::Result<std::process::Output> {
+fn az_command(args: &[&str]) -> Command {
     use std::os::windows::process::CommandExt;
-    Command::new("cmd").args(["/C", "az"]).args(args).stdin(Stdio::null()).creation_flags(0x0800_0000).output()
+    let mut c = Command::new("cmd");
+    c.args(["/C", "az"]).args(args).stdin(Stdio::null()).creation_flags(0x0800_0000);
+    c
 }
 
 #[cfg(not(windows))]
+fn az_command(args: &[&str]) -> Command {
+    let mut c = Command::new("az");
+    c.args(args).stdin(Stdio::null());
+    c
+}
+
 fn run_az(args: &[&str]) -> std::io::Result<std::process::Output> {
-    Command::new("az").args(args).stdin(Stdio::null()).output()
+    az_command(args).output()
+}
+
+/// The failure of `az account get-access-token` that signing in fixes: no account, an expired session or a login that
+/// needs the user (MFA, a changed password...).
+fn az_needs_login(stderr: &str) -> bool {
+    let e = stderr.to_lowercase();
+    ["az login", "interactive authentication is needed", "aadsts70043", "aadsts700082", "aadsts50173", "aadsts50076", "aadsts50079"]
+        .iter()
+        .any(|m| e.contains(m))
+}
+
+/// `az login` for this machine (it opens the system browser, like running it in a terminal). Waits for it up to
+/// `LOGIN_WAIT`.
+fn az_login(tenant: &str) -> Result<()> {
+    let mut args: Vec<&str> = vec!["login", "--only-show-errors"];
+    if !tenant.is_empty() {
+        args.push("--tenant");
+        args.push(tenant);
+    }
+    let mut child = az_command(&args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| anyhow!("No se pudo ejecutar Azure CLI (az login): {e}"))?;
+    let started = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return Ok(()),
+            Ok(Some(_)) => bail!("«az login» no terminó correctamente: inicia sesión en el navegador con tu cuenta y vuelve a intentarlo"),
+            Ok(None) => {}
+            Err(e) => bail!("No se pudo esperar a «az login»: {e}"),
+        }
+        if started.elapsed() > LOGIN_WAIT {
+            let _ = child.kill();
+            let _ = child.wait();
+            bail!("«az login» no terminó en {} s: no se inició sesión en el navegador", LOGIN_WAIT.as_secs());
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
 }
 
 // ───────────── browser sign-in (authorization code + PKCE) ─────────────
@@ -617,6 +672,16 @@ mod tests {
 
     /// RFC 7636, appendix B.
     #[test]
+    fn az_login_only_when_signing_in_helps() {
+        assert!(az_needs_login("ERROR: Please run 'az login' to setup account."));
+        assert!(az_needs_login("ERROR: AADSTS70043: The refresh token has expired due to inactivity."));
+        assert!(az_needs_login("Interactive authentication is needed. Please run: az login --scope x"));
+        // The tenant has no such resource: signing in again would not change it.
+        assert!(!az_needs_login("ERROR: V2Error: invalid_resource AADSTS500011: The resource principal named https://ossrdbms-aad.windows.net was not found in the tenant"));
+        assert!(!az_needs_login(""));
+    }
+
+    #[test]
     fn pkce_challenge_matches_the_rfc_vector() {
         assert_eq!(pkce_challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
     }
@@ -645,8 +710,8 @@ mod tests {
     #[test]
     fn each_engine_has_its_audience() {
         assert_eq!(scope_for(DbKind::Mssql).unwrap(), "https://database.windows.net/.default");
-        assert_eq!(scope_for(DbKind::Postgres).unwrap(), "https://ossrdbms-aad.windows.net/.default");
-        assert_eq!(scope_for(DbKind::Mysql).unwrap(), "https://ossrdbms-aad.windows.net/.default");
+        assert_eq!(scope_for(DbKind::Postgres).unwrap(), "https://ossrdbms-aad.database.windows.net/.default");
+        assert_eq!(scope_for(DbKind::Mysql).unwrap(), "https://ossrdbms-aad.database.windows.net/.default");
         assert!(scope_for(DbKind::Sqlite).is_err());
     }
 
