@@ -105,7 +105,7 @@ tu usuario, sin permisos de administrador, y se mantiene actualizado solo.
   lógicos: cuándo, quién, qué transacción y cada columna antes y después, y dice con claridad cuándo no se puede leer
   o puede estar incompleto.
 - **Pensado para jornadas largas.** Ocho temas y un **editor de temas** para crear los tuyos (cada color, las fuentes,
-  las esquinas y el movimiento, con vista previa en vivo, comprobación de contraste y exportación a un fichero),
+  las esquinas y el movimiento, con vista previa en vivo, comprobación de contraste y exportación a un fichero; compártelos como [tema de la comunidad](docs/THEMES.md)),
   densidad compacta o cómoda, paleta de comandos (Shift Shift), atajos configurables, biblioteca de scripts que
   ejecuta cualquier script guardado en cualquier conexión o en varias a la vez, `${variables}` por consola, conexión o
   globales, script de inicio por conexión y **Gib**: piensa mientras corren las consultas, tiene una idea cuando acaba

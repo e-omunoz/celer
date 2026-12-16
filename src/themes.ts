@@ -52,6 +52,26 @@ export const BUILTIN_THEMES = [
 
 export type BuiltinTheme = (typeof BUILTIN_THEMES)[number]["id"];
 
+/**
+ * Community themes (themes/community/<slug>/, docs/THEMES.md): custom themes that ship with the app, chosen as
+ * "custom:community-<slug>" next to the built-in ones and read-only. src/communityThemes.ts bundles and registers
+ * them at start-up; this module stays pure, so the list is empty in the node checks unless a check registers some.
+ */
+export const COMMUNITY_ID_PREFIX = "community-";
+const communityList: CustomTheme[] = [];
+
+export function registerCommunityThemes(themes: CustomTheme[]): void {
+  for (const theme of themes) if (!communityList.some((item) => item.id === theme.id)) communityList.push(theme);
+}
+
+export function communityThemes(): readonly CustomTheme[] {
+  return communityList;
+}
+
+export function isCommunityTheme(id: string): boolean {
+  return id.startsWith(COMMUNITY_ID_PREFIX) && communityList.some((theme) => theme.id === id);
+}
+
 /** A built-in theme's entry, with the optional fields typed (accent, flair). */
 export function builtinTheme(id: string): BuiltinThemeInfo | undefined {
   return (BUILTIN_THEMES as readonly BuiltinThemeInfo[]).find((theme) => theme.id === id);
@@ -419,14 +439,69 @@ export function importThemeJson(text: string, id: string, taken: string[]): Cust
   } catch {
     throw new Error("El fichero no es JSON válido");
   }
-  if (!raw || typeof raw !== "object" || (raw as { kind?: unknown }).kind !== FILE_KIND) throw new Error("El fichero no es un tema de Celer");
-  const version = (raw as { version?: unknown }).version;
-  if (typeof version === "number" && version > 1) throw new Error("El tema se hizo con una versión más nueva de Celer");
-  const theme = sanitizeTheme(raw, id);
-  if (!theme) throw new Error("El tema no indica un tema base válido");
+  const fatal = themeFileFatal(raw);
+  if (fatal) throw new Error(fatal);
+  const theme = sanitizeTheme(raw, id)!;
   const problems = themeFileProblems(raw as Record<string, unknown>);
   if (problems.length) throw new Error(`El tema tiene valores no válidos y no se importa: ${problems.join("; ")}`);
   return { ...theme, name: uniqueThemeName(theme.name, taken) };
+}
+
+/**
+ * Why a parsed file cannot be a theme at all (not a Celer theme, made by a newer version, no valid base), or null.
+ * The importer, dev/theme-validate.ts and the community themes share it with themeFileProblems().
+ */
+export function themeFileFatal(raw: unknown): string | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw) || (raw as { kind?: unknown }).kind !== FILE_KIND) return "El fichero no es un tema de Celer";
+  const version = (raw as { version?: unknown }).version;
+  if (typeof version === "number" && version > 1) return "El tema se hizo con una versión más nueva de Celer";
+  if (!sanitizeTheme(raw, "check")) return "El tema no indica un tema base válido";
+  return null;
+}
+
+/** File names a theme may point at in its folder (themes/community/<slug>/): images only. */
+export const THEME_ASSET_RE = /^(?:\.\/)?([\w-][\w.-]{0,79}\.(?:png|jpe?g|webp|svg))$/i;
+
+/**
+ * `raw` with every string that names one of the theme's own files ("fondo.png", "./fondo.png") replaced by the URL
+ * the build gave that file (`urls`: file name → URL). Other values are left as they are.
+ */
+export function resolveThemeAssets(raw: unknown, urls: Record<string, string>): unknown {
+  if (typeof raw === "string") {
+    const name = THEME_ASSET_RE.exec(raw.trim())?.[1];
+    return name && Object.prototype.hasOwnProperty.call(urls, name) ? urls[name] : raw;
+  }
+  if (Array.isArray(raw)) return raw.map((item) => resolveThemeAssets(item, urls));
+  if (raw && typeof raw === "object") {
+    return Object.fromEntries(Object.entries(raw as Record<string, unknown>).map(([key, value]) => [key, resolveThemeAssets(value, urls)]));
+  }
+  return raw;
+}
+
+/** The file names a theme points at (strings that look like one of its own images), to check that they exist. */
+export function themeAssetRefs(raw: unknown, out = new Set<string>()): Set<string> {
+  if (typeof raw === "string") {
+    const name = THEME_ASSET_RE.exec(raw.trim())?.[1];
+    if (name) out.add(name);
+  } else if (Array.isArray(raw)) raw.forEach((item) => themeAssetRefs(item, out));
+  else if (raw && typeof raw === "object") Object.values(raw as Record<string, unknown>).forEach((item) => themeAssetRefs(item, out));
+  return out;
+}
+
+/** A slug is a community theme's folder name: lowercase letters, digits and dashes (its id is "community-<slug>"). */
+export const COMMUNITY_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$/;
+
+/**
+ * A community theme from its folder's file: checked like an import (fatal reasons and problems), its own images
+ * resolved to `urls`. Throws with the reasons; an accepted theme never does (dev/community-themes-check.ts).
+ */
+export function communityTheme(slug: string, raw: unknown, urls: Record<string, string> = {}): CustomTheme {
+  if (!COMMUNITY_SLUG_RE.test(slug)) throw new Error(`carpeta ${slug}: nombre no válido`);
+  const fatal = themeFileFatal(raw);
+  if (fatal) throw new Error(fatal);
+  const problems = themeFileProblems(raw as Record<string, unknown>);
+  if (problems.length) throw new Error(problems.join("; "));
+  return sanitizeTheme(resolveThemeAssets(raw, urls), `${COMMUNITY_ID_PREFIX}${slug}`)!;
 }
 
 /**
@@ -528,7 +603,7 @@ export function resolveTheme(
   if (id === "system") id = options.systemDark ? options.darkChoice : options.lightChoice;
   if (id === "system") id = options.systemDark ? "dark" : "light";
   if (id.startsWith(CUSTOM_PREFIX)) {
-    const custom = options.themes.find((theme) => `${CUSTOM_PREFIX}${theme.id}` === id);
+    const custom = [...options.themes, ...communityList].find((theme) => `${CUSTOM_PREFIX}${theme.id}` === id);
     if (custom) return { base: custom.base, custom, id };
     id = options.systemDark ? "dark" : "light";
   }

@@ -35,7 +35,7 @@ import {
   toggleInspector,
 } from "./state";
 import type { ThemeName } from "./types";
-import { BUILTIN_THEMES } from "./themes";
+import { BUILTIN_THEMES, communityThemes } from "./themes";
 import { unsupportedReason, type Feature } from "./engineCompat";
 import { askAi } from "./ai";
 import { checkForUpdates } from "./update";
@@ -173,6 +173,9 @@ export function commands(): Command[] {
   }
   for (const theme of state.settings.customThemes) {
     list.push({ id: `theme-custom-${theme.id}`, label: `Tema: ${theme.name}`, hint: "Tema propio", group: "Tema", run: () => void saveSettings({ theme: `custom:${theme.id}` }) });
+  }
+  for (const theme of communityThemes()) {
+    list.push({ id: `theme-custom-${theme.id}`, label: `Tema: ${theme.name}`, hint: "Comunidad", group: "Tema", run: () => void saveSettings({ theme: `custom:${theme.id}` }) });
   }
   // The other windows open now ("window:" commands are not offered for shortcuts: the windows come and go).
   for (const w of otherFullWindows()) {

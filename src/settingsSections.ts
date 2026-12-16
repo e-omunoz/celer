@@ -3,7 +3,7 @@
 // looked up by id: a new section is one entry here and one component there.
 import { defaultSettings, type Settings } from "./types.ts";
 import { normalizeGibPrefs } from "./gib/prefs.ts";
-import { BUILTIN_THEMES, CUSTOM_PREFIX, readCustomThemes } from "./themes.ts";
+import { BUILTIN_THEMES, CUSTOM_PREFIX, isCommunityTheme, readCustomThemes } from "./themes.ts";
 
 /** The groups of the dialog's navigation, in order (#111). */
 export const SETTINGS_GROUPS = ["General", "Editor", "Conexiones", "IA y MCP"] as const;
@@ -256,7 +256,7 @@ function isThemeChoice(value: unknown, themes: { id: string }[] | undefined, bui
   if (BUILTIN_THEMES.some((theme) => theme.id === value)) return true;
   if (!value.startsWith(CUSTOM_PREFIX)) return false;
   const id = value.slice(CUSTOM_PREFIX.length);
-  return /^[\w-]{1,40}$/.test(id) && (!themes || themes.some((theme) => theme.id === id));
+  return /^[\w-]{1,40}$/.test(id) && (!themes || isCommunityTheme(id) || themes.some((theme) => theme.id === id));
 }
 
 /** Known keys with a value of the right shape; everything else is reported, never applied. */

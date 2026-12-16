@@ -1,3 +1,5 @@
+// First: the bundled community themes are registered before any settings are read (src/communityThemes.ts).
+import "./communityThemes";
 import { createSignal } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { api, errorText, isTauri } from "./api";

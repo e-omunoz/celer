@@ -19,6 +19,7 @@
   <a href="https://github.com/e-omunoz/celer/releases/latest"><b>Download</b></a> ·
   <a href="docs/GUIA.md">User guide (Spanish)</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="docs/THEMES.md">Community themes</a> ·
   <a href="SECURITY.md">Security</a> ·
   <a href="README.es.md">Español</a>
 </p>
@@ -106,7 +107,7 @@ without administrator rights, and keeps itself up to date.
   which transaction, and each column before and after, saying plainly when the history cannot be read or may be
   partial.
 - **Made for long days.** Eight themes and a **theme editor** to make your own (every colour, the fonts, corners and
-  motion, with a live preview, contrast checks and export to a file), compact or comfortable density, a command
+  motion, with a live preview, contrast checks and export to a file; share yours as a [community theme](docs/THEMES.md)), compact or comfortable density, a command
   palette (Shift Shift), shortcuts you can change, a script library that runs any saved script on any connection or
   several at once, `${variables}` per console, connection or global, a startup script per connection, and **Gib**: he
   thinks while queries run, has an idea when a long one finishes, goes for a coffee or juggles when you are away, and
