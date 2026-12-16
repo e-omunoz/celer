@@ -204,7 +204,8 @@ fn collect(dims: Dimensions, next: &mut dyn FnMut() -> Result<Option<Cell<Data>>
         }
     }
     progress(total, total);
-    Ok(Range::from_sparse(cells))
+    // calamine's own ceiling (100M cells) is above MAX_CELLS, so after the check above this only guards the API
+    Range::from_sparse(cells).map_err(|e| anyhow::anyhow!("La hoja ocupa demasiadas celdas: {e}"))
 }
 
 /// Spreadsheet column letters for a 0-based column (0 = A, 16383 = XFD).
