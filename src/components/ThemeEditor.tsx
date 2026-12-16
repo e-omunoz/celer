@@ -339,7 +339,7 @@ export function ThemeEditor() {
     const low = lowContrast();
     const ok = await confirmDialog(
       `¿Proponer «${theme.name}» al proyecto?`,
-      `${isTauri() ? "El tema se guarda, puedes exportarlo a un fichero .celer-theme.json y " : ""}su JSON queda copiado en el portapapeles. ` +
+      `${isTauri() ? "El tema se guarda, puedes exportarlo a un fichero .celer-theme.json y su" : "Su"} JSON queda copiado en el portapapeles. ` +
         "Se abre en GitHub el formulario «Proponer un tema» con el nombre, el autor y la descripción ya puestos: pega el JSON en el campo «Tema (JSON)» " +
         "y arrastra al campo «Imágenes» las capturas o imágenes que el tema necesite. Cuando se revise y se acepte, el tema llega a Celer en la siguiente versión." +
         (low ? ` Ojo: ${low === 1 ? "1 par de colores no llega" : `${low} pares de colores no llegan`} al contraste AA; conviene corregirlo antes.` : ""),
