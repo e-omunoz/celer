@@ -30,6 +30,7 @@ import {
   uniqueThemeName,
 } from "../src/themes.ts";
 import { contrastOf, parseColor, wcagLevel } from "../src/contrast.ts";
+import type { FlairOverrides } from "../src/flair.ts";
 
 // ---- colours a theme may hold
 for (const ok of ["#fff", "#1a1918", "#1a191880", "rgb(1 2 3)", "rgb(1, 2, 3, 0.5)", "rgb(236 234 228 / 0.06)", "hsl(20 50% 40%)", "color-mix(in srgb, var(--accent) 14%, transparent)", "transparent", "rebeccapurple"]) {
@@ -219,6 +220,13 @@ assert.equal(styledFile.version, 2, "a theme with the new parts is written as ve
 assert.equal(styledFile.author, "Ana");
 assert.deepEqual(styledFile.editor, styled.editor);
 assert.equal(JSON.parse(exportThemeJson(edited)).version, 1, "a theme with only version-1 parts stays readable by older versions");
+// Flair: what 2.8 read stays version 1; the new choices (which 2.8 would refuse as invalid) need version 2.
+const flairVersion = (flair: FlairOverrides) => JSON.parse(exportThemeJson({ ...blankTheme("v1", "Estilo", "dark"), flair })).version;
+assert.equal(flairVersion({ loader: "retro", rider: "duck", splash: "geek" }), 1, "2.8 flair stays version 1");
+assert.equal(flairVersion({ loader: "orbit" }), 2, "a new loader style needs version 2");
+assert.equal(flairVersion({ rider: "snail" }), 2, "a new rider needs version 2");
+assert.equal(flairVersion({ gib: { head: "cap" } }), 2, "the Gib outfit by slot needs version 2");
+assert.equal(flairVersion({ appIcon: "brand" }), 2, "the app icon choice needs version 2");
 const styledBack = importThemeJson(exportThemeJson(styled), "s2", []);
 assert.deepEqual(themeVars(styledBack), styledVars, "styles and metrics survive export → import");
 assert.equal(styledBack.description, "Claro y con negritas");

@@ -595,9 +595,25 @@ const FILE_KIND = "celer-theme";
 /** The newest file format this version reads: 2 added syntax styles, editor metrics and the editor/grid tokens. */
 const FILE_VERSION = 2;
 
+/**
+ * The flair version 1 files carried (Celer 2.7–2.8: these loaders, riders and caption sets). Anything else (the new
+ * styles, speeds, colours and sizes, the Gib outfit by slot, the app icon choices) makes older versions refuse the
+ * whole file as invalid, so it needs version 2, which they decline as made by a newer version.
+ */
+const V1_FLAIR: Record<string, readonly string[]> = {
+  loader: ["classic", "elegant", "retro"],
+  rider: ["none", "mustache", "rocket", "duck", "invader"],
+  splash: ["classic", "gentleman", "geek", "retro"],
+};
+
 /** Whether a theme needs version 2 of the format (otherwise it is written as version 1, which older Celer reads). */
 function needsV2(theme: CustomTheme): boolean {
-  return Object.keys(theme.colors).some((name) => !V1_TOKENS.has(name)) || Object.keys(theme.styles ?? {}).length > 0 || Object.keys(theme.editor ?? {}).length > 0;
+  return (
+    Object.keys(theme.colors).some((name) => !V1_TOKENS.has(name)) ||
+    Object.keys(theme.styles ?? {}).length > 0 ||
+    Object.keys(theme.editor ?? {}).length > 0 ||
+    Object.entries(compactFlair(theme.flair)).some(([key, value]) => !V1_FLAIR[key]?.includes(value as string))
+  );
 }
 
 /** The JSON file a theme is exported as (shareable: no id, the importer gives it a new one). */

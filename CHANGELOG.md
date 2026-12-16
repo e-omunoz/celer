@@ -54,8 +54,10 @@ All notable changes to Celer are documented here. The format follows
   *Del tema*, and the settings preview shows exactly what every Gib wears. The theme editor picks the theme's item per
   slot (or *Nada*, or the base theme's). Gentleman Sexy now brings top hat, mustache and bow tie; Synthwave sunglasses
   and a jetpack; Fósforo headphones and a badge.
-- Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens);
-  others are still written as version 1 so older Celer versions keep reading them.
+- Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens,
+  the new loaders, riders and splash choices, Gib's outfit by slot, the app icon choice); others are still written as
+  version 1 so older Celer versions keep reading them, and 2.8 now declines a newer file as such instead of calling
+  it invalid.
 
 ### Fixed
 - Gib's accessories missing in places: glasses and monocle vanished whenever he worked at the laptop (busy overlays,
