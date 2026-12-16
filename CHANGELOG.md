@@ -6,6 +6,18 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Gentleman Sexy theme**: a dark theme in pinks and gold (Ajustes › Apariencia). It comes with its own look: a pink
+  logo and app icon (browser tab and desktop window), pink-and-gold spinners and progress bars with a mustache riding
+  them, a mustache on Gib, gentlemanly start-up captions and a pink accent while the accent is still the default
+  one (a chosen accent is kept). Any other theme keeps the regular Ember icon and loaders.
+
+### Fixed
+- **Updating Celer no longer hangs while an assistant's MCP server is running** (#253): the updater waited for every
+  `celer.exe` of the install folder to exit, including the window-less `celer.exe --mcp` an AI assistant keeps open,
+  so it sat at "Esperando a que Celer se cierre". It now ignores those processes and closes them before replacing the
+  files (the assistant starts a new one on its next call).
+
 ## [2.6.0] - 2026-12-15
 
 ### Added

@@ -6,6 +6,16 @@ import { gibMs, motionMs } from "../motion";
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
+/** What a gentleman does while the workspace loads, under the Gentleman Sexy theme (one at random, then in turn). */
+export const GENTLEMAN_LINES = [
+  "Atusándome el bigote…",
+  "Planchando la corbata…",
+  "Abrochándome los gemelos…",
+  "Sacando brillo a los zapatos…",
+  "Sirviendo el SQL con clase…",
+  "Peinándome con gomina…",
+];
+
 /**
  * Startup moment: Gib thinks while the workspace loads, gets an idea (bulb + smile)
  * and hops down to its spot in the status bar. Any key or click skips ahead.
@@ -18,6 +28,8 @@ export function Splash() {
   let overlay: HTMLDivElement | undefined;
   let mover: HTMLDivElement | undefined;
   let skip = false;
+  let stopLines = () => {};
+  onCleanup(() => stopLines());
   let skipWake: (() => void) | null = null;
 
   const wait = (ms: number) =>
@@ -48,9 +60,21 @@ export function Splash() {
       await finish(false);
       return;
     }
+    // Known once the settings are loaded (applyTheme sets data-theme on <html>).
+    const gentleman = document.documentElement.dataset.theme === "gentleman";
+    if (gentleman) {
+      let line = Math.floor(Math.random() * GENTLEMAN_LINES.length);
+      setCaption(GENTLEMAN_LINES[line]);
+      const turn = window.setInterval(() => {
+        line = (line + 1) % GENTLEMAN_LINES.length;
+        setCaption(GENTLEMAN_LINES[line]);
+      }, 450);
+      stopLines = () => window.clearInterval(turn);
+    }
     await wait(Math.max(0, 1000 - (performance.now() - started)));
     setMood("idea");
-    setCaption("¡Listo!");
+    stopLines();
+    setCaption(gentleman ? "¡Listo, caballero!" : "¡Listo!");
     await wait(850);
     await finish(true);
   }

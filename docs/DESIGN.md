@@ -261,7 +261,10 @@ Meaning never relies on colour alone: always pair it with an icon, a label or a 
 ## 6. Themes
 
 Shipped themes: **Celer Dark** (default), **Celer Light**, **High Contrast Dark**, **High Contrast Light**,
-plus two community-style options: **Fjord** (cool, Nord-inspired) and **Sand** (warm, Solarized-inspired).
+plus two community-style options: **Fjord** (cool, Nord-inspired) and **Sand** (warm, Solarized-inspired),
+and one special theme: **Gentleman Sexy** (dark, pinks and gold), which also swaps the logo and the app icon (browser
+tab and desktop window) for a pink one, dresses the loaders in pink and gold and puts a mustache on Gib; switching to
+any other theme brings back the regular Ember icon.
 "System" follows the OS light/dark setting and switches live. The native title bar follows the theme.
 
 A theme is a JSON file of tokens (UI + syntax + grid); users can import and export themes.

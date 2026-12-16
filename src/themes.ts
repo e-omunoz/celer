@@ -3,17 +3,26 @@
 // on <html> over its base's `data-theme` (state.ts, applyTheme), so every component that reads the tokens follows
 // it, tear-off windows included (the settings are shared). Pure logic: no DOM here (dev/themes-check.ts).
 
-export type BuiltinTheme = "dark" | "light" | "darcula" | "fjord" | "sand" | "contrast" | "contrast-light";
+export type BuiltinTheme = "dark" | "light" | "darcula" | "fjord" | "sand" | "gentleman" | "contrast" | "contrast-light";
 
 export const BUILTIN_THEMES: { id: BuiltinTheme; label: string; light: boolean }[] = [
   { id: "dark", label: "Celer Oscuro", light: false },
   { id: "light", label: "Celer Claro", light: true },
   { id: "darcula", label: "Darcula", light: false },
   { id: "fjord", label: "Fjord", light: false },
+  { id: "gentleman", label: "Gentleman Sexy", light: false },
   { id: "sand", label: "Sand", light: true },
   { id: "contrast", label: "Alto contraste oscuro", light: false },
   { id: "contrast-light", label: "Alto contraste claro", light: true },
 ];
+
+/** Gentleman Sexy's own accent, used while the user keeps the default accent (Ajustes › Apariencia). */
+export const GENTLEMAN_ACCENT = "#FF4DA6";
+
+/** The accent a built-in theme shows: Gentleman Sexy turns the default accent pink; any chosen accent is kept. */
+export function themeAccent(theme: BuiltinTheme, accent: string, defaultAccent: string): string {
+  return theme === "gentleman" && accent.toLowerCase() === defaultAccent.toLowerCase() ? GENTLEMAN_ACCENT : accent;
+}
 
 /** A custom theme's id in `settings.theme` (and in the system light/dark choices): "custom:<id>". */
 export const CUSTOM_PREFIX = "custom:";
