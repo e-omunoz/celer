@@ -270,7 +270,8 @@ other theme keeps the regular Ember icon.
 
 **Theme flair** (`src/flair.ts`) is everything a theme brings besides colours, as registries: loader styles (CSS rules
 under `:root[data-loader]`) and their speed, riders (an SVG path painted through a mask) with their colour, size and
-speed, the start-up screen's background (`:root[data-splash-bg]`) and caption sets, Gib accessories the theme adds and
+speed, the start-up screen's background (`:root[data-splash-bg]`) and caption sets, what the theme puts on Gib (one accessory per body slot,
+`src/gib/accessories.ts`; the user's own choice per slot wins unless it is *Del tema*) and
 the app icon (Ember, or the "C" in the logo, accent or text colours, generated from `public/favicon.svg`). Every
 single-choice field is an entry of `FLAIR_CHOICES`, which the theme editor's Estilo tab, the import checks and the
 saved files read; `flairRoot` turns a flair into the root's data attributes and custom properties (`--fx-rider*`,

@@ -5,7 +5,7 @@
 // flair in themes.ts (BUILTIN_THEMES); a custom theme keeps only what it overrides. Pure logic: no DOM here, so
 // dev/flair-check.ts tests it without the app; state.ts (applyTheme) puts the result on the document root.
 
-import { GIB_ACCESSORIES, type GibAccessory } from "./gib/prefs.ts";
+import { mergeThemeOutfit, sanitizeThemeOutfit, themeOutfitValid, type GibThemeOutfit } from "./gib/accessories.ts";
 
 /** Loader styles: CSS rules under `:root[data-loader="<id>"]` (App.css, "Theme flair"). "classic" has none. */
 export const LOADER_STYLES = [
@@ -313,8 +313,11 @@ export interface ThemeFlair {
   riderSize: RiderSize;
   riderSpeed: FlairSpeed;
   appIcon: AppIconStyle;
-  /** What the theme puts on Gib, besides what the user chose (Ajustes › Apariencia › Gib). */
-  gib: readonly GibAccessory[];
+  /**
+   * What the theme puts on Gib, per body slot (src/gib/accessories.ts). The user's own choice for a slot wins unless it
+   * is «Del tema» (Ajustes › Apariencia › Gib); a custom theme overrides its base slot by slot.
+   */
+  gib: GibThemeOutfit;
 }
 
 /** What a custom theme changes against its base: only the fields it sets. */
@@ -330,7 +333,7 @@ export const DEFAULT_FLAIR: ThemeFlair = {
   riderSize: "medium",
   riderSpeed: "normal",
   appIcon: "celer",
-  gib: [],
+  gib: {},
 };
 
 type ChoiceKey = Exclude<keyof ThemeFlair, "gib">;
@@ -359,7 +362,9 @@ const isId = <T extends readonly { id: string }[]>(list: T, value: unknown): val
 
 /** The flair a theme shows: the defaults, then what its base theme brings, then what the custom theme overrides. */
 export function resolveFlair(base: FlairOverrides | undefined, own: FlairOverrides | undefined): ThemeFlair {
-  return { ...DEFAULT_FLAIR, ...clean(base), ...clean(own) };
+  const from = clean(base);
+  const mine = clean(own);
+  return { ...DEFAULT_FLAIR, ...from, ...mine, gib: mergeThemeOutfit(from.gib, mine.gib) };
 }
 
 /** Only the known fields with valid values (settings.json or a theme file edited by hand), the rest left out. */
@@ -368,7 +373,9 @@ export function sanitizeFlair(value: unknown): FlairOverrides {
   const raw = value as Record<string, unknown>;
   const out: Record<string, unknown> = {};
   for (const choice of FLAIR_CHOICES) if (isId(choice.options, raw[choice.key])) out[choice.key] = raw[choice.key];
-  if (Array.isArray(raw.gib)) out.gib = GIB_ACCESSORIES.filter((name) => (raw.gib as unknown[]).includes(name));
+  // Up to v2.8 a list of accessories; now one per slot (sanitizeThemeOutfit reads both).
+  const gib = sanitizeThemeOutfit(raw.gib);
+  if (gib) out.gib = gib;
   // Theme files and settings from 2.8: the icon was only "logo colours or not".
   if (typeof raw.appIcon === "boolean") out.appIcon = raw.appIcon ? "brand" : "celer";
   return out as FlairOverrides;
@@ -392,7 +399,7 @@ export function flairProblems(value: unknown): string[] {
     if (choice.key === "appIcon" && typeof given === "boolean") continue;
     problems.push(choice.problem);
   }
-  if (raw.gib !== undefined && (!Array.isArray(raw.gib) || raw.gib.some((name) => !(GIB_ACCESSORIES as readonly unknown[]).includes(name)))) {
+  if (raw.gib !== undefined && !themeOutfitValid(raw.gib)) {
     problems.push("accesorios de Gib no válidos");
   }
   return problems;
@@ -403,7 +410,10 @@ export function compactFlair(value: FlairOverrides): FlairOverrides {
   const clean = sanitizeFlair(value);
   const out: FlairOverrides = {};
   for (const key of FLAIR_KEYS) {
-    if (clean[key] !== undefined) (out as Record<string, unknown>)[key] = clean[key];
+    if (clean[key] === undefined) continue;
+    // A Gib field that sets no slot changes nothing.
+    if (key === "gib" && !Object.keys(clean.gib ?? {}).length) continue;
+    (out as Record<string, unknown>)[key] = clean[key];
   }
   return out;
 }

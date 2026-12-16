@@ -758,7 +758,16 @@ le persigues con el ratón mientras espera, aparta el cursor como a una mosca.
 
 - **Nombre**: el que usa en sus mensajes y en la paleta (por defecto, «Gib»).
 - **Color** de la corbata y los accesorios: el clásico (corbata negra), el color de acento (y cambia con él) u otro.
-- **Accesorios**: gorra, gafas, cascos y bufanda, en todas sus posturas y sin taparle los ojos.
+- **Accesorios**, uno por cada parte del cuerpo y combinables: *Cabeza* (gorra, gorro de lana, chistera, sombrero
+  vaquero, gorro de mago, corona, gorro de fiesta, gorro de cocinero, antenas, cascos), *Ojos* (gafas, gafas de sol,
+  monóculo, antifaz, gafas pixeladas, parche pirata), *Cara* (bigote, bigote de manillar, barba, nariz de payaso,
+  pipa), *Cuello* (bufanda, pajarita, collar de perlas, medalla, pañuelo, acreditación), *Mano* (taza, varita, llave
+  inglesa, lupa, rosa, globo) y *Espalda* (capa, mochila cohete, alas, guitarra). Cada opción es una miniatura de Gib
+  con el conjunto completo. En cada parte, *Del tema* lleva lo que pone el tema activo (Gentleman Sexy: chistera,
+  bigote y pajarita) y *Ninguno* la deja vacía; lo que elijas manda sobre el tema. *Quitar todo* lo deja sin nada y
+  *Todo del tema* vuelve a lo del tema. Los accesorios siguen su cabeza, su brazo y su cuerpo en todas las posturas,
+  gestos y entretenimientos; lo de la mano solo se ve de pie (con el portátil tiene las manos en el teclado) y lo
+  deja mientras sostiene la taza, el libro o las pelotas.
 - **Postura en la barra de estado**: de pie, recién levantado, solo la cabeza o con el portátil. Para sus
   entretenimientos se pone de pie.
 

@@ -181,15 +181,18 @@ for (const theme of BUILTIN_THEMES as readonly { id: (typeof BUILTIN_THEMES)[num
 }
 
 // Flair travels with a custom theme: saved and exported only when set, checked on import, kept by a duplicate.
-const flairy = { ...blankTheme("f1", "Friki", "phosphor"), flair: { rider: "duck" as const, gib: ["wizard" as const] } };
+const flairy = { ...blankTheme("f1", "Friki", "phosphor"), flair: { rider: "duck" as const, gib: { head: "wizard" as const, eyes: "none" as const } } };
 const flairFile = exportThemeJson(flairy);
-assert.deepEqual(JSON.parse(flairFile).flair, { rider: "duck", gib: ["wizard"] }, "flair exported");
+assert.deepEqual(JSON.parse(flairFile).flair, { rider: "duck", gib: { head: "wizard", eyes: "none" } }, "flair exported");
 assert.equal(JSON.parse(exportThemeJson(blankTheme("f2", "Llano", "dark"))).flair, undefined, "no flair key without flair");
-assert.deepEqual(importThemeJson(flairFile, "f3", []).flair, { rider: "duck", gib: ["wizard"] }, "flair imported");
+assert.deepEqual(importThemeJson(flairFile, "f3", []).flair, { rider: "duck", gib: { head: "wizard", eyes: "none" } }, "flair imported");
 assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { rider: "ufo" } }), "f4", []), /adorno/);
 assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { evil: 1 } }), "f5", []), /estilo desconocido/);
-assert.deepEqual(sanitizeTheme({ id: "f6", base: "dark", flair: { loader: "retro", rider: "nope", gib: ["cap", "jetpack"] } })?.flair, { loader: "retro", gib: ["cap"] }, "bad flair fields dropped from settings");
+assert.deepEqual(sanitizeTheme({ id: "f6", base: "dark", flair: { loader: "retro", rider: "nope", gib: { head: "cap", eyes: "jetpack" } } })?.flair, { loader: "retro", gib: { head: "cap" } }, "bad flair fields dropped from settings");
 assert.deepEqual(sanitizeTheme({ id: "f7", base: "dark" })?.flair, {}, "a theme from an older version has no flair");
+// Theme files from v2.7-2.8 named Gib's accessories in a list: they still import, one per slot, the rest emptied.
+assert.deepEqual(importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { gib: ["mustache", "glasses"] } }), "f9", []).flair.gib, { head: "none", eyes: "glasses", face: "mustache", neck: "none", hand: "none", back: "none" }, "old Gib list imported");
+assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { gib: { head: "glasses" } } }), "f10", []), /accesorios de Gib/);
 assert.deepEqual(duplicateTheme(flairy, "f8", []).flair, flairy.flair, "a duplicate keeps the flair");
 
 // ---- the SQL editor and grid in detail (#theme-editor): text styles, editor metrics, finer tokens, format version

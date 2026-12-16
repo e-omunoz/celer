@@ -109,9 +109,15 @@ try {
   // ---------------------------------------------------------------- the look
   await openSettings();
   check("Settings › Apariencia shows the Gib section with a preview", await js(`return !!document.querySelector('.gib-preview .gib');`));
-  await js(`[...document.querySelectorAll('.gib-chip')].find((b) => b.textContent === 'Gorra').click(); await sleep(100); [...document.querySelectorAll('.gib-chip')].find((b) => b.textContent === 'Bufanda').click(); await sleep(150);`);
-  const acc = await js(`return { root: document.documentElement.dataset.gibAcc, preview: getComputedStyle(document.querySelector('.gib-preview .acc-cap')).display, companion: getComputedStyle(companion().querySelector('.acc-cap')).display, glasses: getComputedStyle(companion().querySelector('.acc-glasses')).display };`);
-  check("accessories: cap and scarf on, everywhere (preview and companion)", acc.root === "cap scarf" && acc.preview !== "none" && acc.companion !== "none" && acc.glasses === "none", JSON.stringify(acc));
+  await js(`document.querySelector('.gib-acc-tile[data-gib-slot="head"][data-gib-item="cap"]').click(); await sleep(100); document.querySelector('.gib-acc-tile[data-gib-slot="neck"][data-gib-item="scarf"]').click(); await sleep(150);`);
+  const acc = await js(`return { root: document.documentElement.dataset.gibAcc, preview: !!document.querySelector('.gib-preview .acc-cap') && !!document.querySelector('.gib-preview .acc-scarf'), companion: !!companion().querySelector('.acc-cap') && !!companion().querySelector('.acc-scarf'), glasses: !!companion().querySelector('.acc-glasses') };`);
+  check("accessories: cap and scarf on, everywhere (preview and companion)", acc.root === "cap scarf" && acc.preview && acc.companion && !acc.glasses, JSON.stringify(acc));
+  await js(`document.querySelector('.gib-acc-tile[data-gib-slot="head"][data-gib-item="crown"]').click(); await sleep(150);`);
+  check("accessories: one per slot (the crown replaces the cap)", (await js(`return document.documentElement.dataset.gibAcc;`)) === "crown scarf");
+  await js(`document.querySelector('[data-gib-acc-all="none"]').click(); await sleep(150);`);
+  check("accessories: Quitar todo", (await js(`return document.documentElement.dataset.gibAcc + '|' + companion().querySelectorAll('.acc').length;`)) === "|0");
+  await js(`document.querySelector('[data-gib-acc-all="theme"]').click(); await sleep(150);`);
+  await js(`document.querySelector('.gib-acc-tile[data-gib-slot="head"][data-gib-item="cap"]').click(); await sleep(100); document.querySelector('.gib-acc-tile[data-gib-slot="neck"][data-gib-item="scarf"]').click(); await sleep(150);`);
   await js(`document.querySelector('.gib-settings .swatch.follow').click(); await sleep(150);`);
   const tint = await js(`return { tint: document.documentElement.style.getPropertyValue('--gib-tint'), tie: getComputedStyle(companion().querySelector('.tie path[fill]')).fill, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() };`);
   check("colour: follow the accent", tint.tint === "var(--accent)" && tint.tie !== "rgb(27, 28, 33)", JSON.stringify(tint));
