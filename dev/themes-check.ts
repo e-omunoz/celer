@@ -270,5 +270,9 @@ const anon = new URL(themeSubmissionUrl({ ...styled, author: "", description: ""
 assert.equal(anon.searchParams.get("author"), null);
 assert.match(anon.searchParams.get("description")!, /^Basado en «Celer Claro», 2 colores cambiados/);
 assert.ok(themeChangeCount(styled) >= 5);
+// A new theme carries its base's accent (the editor puts it there): alone it changes nothing.
+assert.equal(themeChangeCount({ ...blankTheme("p2", "Rosa", "gentleman"), colors: { "--accent": "#ff4da6" } }), 0, "the base accent is no change");
+assert.equal(themeChangeCount({ ...blankTheme("p3", "Oscuro", "dark"), colors: { "--accent": "#D97757" } }), 0, "Celer's accent on a base without its own");
+assert.equal(themeChangeCount({ ...blankTheme("p4", "Azul", "dark"), colors: { "--accent": "#3B82F6" } }), 1, "another accent is a change");
 
 console.log("themes-check: ok");

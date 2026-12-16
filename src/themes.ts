@@ -890,10 +890,22 @@ export function changedColors(edited: Record<string, string>, base: Record<strin
   return out;
 }
 
+/** Celer's own accent (defaultSettings.accent): the one a built-in theme without an accent of its own shows. */
+const CELER_ACCENT = "#D97757";
+
+/**
+ * The colours a theme really changes. A new theme carries its base's accent (ThemeEditor, so that it travels with
+ * the file): that one alone is not a change of the theme's own.
+ */
+function ownColors(theme: CustomTheme): string[] {
+  const baseAccent = (builtinTheme(theme.base)?.accent ?? CELER_ACCENT).toLowerCase();
+  return Object.keys(theme.colors).filter((name) => name !== "--accent" || theme.colors[name].trim().toLowerCase() !== baseAccent);
+}
+
 /** How many things a theme changes against its base (colours, text styles, editor metrics, fonts, shape, flair). */
 export function themeChangeCount(theme: CustomTheme): number {
   return (
-    Object.keys(theme.colors).length +
+    ownColors(theme).length +
     Object.keys(theme.styles ?? {}).length +
     Object.keys(theme.editor ?? {}).length +
     Object.keys(compactFlair(theme.flair)).length +
@@ -920,7 +932,7 @@ export function themeProposalProblems(theme: CustomTheme): string[] {
 /** A one-line summary of a theme for the proposal's description when it has none of its own. */
 export function themeSummary(theme: CustomTheme): string {
   const base = builtinTheme(theme.base)?.label ?? theme.base;
-  const colors = Object.keys(theme.colors).length;
+  const colors = ownColors(theme).length;
   const parts = [`Basado en «${base}»`, colors === 1 ? "1 color cambiado" : `${colors} colores cambiados`];
   if (Object.keys(theme.styles ?? {}).length) parts.push("estilos de sintaxis propios");
   if (Object.keys(theme.editor ?? {}).length) parts.push("tipografía del editor propia");
