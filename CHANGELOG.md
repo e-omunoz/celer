@@ -56,8 +56,8 @@ All notable changes to Celer are documented here. The format follows
   and a jetpack; Fósforo headphones and a badge.
 - Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens,
   the new loaders, riders and splash choices, Gib's outfit by slot, the app icon choice); others are still written as
-  version 1 so older Celer versions keep reading them, and 2.8 now declines a newer file as such instead of calling
-  it invalid.
+  version 1 so older Celer versions keep reading them (they decline a version-2 file as made by a newer Celer
+  instead of calling it invalid).
 
 ### Fixed
 - Gib's accessories missing in places: glasses and monocle vanished whenever he worked at the laptop (busy overlays,
