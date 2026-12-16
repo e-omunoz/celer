@@ -2,12 +2,12 @@
 // how present he is (on/off, frequency, reactions, idle activities, tips, eyes, where he appears).
 import { createSignal, For, onCleanup, type JSX } from "solid-js";
 import { Gib, type GibMood } from "../gib/Gib";
-import { COMPANION_POSES, GIB_ACCESSORIES, GIB_NAME_MAX, GIB_PLACES, gibDisplayName, gibTint, type GibAccessory, type GibFrequency, type GibPlace, type GibPose, type GibPrefs } from "../gib/prefs";
+import { COMPANION_POSES, GIB_ACCESSORIES, GIB_ACCESSORY_LABEL, GIB_NAME_MAX, GIB_PLACES, gibDisplayName, gibTint, type GibAccessory, type GibFrequency, type GibPlace, type GibPose, type GibPrefs } from "../gib/prefs";
 import { REACTIONS_PER_HOUR } from "../gib/reactions";
 import { saveGib, state } from "../state";
 import { ACCENTS } from "../types";
 
-const ACCESSORY_LABEL: Record<GibAccessory, string> = { cap: "Gorra", glasses: "Gafas", headphones: "Cascos", scarf: "Bufanda" };
+const ACCESSORY_LABEL = GIB_ACCESSORY_LABEL;
 const POSE_LABEL: Record<GibPose, string> = { poker: "De pie", monday: "Recién levantado", icon: "Solo la cabeza", laptop: "Con el portátil" };
 const CLASSIC = "#1B1C21";
 const FREQUENCY_LABEL: Record<GibFrequency, string> = { rare: "Poco", normal: "Normal", often: "A menudo" };

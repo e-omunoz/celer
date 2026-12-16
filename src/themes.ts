@@ -2,18 +2,66 @@
 // changed, fonts, radius, row height, shadows and animation speed. A theme is applied as inline custom properties
 // on <html> over its base's `data-theme` (state.ts, applyTheme), so every component that reads the tokens follows
 // it, tear-off windows included (the settings are shared). Pure logic: no DOM here (dev/themes-check.ts).
+//
+// Adding a built-in theme: one entry in BUILTIN_THEMES (its flair and own accent included) and its token block in
+// App.css (`:root[data-theme="<id>"]`); the type, the command palette, the light/dark switch and the contrast checks
+// all read this list.
 
-export type BuiltinTheme = "dark" | "light" | "darcula" | "fjord" | "sand" | "contrast" | "contrast-light";
+import { compactFlair, flairProblems, sanitizeFlair, type FlairOverrides } from "./flair.ts";
 
-export const BUILTIN_THEMES: { id: BuiltinTheme; label: string; light: boolean }[] = [
+export interface BuiltinThemeInfo {
+  id: string;
+  label: string;
+  light: boolean;
+  /** The theme's own accent, shown while the user keeps the default one (Ajustes › Apariencia); a chosen one wins. */
+  accent?: string;
+  /** What the theme brings besides colours (src/flair.ts); custom themes based on it start from it. */
+  flair?: FlairOverrides;
+}
+
+export const BUILTIN_THEMES = [
   { id: "dark", label: "Celer Oscuro", light: false },
   { id: "light", label: "Celer Claro", light: true },
   { id: "darcula", label: "Darcula", light: false },
   { id: "fjord", label: "Fjord", light: false },
+  {
+    id: "gentleman",
+    label: "Gentleman Sexy",
+    light: false,
+    accent: "#FF4DA6",
+    flair: { loader: "elegant", rider: "mustache", splash: "gentleman", gib: ["mustache"], appIcon: true },
+  },
+  {
+    id: "synthwave",
+    label: "Synthwave",
+    light: false,
+    accent: "#FF3EC8",
+    flair: { loader: "retro", rider: "rocket", splash: "retro", gib: ["glasses"], appIcon: true },
+  },
+  {
+    id: "phosphor",
+    label: "Fósforo",
+    light: false,
+    accent: "#39FF6A",
+    flair: { loader: "retro", rider: "invader", splash: "geek", gib: ["headphones"], appIcon: true },
+  },
   { id: "sand", label: "Sand", light: true },
   { id: "contrast", label: "Alto contraste oscuro", light: false },
   { id: "contrast-light", label: "Alto contraste claro", light: true },
-];
+] as const satisfies readonly BuiltinThemeInfo[];
+
+export type BuiltinTheme = (typeof BUILTIN_THEMES)[number]["id"];
+
+/** A built-in theme's entry, with the optional fields typed (accent, flair). */
+export function builtinTheme(id: string): BuiltinThemeInfo | undefined {
+  return (BUILTIN_THEMES as readonly BuiltinThemeInfo[]).find((theme) => theme.id === id);
+}
+
+/** The accent a built-in theme shows: its own accent while the user keeps the default one; a chosen accent is kept. */
+export function themeAccent(theme: BuiltinTheme, accent: string, defaultAccent: string): string {
+  const own = builtinTheme(theme)?.accent;
+  return own && accent.toLowerCase() === defaultAccent.toLowerCase() ? own : accent;
+}
 
 /** A custom theme's id in `settings.theme` (and in the system light/dark choices): "custom:<id>". */
 export const CUSTOM_PREFIX = "custom:";
@@ -37,6 +85,8 @@ export interface CustomTheme {
   shadow: ShadowLevel;
   /** Animation durations are multiplied by this (0.5 quicker … 2 slower). */
   motionScale: number;
+  /** Loaders, rider, captions, Gib and app icon (src/flair.ts): only what differs from the base theme's. */
+  flair: FlairOverrides;
 }
 
 export interface TokenInfo {
@@ -158,6 +208,18 @@ export const TOKEN_GROUPS: TokenGroup[] = [
     ],
   },
   {
+    id: "flair",
+    label: "Logo y efectos",
+    tokens: [
+      { name: "--brand-1", label: "Logo: tono claro" },
+      { name: "--brand-2", label: "Logo: tono medio" },
+      { name: "--brand-3", label: "Logo: tono oscuro" },
+      { name: "--fx-1", label: "Efectos: color principal (cargadores, adorno)" },
+      { name: "--fx-2", label: "Efectos: segundo color" },
+      { name: "--fx-3", label: "Efectos: tercer color" },
+    ],
+  },
+  {
     id: "gib",
     label: "Gib",
     tokens: [
@@ -225,7 +287,7 @@ export const ROW_RANGE = { min: 20, max: 34 } as const;
 
 /** A theme like `base`, nothing changed yet. */
 export function blankTheme(id: string, name: string, base: BuiltinTheme): CustomTheme {
-  return { id, name, base, colors: {}, uiFont: "", editorFont: "", radius: null, rowHeight: null, shadow: "base", motionScale: 1 };
+  return { id, name, base, colors: {}, uiFont: "", editorFont: "", radius: null, rowHeight: null, shadow: "base", motionScale: 1, flair: {} };
 }
 
 export function newThemeId(now = Date.now(), random = Math.random()): string {
@@ -246,7 +308,7 @@ export function uniqueThemeName(name: string, taken: string[]): string {
 
 /** A copy of `theme` with a new id and a free name ("… (copia)"). */
 export function duplicateTheme(theme: CustomTheme, id: string, taken: string[]): CustomTheme {
-  return { ...theme, id, colors: { ...theme.colors }, name: uniqueThemeName(`${theme.name} (copia)`, taken) };
+  return { ...theme, id, colors: { ...theme.colors }, flair: compactFlair(theme.flair), name: uniqueThemeName(`${theme.name} (copia)`, taken) };
 }
 
 /**
@@ -309,6 +371,7 @@ export function sanitizeTheme(value: unknown, id?: string): CustomTheme | null {
     rowHeight: clampNumber(raw.rowHeight, ROW_RANGE.min, ROW_RANGE.max),
     shadow,
     motionScale: speed,
+    flair: compactFlair(sanitizeFlair(raw.flair)),
   };
 }
 
@@ -342,6 +405,8 @@ export function exportThemeJson(theme: CustomTheme): string {
     rowHeight: theme.rowHeight,
     shadow: theme.shadow,
     motionScale: theme.motionScale,
+    // Only when the theme changes any: files of themes without flair stay as older versions wrote them.
+    ...(Object.keys(compactFlair(theme.flair)).length ? { flair: compactFlair(theme.flair) } : {}),
   };
   return `${JSON.stringify(file, null, 2)}\n`;
 }
@@ -408,6 +473,7 @@ export function themeFileProblems(raw: Record<string, unknown>): string[] {
   inRange("rowHeight", "alto de fila", ROW_RANGE.min, ROW_RANGE.max, true, true);
   inRange("motionScale", "velocidad de animación", 0.5, 2, false, false);
   if (raw.shadow !== undefined && !SHADOWS.some((item) => item.id === raw.shadow)) problems.push(`sombras ${short(raw.shadow)} no válidas`);
+  problems.push(...flairProblems(raw.flair));
   return problems;
 }
 
@@ -466,12 +532,18 @@ export function resolveTheme(
     if (custom) return { base: custom.base, custom, id };
     id = options.systemDark ? "dark" : "light";
   }
-  const builtin = BUILTIN_THEMES.find((theme) => theme.id === id);
-  return { base: builtin?.id ?? "dark", custom: null, id: builtin?.id ?? "dark" };
+  const builtin = builtinTheme(id);
+  const base = (builtin?.id ?? "dark") as BuiltinTheme;
+  return { base, custom: null, id: base };
 }
 
 export function isLightBase(base: BuiltinTheme): boolean {
-  return BUILTIN_THEMES.find((theme) => theme.id === base)?.light ?? false;
+  return builtinTheme(base)?.light ?? false;
+}
+
+/** The flair overrides a built-in theme brings (none for most). */
+export function builtinFlair(base: BuiltinTheme): FlairOverrides {
+  return builtinTheme(base)?.flair ?? {};
 }
 
 /** The colours of a theme that changed against what the editor read for its base (to keep only the overrides). */

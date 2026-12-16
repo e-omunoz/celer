@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { Mark } from "../brand/Mark";
-import { gibShows, reducedMotion, setSplashDone, setState, state } from "../state";
+import { splashLines } from "../flair";
+import { activeFlair, gibShows, reducedMotion, setSplashDone, setState, state } from "../state";
 import { Gib, type GibMood } from "./Gib";
 import { gibMs, motionMs } from "../motion";
 
@@ -18,6 +19,8 @@ export function Splash() {
   let overlay: HTMLDivElement | undefined;
   let mover: HTMLDivElement | undefined;
   let skip = false;
+  let stopLines = () => {};
+  onCleanup(() => stopLines());
   let skipWake: (() => void) | null = null;
 
   const wait = (ms: number) =>
@@ -48,9 +51,21 @@ export function Splash() {
       await finish(false);
       return;
     }
+    // The theme's captions (src/flair.ts), known once the settings are loaded: one at random, then in turn.
+    const { lines, done } = splashLines(activeFlair().splash);
+    if (lines.length > 1) {
+      let line = Math.floor(Math.random() * lines.length);
+      setCaption(lines[line]);
+      const turn = window.setInterval(() => {
+        line = (line + 1) % lines.length;
+        setCaption(lines[line]);
+      }, 450);
+      stopLines = () => window.clearInterval(turn);
+    }
     await wait(Math.max(0, 1000 - (performance.now() - started)));
     setMood("idea");
-    setCaption("¡Listo!");
+    stopLines();
+    setCaption(done);
     await wait(850);
     await finish(true);
   }

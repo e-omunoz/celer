@@ -11,6 +11,7 @@ import {
   duplicateTheme,
   exportThemeJson,
   importThemeJson,
+  themeAccent,
   isSafeColor,
   isSafeFont,
   newThemeId,
@@ -161,5 +162,27 @@ assert.equal(wcagLevel(7.2), "AAA");
 assert.equal(wcagLevel(4.6), "AA");
 assert.equal(wcagLevel(3.1), "AA grande");
 assert.equal(wcagLevel(2), "");
+
+// Gentleman Sexy brings its pink accent while the accent is still the default one; a chosen accent wins.
+assert.equal(themeAccent("gentleman", "#D97757", "#D97757"), "#FF4DA6", "Gentleman: default accent becomes pink");
+assert.equal(themeAccent("gentleman", "#d97757", "#D97757"), "#FF4DA6", "default accent compared without case");
+assert.equal(themeAccent("gentleman", "#3B82F6", "#D97757"), "#3B82F6", "Gentleman: a chosen accent is kept");
+// Any built-in theme with its own accent does the same; the others leave the accent alone.
+for (const theme of BUILTIN_THEMES as readonly { id: (typeof BUILTIN_THEMES)[number]["id"]; accent?: string }[]) {
+  assert.equal(themeAccent(theme.id, "#D97757", "#D97757"), theme.accent ?? "#D97757", `${theme.id}: accent with the default one`);
+  assert.equal(themeAccent(theme.id, "#3B82F6", "#D97757"), "#3B82F6", `${theme.id}: a chosen accent is kept`);
+}
+
+// Flair travels with a custom theme: saved and exported only when set, checked on import, kept by a duplicate.
+const flairy = { ...blankTheme("f1", "Friki", "phosphor"), flair: { rider: "duck" as const, gib: ["wizard" as const] } };
+const flairFile = exportThemeJson(flairy);
+assert.deepEqual(JSON.parse(flairFile).flair, { rider: "duck", gib: ["wizard"] }, "flair exported");
+assert.equal(JSON.parse(exportThemeJson(blankTheme("f2", "Llano", "dark"))).flair, undefined, "no flair key without flair");
+assert.deepEqual(importThemeJson(flairFile, "f3", []).flair, { rider: "duck", gib: ["wizard"] }, "flair imported");
+assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { rider: "ufo" } }), "f4", []), /adorno/);
+assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { evil: 1 } }), "f5", []), /estilo desconocido/);
+assert.deepEqual(sanitizeTheme({ id: "f6", base: "dark", flair: { loader: "retro", rider: "nope", gib: ["cap", "jetpack"] } })?.flair, { loader: "retro", gib: ["cap"] }, "bad flair fields dropped from settings");
+assert.deepEqual(sanitizeTheme({ id: "f7", base: "dark" })?.flair, {}, "a theme from an older version has no flair");
+assert.deepEqual(duplicateTheme(flairy, "f8", []).flair, flairy.flair, "a duplicate keeps the flair");
 
 console.log("themes-check: ok");

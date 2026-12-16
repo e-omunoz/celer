@@ -1,6 +1,7 @@
 import { createSignal } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { api, errorText, isTauri } from "./api";
+import { applyAppIcon } from "./brand/appIcon";
 import { asRaw, raw } from "./raw";
 import { busy, endBusy, nextPaint, startBusy, updateBusy } from "./busy";
 import { cellText, codeOnly, exportStatement, firstKeyword, fromTableOf, formatSql, rowsLabel, isMutating, needsProductionConfirm, splitSql, statementAt, wherePosition } from "./sql";
@@ -41,7 +42,8 @@ import { loadVariables, resolvedFor } from "./variableStore";
 import { RECOVERED_PREFIX, connLink, connectTimeText, markConn, markTab, tabLink } from "./connStatus";
 import { startConnWatch } from "./connWatch";
 import { labelColorOn, parseColor, toHex } from "./contrast";
-import { readCustomThemes, resolveTheme, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
+import { BUILTIN_THEMES, builtinFlair, readCustomThemes, resolveTheme, themeAccent, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
+import { DEFAULT_FLAIR, resolveFlair, riderMask, type ThemeFlair } from "./flair";
 import { envOf, normalizeEnvironment } from "./environment";
 import { NO_TX, countStatements, reminderDue, txAfterRun, txDuration, txReminderText, txThresholds } from "./txWatch";
 import { gibDisplayName, gibShownIn, gibTint, normalizeGibPrefs, type GibPlace, type GibPrefs } from "./gib/prefs";
@@ -520,7 +522,10 @@ export function connColor(conn: ConnSummary | undefined) {
 
 // ---------------------------------------------------------------- theme
 
-const LIGHT_THEMES = new Set(["light", "sand", "contrast-light"]);
+const LIGHT_THEMES = new Set<string>(BUILTIN_THEMES.filter((theme) => theme.light).map((theme) => theme.id));
+
+/** The flair of the theme on screen (src/flair.ts): the splash reads its captions from here. */
+export const [activeFlair, setActiveFlair] = createSignal<ThemeFlair>(DEFAULT_FLAIR);
 
 /**
  * The theme open in Ajustes › Editor de tema: the whole interface shows it live until it is saved or discarded
@@ -568,8 +573,14 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   const vars = custom ? themeVars(custom) : {};
   for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
   themeProps = Object.keys(vars);
-  const accent = vars["--accent"] ?? settings.accent;
+  const accent = vars["--accent"] ?? themeAccent(theme, settings.accent, defaultSettings.accent);
   root.style.setProperty("--accent", accent);
+  // Flair (App.css, "Theme flair"): loader style and rider on the root, the rider's drawing as a mask.
+  const flair = resolveFlair(builtinFlair(theme), custom?.flair);
+  setActiveFlair(flair);
+  root.dataset.loader = flair.loader;
+  root.dataset.rider = flair.rider;
+  root.style.setProperty("--fx-rider", riderMask(flair.rider));
   // Gib's look, for every Gib on the page (App.css, "Gib: personalisation").
   const look = settings.gib ?? defaultSettings.gib;
   const tint = gibTint(look.color);
@@ -580,12 +591,15 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
     root.style.removeProperty("--gib-tint");
     delete root.dataset.gibTint;
   }
-  root.dataset.gibAcc = look.accessories.join(" ");
+  // What the user put on him, plus what the theme brings.
+  root.dataset.gibAcc = [...new Set([...look.accessories, ...flair.gib])].join(" ");
   // Read by every Gib at each pointer move (Gib.tsx): his eyes follow the cursor, or look ahead.
   root.dataset.gibEyes = look.eyes ? "on" : "off";
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.
   root.style.setProperty("--accent-fg", vars["--accent-fg"] ?? labelOn(accent));
   root.style.fontSize = `${settings.fontSize}px`;
+  // The app icon follows the chosen theme, not a theme card under the pointer.
+  if (preview === undefined) applyAppIcon(flair.appIcon);
   if (isTauri()) {
     import("@tauri-apps/api/window")
       .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(LIGHT_THEMES.has(theme) ? "light" : "dark"))

@@ -1,6 +1,6 @@
 // Ajustes › Editor de tema (also from Apariencia): a custom theme from any built-in one, every token grouped, fonts, radius,
-// row height, shadows and animation speed, a contrast checker, and the themes saved, duplicated, renamed, deleted,
-// exported and imported. The whole interface shows the theme being edited live (state.ts, themeDraft).
+// row height, shadows and animation speed, the theme's flair (loaders, rider, captions, Gib, app icon; src/flair.ts),
+// a contrast checker, and the themes saved, duplicated, renamed, deleted, exported and imported. The whole interface shows the theme being edited live (state.ts, themeDraft).
 
 import { Copy, Download, Plus, RotateCcw, Trash2, TriangleAlert, Upload } from "lucide-solid";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show, untrack } from "solid-js";
@@ -30,7 +30,9 @@ import {
   TOKEN_GROUPS,
   UI_FONTS,
   blankTheme,
+  builtinFlair,
   duplicateTheme,
+  themeAccent,
   isSafeColor,
   newThemeId,
   uniqueThemeName,
@@ -39,6 +41,9 @@ import {
   type ShadowLevel,
 } from "../themes";
 import { Gib } from "../gib/Gib";
+import { GIB_ACCESSORIES, GIB_ACCESSORY_LABEL, type GibAccessory } from "../gib/prefs";
+import { LOADER_STYLES, RIDERS, SPLASH_SETS, compactFlair, resolveFlair, type FlairOverrides, type LoaderStyle, type RiderId, type SplashSetId } from "../flair";
+import { defaultSettings } from "../types";
 import { ObjIcon } from "../icons";
 
 const ALL_NAMES = TOKEN_GROUPS.flatMap((group) => group.tokens.map((token) => token.name));
@@ -78,7 +83,7 @@ export function ThemeEditor() {
   const fresh = (base: BuiltinTheme): CustomTheme => ({
     ...blankTheme(newThemeId(), uniqueThemeName("Mi tema", names()), base),
     // The accent goes with the theme: exported, it looks the same on a machine with another accent.
-    colors: { "--accent": state.settings.accent },
+    colors: { "--accent": themeAccent(base, state.settings.accent, defaultSettings.accent) },
   });
   // "new": a new theme from the one in use; an id: that theme; nothing: the custom theme in use, or a new one.
   const first = (target !== "new" && ((target && customThemeById(target)) || activeCustomTheme())) || fresh(currentTheme().base);
@@ -115,6 +120,17 @@ export function ThemeEditor() {
   });
 
   const update = (patch: Partial<CustomTheme>) => setDraft({ ...draft(), ...patch });
+  // Flair: what the draft overrides, and what its base theme brings (shown as the "from the base" choice).
+  const ownFlair = (): FlairOverrides => draft().flair ?? {};
+  const baseFlair = () => resolveFlair(builtinFlair(draft().base), undefined);
+  const setFlair = (patch: FlairOverrides) => update({ flair: compactFlair({ ...ownFlair(), ...patch }) });
+  const labelOf = (list: readonly { id: string; label: string }[], id: string) => list.find((item) => item.id === id)?.label ?? id;
+  const gibList = (list: readonly GibAccessory[]) => (list.length ? list.map((name) => GIB_ACCESSORY_LABEL[name]).join(", ") : "ninguno");
+  const toggleGib = (name: GibAccessory) => {
+    const now = ownFlair().gib ?? baseFlair().gib;
+    const on = now.includes(name);
+    setFlair({ gib: GIB_ACCESSORIES.filter((item) => (item === name ? !on : now.includes(item))) });
+  };
   const setColor = (name: string, value: string | null) => {
     const colors = { ...draft().colors };
     if (value === null) delete colors[name];
@@ -201,6 +217,10 @@ export function ThemeEditor() {
         <div class="te-controls">
           <div class="te-groups" role="tablist">
             <button type="button" role="tab" classList={{ on: group() === "general" }} onClick={() => setGroup("general")}>General</button>
+            <button type="button" role="tab" classList={{ on: group() === "style" }} onClick={() => setGroup("style")}>
+              Estilo
+              <Show when={Object.keys(ownFlair()).length > 0}><i class="te-changed" title="Con cambios" /></Show>
+            </button>
             <For each={TOKEN_GROUPS}>
               {(item) => (
                 <button type="button" role="tab" classList={{ on: group() === item.id }} onClick={() => setGroup(item.id)}>
@@ -257,6 +277,62 @@ export function ThemeEditor() {
                 </select>
                 <small class="field-hint">Con Animaciones en «Reducidas» casi no hay movimiento, sea cual sea la velocidad.</small>
               </label>
+            </Show>
+            <Show when={group() === "style"}>
+              <label class="field">
+                <span>Cargadores</span>
+                <select value={ownFlair().loader ?? ""} onChange={(event) => setFlair({ loader: (event.currentTarget.value || undefined) as LoaderStyle | undefined })}>
+                  <option value="">Los del tema base ({labelOf(LOADER_STYLES, baseFlair().loader)})</option>
+                  <For each={LOADER_STYLES}>{(item) => <option value={item.id}>{item.label}</option>}</For>
+                </select>
+                <small class="field-hint">Indicadores de carga, barras de progreso y la pantalla de inicio. Sus colores, en «Logo y efectos».</small>
+              </label>
+              <label class="field">
+                <span>Adorno de las barras de progreso</span>
+                <select value={ownFlair().rider ?? ""} onChange={(event) => setFlair({ rider: (event.currentTarget.value || undefined) as RiderId | undefined })}>
+                  <option value="">El del tema base ({labelOf(RIDERS, baseFlair().rider)})</option>
+                  <For each={RIDERS}>{(item) => <option value={item.id}>{item.label}</option>}</For>
+                </select>
+              </label>
+              <label class="field">
+                <span>Frases de la pantalla de inicio</span>
+                <select value={ownFlair().splash ?? ""} onChange={(event) => setFlair({ splash: (event.currentTarget.value || undefined) as SplashSetId | undefined })}>
+                  <option value="">Las del tema base ({labelOf(SPLASH_SETS, baseFlair().splash)})</option>
+                  <For each={SPLASH_SETS}>{(item) => <option value={item.id}>{item.label}</option>}</For>
+                </select>
+              </label>
+              <label class="field">
+                <span>Icono de la aplicación</span>
+                <select
+                  value={ownFlair().appIcon === undefined ? "" : ownFlair().appIcon ? "brand" : "celer"}
+                  onChange={(event) => setFlair({ appIcon: event.currentTarget.value === "" ? undefined : event.currentTarget.value === "brand" })}
+                >
+                  <option value="">El del tema base ({baseFlair().appIcon ? "con los colores del logo" : "el de Celer"})</option>
+                  <option value="brand">Con los colores del logo</option>
+                  <option value="celer">El de Celer</option>
+                </select>
+                <small class="field-hint">En la barra de título, la barra de tareas y la pestaña del navegador.</small>
+              </label>
+              <fieldset class="te-fieldset">
+                <legend>Lo que el tema pone a Gib</legend>
+                <label class="check">
+                  <input type="checkbox" checked={ownFlair().gib === undefined} onChange={(event) => setFlair({ gib: event.currentTarget.checked ? undefined : [...baseFlair().gib] })} />
+                  <span>Lo del tema base ({gibList(baseFlair().gib)})</span>
+                </label>
+                <Show when={ownFlair().gib !== undefined}>
+                  <div class="te-chips">
+                    <For each={GIB_ACCESSORIES}>
+                      {(name) => (
+                        <label class="check">
+                          <input type="checkbox" checked={(ownFlair().gib ?? []).includes(name)} onChange={() => toggleGib(name)} />
+                          <span>{GIB_ACCESSORY_LABEL[name]}</span>
+                        </label>
+                      )}
+                    </For>
+                  </div>
+                </Show>
+                <small class="field-hint">Se suma a lo que le hayas puesto en Apariencia › Gib.</small>
+              </fieldset>
             </Show>
             <For each={TOKEN_GROUPS}>
               {(item) => (

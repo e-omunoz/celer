@@ -51,6 +51,31 @@ const ACC_HEAD = `
     <rect class="acc-fill" x="15" y="76" width="25" height="40" rx="11"/>
     <rect class="acc-fill" x="160" y="76" width="25" height="40" rx="11"/>
     <path d="M24 84v24M176 84v24" stroke="#000" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g class="acc acc-mustache" display="none">
+    <path fill="#2B1A12" stroke="#2B1A12" stroke-width="1.6" stroke-linejoin="round" d="M100 116C94 111 86 112 80 117C76 120 71 120 70 115C69 111 73 109 75 112C73 114 75 117 79 115C85 111 93 116 100 121C107 116 115 111 121 115C125 117 127 114 125 112C127 109 131 111 130 115C129 120 124 120 120 117C114 112 106 111 100 116z"/>
+    <path d="M86 115q7-1 13 3M114 115q-7-1-13 3" stroke="#fff" stroke-opacity=".18" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <g class="acc acc-monocle" display="none">
+    <circle cx="121" cy="85" r="15.5" fill="#BFE0FF" fill-opacity=".14" stroke="#D8B24A" stroke-width="2.6"/>
+    <path d="M115 76q4-3 10-1" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M136 89q9 14 3 30q-3 9 2 17" stroke="#D8B24A" stroke-width="1.3" stroke-dasharray="2.2 1.6" stroke-linecap="round"/>
+  </g>
+  <g class="acc acc-wizard" display="none">
+    <path class="acc-fill" d="M60 50Q86 38 104 16Q114 4 128 2Q118 12 120 24Q126 40 140 50z"/>
+    <path d="M60 50Q86 38 104 16Q114 4 128 2Q118 12 120 24Q126 40 140 50z" fill="#000" fill-opacity=".14"/>
+    <path class="acc-fill" d="M46 50q54-12 108 0q3 6-2 9q-52-10-104 0q-5-3-2-9z"/>
+    <path d="M46 50q54-12 108 0q3 6-2 9q-52-10-104 0q-5-3-2-9z" fill="#000" fill-opacity=".22"/>
+    <path d="M92 34l1.6 3.4 3.7.5-2.7 2.6.7 3.7-3.3-1.8-3.3 1.8.7-3.7-2.7-2.6 3.7-.5zM113 22l1.1 2.3 2.5.3-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.3z" fill="#FFE27A"/>
+    <circle cx="74" cy="44" r="1.6" fill="#FFE27A"/>
+    <circle cx="128" cy="40" r="1.4" fill="#FFE27A"/>
+  </g>
+  <g class="acc acc-antennae" display="none">
+    <path d="M84 24Q78 12 68 6M116 24Q122 12 132 6" stroke="#2E3138" stroke-width="3" stroke-linecap="round"/>
+    <circle class="acc-fill" cx="67" cy="6" r="5.5"/>
+    <circle class="acc-fill" cx="133" cy="6" r="5.5"/>
+    <circle cx="65" cy="4" r="1.6" fill="#fff" fill-opacity=".6"/>
+    <circle cx="131" cy="4" r="1.6" fill="#fff" fill-opacity=".6"/>
   </g>`;
 const ACC_NECK = `
   <g class="acc acc-scarf" display="none">

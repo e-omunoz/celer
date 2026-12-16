@@ -1,5 +1,5 @@
 import { defaultGibPrefs, type GibPrefs } from "./gib/prefs.ts";
-import type { CustomTheme } from "./themes";
+import type { BuiltinTheme, CustomTheme } from "./themes";
 
 export type Cell = null | boolean | number | string;
 
@@ -253,7 +253,8 @@ export interface ExportOptions {
   columnOrder?: { names: string[]; order: number[] } | null;
 }
 
-export type ThemeName = "system" | "light" | "dark" | "darcula" | "contrast" | "contrast-light" | "fjord" | "sand";
+/** "system" or a built-in theme (src/themes.ts, BUILTIN_THEMES). */
+export type ThemeName = "system" | BuiltinTheme;
 /** A built-in theme, "system", or a custom theme ("custom:<id>", src/themes.ts). */
 export type ThemeChoice = ThemeName | `custom:${string}`;
 

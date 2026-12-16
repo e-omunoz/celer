@@ -6,6 +6,21 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Theme flair: loaders, riders, captions, Gib and app icon as theme options.** Ajustes › Editor de tema has a new
+  *Estilo* tab: loader style (*Clásicos*, *Elegantes* with glow and heartbeat, *Retro de 8 bits* with steps and a
+  blinking cursor), something riding the progress bars and leading the start-up caption (*Bigote*, *Cohete*, *Patito
+  de goma*, *Marciano pixelado*), the start-up captions (*De caballero*, *Frikis*, *Recreativa*), what the theme puts
+  on Gib and whether the app icon (title bar, taskbar, browser tab) takes the logo colours. A new *Logo y efectos*
+  colour group sets the logo's three tones and the three effect colours. Every choice can stay "from the base theme",
+  travels in the exported theme file and is checked on import.
+- **Three themes with flair**: **Gentleman Sexy** (pinks and gold, elegant loaders, a mustache riding the bars and on
+  Gib, gentlemanly captions, pink accent while the accent is still the default one), **Synthwave** (neon magenta and
+  cyan, 8-bit loaders, a rocket, arcade captions, glasses on Gib) and **Fósforo** (green-phosphor terminal, 8-bit
+  loaders, a pixel alien, geek captions, headphones on Gib). Each takes its own app icon in its logo colours; any
+  other theme keeps the regular Ember icon and loaders.
+- **New Gib accessories**: mustache, monocle, wizard hat and antennae (Ajustes › Apariencia › Gib).
+
 ## [2.7.0] - 2026-12-16
 
 ### Added
