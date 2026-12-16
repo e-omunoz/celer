@@ -6,6 +6,23 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **More theme flair.** Three new loader styles (*Minimalistas* with a hairline sweep, *Órbitas* with dots circling
+  the spinners and Gib on the start-up screen, *Terminal* with a `|/-\` spinner, block cursor and captions typed out),
+  six new riders (paper plane, ghost, snail, cat, lightning bolt, coffee cup) and three new caption sets (*De DBA*,
+  *De cocina*, *Espaciales*) plus a *Sin frases* option; the existing sets grow to 15+ lines each.
+- **More of the theme's style is editable** (Ajustes › Editor de tema › Estilo): the start-up screen's background
+  (solid, soft glow, gradient, moving aurora, dots, grid), the loaders' speed, the rider's colour, size and speed, and
+  the app icon in the accent or text colour besides the logo colours. Theme files from 2.8 import unchanged; the new
+  fields are checked on import. Fósforo now uses the Terminal loaders and Synthwave a grid behind its start-up screen.
+
+### Fixed
+- A rider no longer pushes the results grid down when a query starts, rides without making the page lay out on every
+  frame, and stands still at the start of the bar with reduced animations instead of vanishing.
+- Start-up captions stay on screen long enough to be read and no longer wrap under Gib with a large interface font.
+- The *Elegantes* start-up screen's light sweep has soft edges instead of hard wedges, and the second and third
+  effect colours are dark enough to read on the light themes.
+
 ## [2.8.0] - 2026-12-16
 
 ### Added

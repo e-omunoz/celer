@@ -52,14 +52,16 @@ export function Splash() {
       return;
     }
     // The theme's captions (src/flair.ts), known once the settings are loaded: one at random, then in turn.
+    // Each line stays long enough to be read; a set without lines ("Sin frases") leaves the brand alone.
     const { lines, done } = splashLines(activeFlair().splash);
-    if (lines.length > 1) {
+    if (!lines.length) setCaption("");
+    else if (lines.length > 1) {
       let line = Math.floor(Math.random() * lines.length);
       setCaption(lines[line]);
       const turn = window.setInterval(() => {
         line = (line + 1) % lines.length;
         setCaption(lines[line]);
-      }, 450);
+      }, 700);
       stopLines = () => window.clearInterval(turn);
     }
     await wait(Math.max(0, 1000 - (performance.now() - started)));
@@ -116,7 +118,8 @@ export function Splash() {
           </div>
           <div class="splash-text">
             <div class="splash-brand"><Mark size={22} /><span>Celer</span></div>
-            <p>{caption()}</p>
+            {/* Keyed: a new line is a new element, so a typed-out caption (Terminal loaders) starts over for each one. */}
+            <Show when={caption()} keyed>{(text) => <p><span>{text}</span></p>}</Show>
           </div>
         </div>
       </div>

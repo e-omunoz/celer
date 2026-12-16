@@ -659,7 +659,7 @@ pre { margin: 0; }
 .spacer { flex: 1; }
 .muted { color: var(--text-muted); }
 .small { font-size: 12px; }
-.spin { animation: spin calc(0.9s * var(--motion-scale)) linear infinite; }
+.spin { animation: spin calc(0.9s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
 mark { background: color-mix(in srgb, var(--warning) 35%, transparent); color: inherit; border-radius: 2px; }
 kbd {
   display: inline-block; font-size: 10.5px; line-height: 1; padding: 3px 5px; border-radius: var(--radius-xs);
@@ -861,7 +861,7 @@ kbd {
 .twist { width: 14px; height: 14px; display: grid; place-items: center; color: var(--text-faint); flex: none; transition: transform var(--motion-fast) var(--ease-out); }
 .twist.open { transform: rotate(90deg); }
 .twist.hidden { visibility: hidden; }
-.twist.spin { animation: pulse-op calc(0.8s * var(--motion-scale)) var(--ease-in-out) infinite alternate; }
+.twist.spin { animation: pulse-op calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite alternate; }
 .tree-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tree-name.folder { color: var(--text-muted); }
 .tree-detail { color: var(--text-faint); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
@@ -931,7 +931,7 @@ kbd {
 .tab:hover .tab-close, .tab.on .tab-close { opacity: 1; }
 .tab-close:hover { background: var(--active); color: var(--text); }
 .tab-dirty { width: 7px; height: 7px; border-radius: 50%; background: var(--warning); flex: none; }
-.tab-spinner { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--accent); border-right-color: transparent; animation: spin calc(0.8s * var(--motion-scale)) linear infinite; flex: none; }
+.tab-spinner { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--accent); border-right-color: transparent; animation: spin calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; flex: none; }
 .tab-new { width: 34px; display: grid; place-items: center; color: var(--text-faint); flex: none; }
 .tab-new:hover { color: var(--text); background: var(--hover); }
 
@@ -1019,9 +1019,9 @@ kbd {
 .rtab.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 .rtab.error { color: var(--danger); }
 .running-timer { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; margin-right: 6px; }
-.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse-op calc(0.6s * var(--motion-scale)) var(--ease-in-out) infinite alternate; }
+.pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse-op calc(0.6s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite alternate; }
 .progress-bar { position: absolute; left: 0; right: 0; top: 34px; height: 2px; overflow: hidden; z-index: 4; }
-.progress-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: indeterminate calc(1.1s * var(--motion-scale)) var(--ease-in-out) infinite; }
+.progress-bar::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 35%; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: indeterminate calc(1.1s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
 .data-toolbar + .progress-bar { top: auto; position: relative; margin-bottom: -2px; }
 
 .affected { display: flex; align-items: center; gap: 14px; margin: 28px; padding: 18px 20px; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--success) 8%, var(--surface)); border: 1px solid color-mix(in srgb, var(--success) 25%, var(--border)); color: var(--success); width: fit-content; }
@@ -1076,7 +1076,7 @@ kbd {
 .busy-track { position: relative; height: 5px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; margin-top: 2px; }
 /* Progress moves the bar (transform), never its width: no layout on every step. */
 .busy-fill { width: 100%; height: 100%; border-radius: var(--radius-xs); background: var(--accent); transform: translateX(-100%); transition: transform var(--motion-normal) linear; }
-.busy-track.indeterminate .busy-fill { position: absolute; left: 0; width: 34%; transition: none; animation: busy-slide calc(1.25s * var(--motion-scale)) var(--ease-in-out) infinite; }
+.busy-track.indeterminate .busy-fill { position: absolute; left: 0; width: 34%; transition: none; animation: busy-slide calc(1.25s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
 @keyframes busy-in { from { opacity: 0; } }
 @keyframes busy-slide { from { transform: translateX(-100%); } to { transform: translateX(295%); } }
 :root[data-motion="reduce"] .busy-track.indeterminate .busy-fill { animation: none; transform: none; width: 100%; opacity: 0.5; }
@@ -2071,12 +2071,12 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .splash { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
 .splash:not(.leaving) { pointer-events: auto; }
 .splash-bg { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 42%, color-mix(in srgb, var(--accent) 9%, var(--bg)), var(--bg)); }
-.splash-center { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.splash-center { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 22px; width: max-content; max-width: calc(100vw - 32px); }
 .splash-mover { will-change: transform; animation: fade-up calc(420ms * var(--motion-scale)) var(--ease-out); }
 .splash-text { display: flex; flex-direction: column; align-items: center; gap: 6px; transition: opacity var(--motion-normal); animation: fade-up calc(520ms * var(--motion-scale)) calc(80ms * var(--motion-scale)) var(--ease-out) both; }
 .splash.leaving .splash-text { opacity: 0; }
 .splash-brand { display: flex; align-items: center; gap: 9px; font-family: var(--serif); font-size: 26px; letter-spacing: -0.01em; }
-.splash-text p { margin: 0; color: var(--text-muted); font-size: 13px; }
+.splash-text p { margin: 0; color: var(--text-muted); font-size: 13px; text-align: center; }
 
 /* Window caption buttons (custom frame) */
 .win-controls { display: flex; align-self: stretch; margin: 0 -8px 0 6px; }
@@ -2317,9 +2317,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .ai-msg.error { color: var(--danger); }
 .ai-thinking { display: inline-flex; gap: 4px; padding: 6px 2px; }
 .ai-wait { display: inline-flex; align-items: center; gap: 8px; }
-.ai-thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint); animation: fx-dot calc(1.1s * var(--motion-scale)) ease-in-out infinite; }
-.ai-thinking i:nth-child(2) { animation-delay: calc(0.15s * var(--motion-scale)); }
-.ai-thinking i:nth-child(3) { animation-delay: calc(0.3s * var(--motion-scale)); }
+.ai-thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint); animation: fx-dot calc(1.1s * var(--motion-scale) * var(--fx-loader-speed, 1)) ease-in-out infinite; }
+.ai-thinking i:nth-child(2) { animation-delay: calc(0.15s * var(--motion-scale) * var(--fx-loader-speed, 1)); }
+.ai-thinking i:nth-child(3) { animation-delay: calc(0.3s * var(--motion-scale) * var(--fx-loader-speed, 1)); }
 .md p { margin: 0 0 8px; }
 .md p.md-h { font-weight: 600; margin-top: 4px; }
 .md ul, .md ol { margin: 0 0 8px; padding-left: 20px; }
@@ -2906,44 +2906,50 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-motion="reduce"] .tx-indicator.alert svg { animation: none; }
 @keyframes tx-pulse { 50% { opacity: 0.45; } }
 
-/* Theme flair (src/flair.ts): loader styles and riders, chosen by the theme on the root (data-loader, data-rider; state.ts,
-   applyTheme). Colours come from --fx-1..3 (Ajustes › Editor de tema › Logo y efectos), the rider's drawing from
-   --fx-rider (a mask). Every duration follows --motion-scale and data-motion="reduce" stops them like the rest.
+/* Theme flair (src/flair.ts): loader styles, riders and splash backgrounds, chosen by the theme on the root
+   (data-loader, data-rider, data-splash-bg; state.ts, applyTheme with flairRoot). Colours come from --fx-1..3
+   (Ajustes › Editor de tema › Logo y efectos), the rider's drawing from --fx-rider (a mask), its colour, size and speed
+   from --fx-rider-color, --fx-rider-scale and --fx-ride-speed; the loaders' speed from --fx-loader-speed. Every
+   duration follows --motion-scale and data-motion="reduce" stops them like the rest.
    A new loader style is one block of rules under its data-loader value; a new rider needs no CSS at all. */
 
+/* Light themes: the default second and third effect colours, dark enough to read on a light background. */
+:root:is([data-theme="light"], [data-theme="sand"], [data-theme="contrast-light"]) { --fx-2: #b7791f; --fx-3: #7c4dbd; }
+
 /* Elegant: glow, heartbeat and shimmer. */
-:root[data-loader="elegant"] .spin { color: var(--fx-1); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fx-1) 70%, transparent)); animation: fx-spin calc(1.1s * var(--motion-scale)) var(--ease-in-out) infinite; }
-:root[data-loader="elegant"] .tree-row .twist.spin { filter: none; animation: spin calc(0.9s * var(--motion-scale)) linear infinite; }
-:root[data-loader="elegant"] .tab-spinner { border: none; background: conic-gradient(from 0deg, transparent 0 15%, var(--fx-2) 40%, var(--fx-1) 75%, var(--fx-3)); -webkit-mask: radial-gradient(circle, transparent 3px, #000 3.5px); mask: radial-gradient(circle, transparent 3px, #000 3.5px); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--fx-1) 60%, transparent)); animation: spin calc(0.7s * var(--motion-scale)) linear infinite; }
-:root[data-loader="elegant"] .pulse { background: var(--fx-1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--fx-1) 60%, transparent); animation: fx-heart calc(0.9s * var(--motion-scale)) var(--ease-in-out) infinite; }
+:root[data-loader="elegant"] .spin { color: var(--fx-1); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--fx-1) 70%, transparent)); animation: fx-spin calc(1.1s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-loader="elegant"] .tree-row .twist.spin { filter: none; animation: spin calc(0.9s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="elegant"] .tab-spinner { border: none; background: conic-gradient(from 0deg, transparent 0 15%, var(--fx-2) 40%, var(--fx-1) 75%, var(--fx-3)); -webkit-mask: radial-gradient(circle, transparent 3px, #000 3.5px); mask: radial-gradient(circle, transparent 3px, #000 3.5px); animation: spin calc(0.7s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="elegant"] .pulse { background: var(--fx-1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--fx-1) 60%, transparent); animation: fx-heart calc(0.9s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
 :root[data-loader="elegant"] .running-timer { color: var(--accent-text); font-weight: 600; }
 :root[data-loader="elegant"] .progress-bar::after { background: linear-gradient(90deg, transparent, var(--fx-3), var(--fx-1), var(--fx-2)); box-shadow: 0 0 10px var(--fx-1); border-radius: var(--radius-xs); }
 :root[data-loader="elegant"] .busy-track { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--fx-1) 14%, transparent); }
-:root[data-loader="elegant"] .busy-fill { border-radius: 999px; background: repeating-linear-gradient(-45deg, var(--fx-1) 0 8px, color-mix(in srgb, var(--fx-1) 70%, var(--fx-3)) 8px 16px); background-size: 22.6px 22.6px; box-shadow: 0 0 10px color-mix(in srgb, var(--fx-1) 55%, transparent); animation: fx-stripes calc(0.8s * var(--motion-scale)) linear infinite; }
-:root[data-loader="elegant"] .busy-track.indeterminate .busy-fill { animation: busy-slide calc(1.25s * var(--motion-scale)) var(--ease-in-out) infinite, fx-stripes calc(0.8s * var(--motion-scale)) linear infinite; }
-:root[data-loader="elegant"] .tree-row.status:not(.error) { font-style: normal; background: linear-gradient(90deg, var(--text-faint) 0 35%, var(--fx-1) 50%, var(--text-faint) 65% 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fx-shimmer calc(1.4s * var(--motion-scale)) linear infinite; }
+:root[data-loader="elegant"] .busy-fill { border-radius: 999px; background: repeating-linear-gradient(-45deg, var(--fx-1) 0 8px, color-mix(in srgb, var(--fx-1) 70%, var(--fx-3)) 8px 16px); background-size: 22.6px 22.6px; box-shadow: 0 0 10px color-mix(in srgb, var(--fx-1) 55%, transparent); animation: fx-stripes calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="elegant"] .busy-track.indeterminate .busy-fill { animation: busy-slide calc(1.25s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite, fx-stripes calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="elegant"] .tree-row.status:not(.error) { font-style: normal; background: linear-gradient(90deg, var(--text-faint) 0 35%, var(--fx-1) 50%, var(--text-faint) 65% 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fx-shimmer calc(1.4s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
 :root[data-loader="elegant"] .ai-thinking i { background: var(--fx-1); box-shadow: 0 0 6px color-mix(in srgb, var(--fx-1) 60%, transparent); }
 :root[data-loader="elegant"] .ai-thinking i:nth-child(2) { background: var(--fx-3); }
 :root[data-loader="elegant"] .ai-thinking i:nth-child(3) { background: var(--fx-2); }
 :root[data-loader="elegant"] .splash-bg { background: radial-gradient(55% 45% at 50% 42%, color-mix(in srgb, var(--accent) 22%, var(--bg)), var(--bg)), var(--bg); }
-:root[data-loader="elegant"] .splash-bg::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg at 50% 42%, transparent 0 20%, color-mix(in srgb, var(--accent) 10%, transparent) 25%, transparent 30% 70%, color-mix(in srgb, var(--fx-2) 8%, transparent) 75%, transparent 80%); animation: spin calc(9s * var(--motion-scale)) linear infinite; }
+:root[data-loader="elegant"] .splash-bg::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg at 50% 42%, transparent 0deg, color-mix(in srgb, var(--accent) 9%, transparent) 60deg, transparent 120deg 180deg, color-mix(in srgb, var(--fx-2) 7%, transparent) 240deg, transparent 300deg); animation: spin calc(9s * var(--motion-scale)) linear infinite; }
 :root[data-loader="elegant"] .splash-mover { animation: fx-entrance calc(620ms * var(--motion-scale)) var(--ease-spring); }
 :root[data-loader="elegant"] .splash-brand span { background: linear-gradient(90deg, var(--text) 0 30%, var(--fx-1) 45%, var(--fx-2) 55%, var(--text) 70% 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fx-shimmer calc(2.2s * var(--motion-scale)) linear infinite; }
 :root[data-loader="elegant"] .splash-text p { color: var(--accent-text); font-style: italic; }
+/* Reduced motion: a still, full bar, as with the classic loaders (the stripes stop too). */
 :root[data-loader="elegant"][data-motion="reduce"] .busy-track.indeterminate .busy-fill { animation: none; }
 
-/* Retro: 8-bit steps, square pixels and a blinking cursor. */
-:root[data-loader="retro"] .spin { color: var(--fx-1); animation: spin calc(0.9s * var(--motion-scale)) steps(8) infinite; }
-:root[data-loader="retro"] .tree-row .twist.spin { color: inherit; animation: spin calc(0.9s * var(--motion-scale)) steps(8) infinite; }
-:root[data-loader="retro"] .tab-spinner { border-radius: 1px; border: 2px solid var(--fx-1); border-right-color: transparent; border-left-color: var(--fx-2); animation: spin calc(0.8s * var(--motion-scale)) steps(4) infinite; }
-:root[data-loader="retro"] .pulse { border-radius: 0; background: var(--fx-1); animation: fx-blink calc(0.8s * var(--motion-scale)) steps(1) infinite; }
+/* Retro: 8-bit steps, square pixels and a blinking caret. */
+:root[data-loader="retro"] .spin { color: var(--fx-1); animation: spin calc(0.9s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(8) infinite; }
+:root[data-loader="retro"] .tree-row .twist.spin { color: inherit; animation: spin calc(0.9s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(8) infinite; }
+:root[data-loader="retro"] .tab-spinner { border-radius: 1px; border: 2px solid var(--fx-1); border-right-color: transparent; border-left-color: var(--fx-2); animation: spin calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(4) infinite; }
+:root[data-loader="retro"] .pulse { border-radius: 0; background: var(--fx-1); animation: fx-blink calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(1) infinite; }
 :root[data-loader="retro"] .running-timer { font-family: var(--mono); color: var(--accent-text); }
 :root[data-loader="retro"] .progress-bar::after { background: repeating-linear-gradient(90deg, var(--fx-1) 0 6px, transparent 6px 9px); animation-timing-function: steps(14); }
 :root[data-loader="retro"] .busy-track { height: 8px; border-radius: 0; background: color-mix(in srgb, var(--fx-1) 14%, transparent); }
 :root[data-loader="retro"] .busy-fill { border-radius: 0; background: repeating-linear-gradient(90deg, var(--fx-1) 0 6px, var(--fx-2) 6px 7px, transparent 7px 9px); }
 :root[data-loader="retro"] .busy-track.indeterminate .busy-fill { animation-timing-function: steps(10); }
 :root[data-loader="retro"] .tree-row.status:not(.error) { font-style: normal; font-family: var(--mono); }
-:root[data-loader="retro"] :is(.tree-row.status:not(.error), .splash-text p)::after { content: "▌"; margin-left: 2px; color: var(--fx-1); animation: fx-blink calc(1s * var(--motion-scale)) steps(1) infinite; }
+:root:is([data-loader="retro"], [data-loader="terminal"]) :is(.tree-row.status:not(.error), .splash-text p)::after { content: "▌"; margin-left: 2px; color: var(--fx-1); animation: fx-blink calc(1s * var(--motion-scale)) steps(1) infinite; }
 :root[data-loader="retro"] .ai-thinking i { border-radius: 0; background: var(--fx-1); animation-timing-function: steps(2); }
 :root[data-loader="retro"] .ai-thinking i:nth-child(2) { background: var(--fx-2); }
 :root[data-loader="retro"] .ai-thinking i:nth-child(3) { background: var(--fx-3); }
@@ -2951,17 +2957,90 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-loader="retro"] .splash-brand span { font-family: var(--mono); letter-spacing: 0.02em; }
 :root[data-loader="retro"] .splash-text p { font-family: var(--mono); }
 
-/* Riders: any rider makes the progress bar a thin line with room above it for the drawing to ride along. */
-:root:not([data-rider="none"]) .progress-bar { height: 16px; overflow: hidden; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--fx-1) 12%, transparent) 0 3px, transparent 3px); }
-:root:not([data-rider="none"]) .progress-bar::after { bottom: auto; height: 3px; width: 40%; }
-:root:not([data-rider="none"]) .progress-bar::before { content: ""; position: absolute; top: 3px; left: -40px; width: 38px; height: 12px; background: var(--fx-1); -webkit-mask: var(--fx-rider) center / contain no-repeat; mask: var(--fx-rider) center / contain no-repeat; filter: drop-shadow(0 0 4px var(--fx-1)); z-index: 1; animation: fx-ride calc(1.6s * var(--motion-scale)) var(--ease-in-out) infinite; }
-:root:not([data-rider="none"]) .splash-text p::before { content: ""; display: inline-block; width: 30px; height: 10px; margin-right: 8px; vertical-align: middle; background: var(--fx-1); -webkit-mask: var(--fx-rider) center / contain no-repeat; mask: var(--fx-rider) center / contain no-repeat; animation: fx-twirl calc(0.9s * var(--motion-scale)) var(--ease-in-out) infinite alternate; }
+/* Minimal: hairlines and quiet dots, nothing that glows or bounces. */
+:root[data-loader="minimal"] .spin { opacity: 0.8; animation: spin calc(1.4s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="minimal"] .tab-spinner { width: 10px; height: 10px; border: 1px solid color-mix(in srgb, var(--fx-1) 25%, transparent); border-top-color: var(--fx-1); animation: spin calc(1.1s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="minimal"] .pulse { width: 5px; height: 5px; background: var(--fx-1); animation: pulse-op calc(1.2s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite alternate; }
+:root[data-loader="minimal"] .progress-bar::after { width: 100%; background: var(--fx-1); transform-origin: left; animation: fx-line calc(1.6s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-loader="minimal"] .busy-track { height: 3px; border-radius: 0; background: color-mix(in srgb, var(--text) 8%, transparent); }
+:root[data-loader="minimal"] .busy-fill { border-radius: 0; background: var(--fx-1); }
+:root[data-loader="minimal"] .tree-row.status:not(.error) { font-style: normal; opacity: 0.75; }
+:root[data-loader="minimal"] .ai-thinking i { width: 4px; height: 4px; background: var(--fx-1); }
+:root[data-loader="minimal"] .splash-bg { background: var(--bg); }
+:root[data-loader="minimal"] .splash-text::after { content: ""; width: 140px; height: 1px; margin-top: 10px; background: linear-gradient(90deg, transparent, var(--fx-1), transparent) 0 0 / 50% 100% no-repeat, color-mix(in srgb, var(--text) 10%, transparent); animation: fx-sweep calc(1.4s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-loader="minimal"] .splash-text p { letter-spacing: 0.01em; }
+
+/* Orbit: dots circling a centre. */
+:root[data-loader="orbit"] .spin { color: var(--fx-1); animation: spin calc(1.2s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-loader="orbit"] .tree-row .twist.spin { color: inherit; }
+:root[data-loader="orbit"] .tab-spinner { border: 1px solid color-mix(in srgb, var(--fx-1) 25%, transparent); background: radial-gradient(circle at 50% 10%, var(--fx-1) 0 1.8px, transparent 2.3px), radial-gradient(circle at 50% 90%, var(--fx-2) 0 1.3px, transparent 1.8px); animation: spin calc(1s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="orbit"] .pulse { position: relative; background: var(--fx-1); animation: none; }
+:root[data-loader="orbit"] .pulse::after { content: ""; position: absolute; left: 2px; top: -4px; width: 3px; height: 3px; border-radius: 50%; background: var(--fx-2); transform-origin: 1.5px 7.5px; animation: spin calc(1.2s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="orbit"] .progress-bar::after { width: 22%; background: linear-gradient(90deg, transparent, var(--fx-3) 40%, var(--fx-1)); border-radius: 0 999px 999px 0; box-shadow: 4px 0 8px -2px var(--fx-1); }
+:root[data-loader="orbit"] .busy-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--fx-1) 12%, transparent); }
+:root[data-loader="orbit"] .busy-fill { border-radius: 999px; background: linear-gradient(90deg, var(--fx-3), var(--fx-1) 60%, var(--fx-2)); }
+:root[data-loader="orbit"] .tree-row.status:not(.error) { font-style: normal; color: var(--text-muted); }
+:root[data-loader="orbit"] .ai-thinking i { background: var(--fx-1); animation-name: fx-orbit; animation-timing-function: linear; }
+:root[data-loader="orbit"] .ai-thinking i:nth-child(2) { background: var(--fx-2); }
+:root[data-loader="orbit"] .ai-thinking i:nth-child(3) { background: var(--fx-3); }
+:root[data-loader="orbit"] .splash-mover { position: relative; }
+:root[data-loader="orbit"] .splash-mover::before,
+:root[data-loader="orbit"] .splash-mover::after { content: ""; position: absolute; inset: -26px; border-radius: 50%; pointer-events: none; transition: opacity var(--motion-fast); }
+:root[data-loader="orbit"] .splash-mover::before { border: 1px dashed color-mix(in srgb, var(--fx-1) 35%, transparent); animation: spin calc(14s * var(--motion-scale)) linear infinite; }
+:root[data-loader="orbit"] .splash-mover::after { background: radial-gradient(circle at 50% 0, var(--fx-1) 0 4px, transparent 5px), radial-gradient(circle at 50% 100%, var(--fx-2) 0 3px, transparent 4px); animation: spin calc(2.6s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="orbit"] .splash.leaving .splash-mover::before,
+:root[data-loader="orbit"] .splash.leaving .splash-mover::after { opacity: 0; }
+
+/* Terminal: a green-screen prompt, a |/-\ spinner, a block cursor and captions typed out. */
+:root[data-loader="terminal"] .spin { color: var(--fx-1); animation: spin calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(8) infinite; }
+:root[data-loader="terminal"] .tree-row .twist.spin { color: inherit; }
+:root[data-loader="terminal"] .tab-spinner { width: 2px; height: 11px; margin: 0 4.5px; border: none; border-radius: 0; background: var(--fx-1); animation: spin calc(0.8s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(8) infinite; }
+:root[data-loader="terminal"] .pulse { width: 6px; height: 11px; border-radius: 0; background: var(--fx-1); animation: fx-blink calc(1s * var(--motion-scale) * var(--fx-loader-speed, 1)) steps(1) infinite; }
+:root[data-loader="terminal"] .running-timer { font-family: var(--mono); }
+:root[data-loader="terminal"] .progress-bar::after { width: 30%; background: repeating-linear-gradient(90deg, var(--fx-1) 0 4px, transparent 4px 6px); animation-timing-function: steps(20); }
+:root[data-loader="terminal"] .busy-track { height: 10px; border-radius: 0; border: 1px solid color-mix(in srgb, var(--fx-1) 55%, transparent); background: transparent; }
+:root[data-loader="terminal"] .busy-fill { border-radius: 0; background: repeating-linear-gradient(90deg, var(--fx-1) 0 5px, transparent 5px 7px); }
+:root[data-loader="terminal"] .busy-track.indeterminate .busy-fill { animation-timing-function: steps(12); }
+:root[data-loader="terminal"] .tree-row.status:not(.error) { font-style: normal; font-family: var(--mono); }
+:root[data-loader="terminal"] .tree-row.status:not(.error)::before { content: "> "; color: var(--fx-1); }
+:root[data-loader="terminal"] .ai-thinking i { width: 6px; height: 9px; border-radius: 0; background: var(--fx-1); animation-name: fx-blink; animation-timing-function: steps(1); }
+:root[data-loader="terminal"] .splash-bg { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--fx-1) 4%, transparent) 0 1px, transparent 1px 3px), var(--bg); }
+:root[data-loader="terminal"] .splash-brand span { font-family: var(--mono); letter-spacing: 0; }
+:root[data-loader="terminal"] .splash-text p { font-family: var(--mono); color: var(--fx-1); clip-path: inset(0 100% 0 0); animation: fx-type calc(420ms * var(--motion-scale)) steps(24) forwards; }
+:root[data-loader="terminal"] .splash-text p > span::before { content: "$ "; opacity: 0.7; }
+:root[data-loader="terminal"][data-motion="reduce"] .splash-text p { clip-path: none; animation: none; }
+
+/* Riders: any rider makes the progress bar a thin line with room below it for the drawing to ride along (its size
+   follows --fx-rider-scale). It rides with a transform measured in the bar's own width (a size container), so it
+   never makes the page lay out again; with reduced motion it stands still at the start of the line. */
+:root:not([data-rider="none"]) .progress-bar { --fx-bar-h: calc(4px + 12px * var(--fx-rider-scale, 1)); height: var(--fx-bar-h); overflow: hidden; pointer-events: none; container-type: inline-size; background: linear-gradient(color-mix(in srgb, var(--fx-rider-color, var(--fx-1)) 12%, transparent) 0 3px, transparent 3px); }
+:root:not([data-rider="none"]) .data-toolbar + .progress-bar { margin-bottom: calc(-1 * var(--fx-bar-h)); }
+:root:not([data-rider="none"]) .progress-bar::after { bottom: auto; height: 3px; }
+:root:not([data-rider="none"]) .progress-bar::before { content: ""; position: absolute; top: 3px; left: 0; width: calc(38px * var(--fx-rider-scale, 1)); height: calc(12px * var(--fx-rider-scale, 1)); background: var(--fx-rider-color, var(--fx-1)); -webkit-mask: var(--fx-rider) center / contain no-repeat; mask: var(--fx-rider) center / contain no-repeat; z-index: 1; transform: translateX(-100%); will-change: transform; animation: fx-ride calc(1.6s * var(--motion-scale) * var(--fx-ride-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-motion="reduce"]:not([data-rider="none"]) .progress-bar::before { animation: none; transform: translateX(8px); }
+:root:not([data-rider="none"]) .splash-text p::before { content: ""; display: inline-block; width: calc(30px * var(--fx-rider-scale, 1)); height: calc(10px * var(--fx-rider-scale, 1)); margin-right: 8px; vertical-align: middle; background: var(--fx-rider-color, var(--fx-1)); -webkit-mask: var(--fx-rider) center / contain no-repeat; mask: var(--fx-rider) center / contain no-repeat; animation: fx-twirl calc(0.9s * var(--motion-scale) * var(--fx-ride-speed, 1)) var(--ease-in-out) infinite alternate; }
+
+/* Splash backgrounds: "auto" leaves the loader style's (above); any other replaces it. Patterns fade out towards the
+   edges under a vignette in the background colour, so the splash stays opaque over the workspace. */
+:root:not([data-splash-bg="auto"]) .splash-bg::after { content: none; }
+:root[data-splash-bg="solid"] .splash-bg { background: var(--bg); }
+:root[data-splash-bg="glow"] .splash-bg { background: radial-gradient(60% 50% at 50% 42%, color-mix(in srgb, var(--fx-1) 16%, var(--bg)), var(--bg)); }
+:root[data-splash-bg="gradient"] .splash-bg { background: linear-gradient(150deg, color-mix(in srgb, var(--fx-1) 22%, var(--bg)) 0%, var(--bg) 55%, color-mix(in srgb, var(--fx-2) 16%, var(--bg)) 100%); }
+:root[data-splash-bg="aurora"] .splash-bg { background: var(--bg); overflow: hidden; }
+:root[data-splash-bg="aurora"] .splash-bg::after { content: ""; position: absolute; inset: -30%; background: radial-gradient(35% 30% at 32% 40%, color-mix(in srgb, var(--fx-1) 32%, transparent), transparent 70%), radial-gradient(30% 28% at 68% 52%, color-mix(in srgb, var(--fx-2) 26%, transparent), transparent 70%), radial-gradient(28% 25% at 50% 72%, color-mix(in srgb, var(--fx-3) 24%, transparent), transparent 70%); filter: blur(32px); animation: fx-aurora calc(6s * var(--motion-scale)) var(--ease-in-out) infinite alternate; }
+:root[data-splash-bg="dots"] .splash-bg { background: radial-gradient(70% 60% at 50% 44%, transparent 30%, var(--bg) 85%), radial-gradient(circle, color-mix(in srgb, var(--fx-1) 34%, transparent) 1.2px, transparent 1.7px) 0 0 / 22px 22px, var(--bg); }
+:root[data-splash-bg="grid"] .splash-bg { background: radial-gradient(70% 60% at 50% 44%, transparent 25%, var(--bg) 85%), linear-gradient(color-mix(in srgb, var(--fx-1) 16%, transparent) 1px, transparent 1px) 0 0 / 32px 32px, linear-gradient(90deg, color-mix(in srgb, var(--fx-1) 16%, transparent) 1px, transparent 1px) 0 0 / 32px 32px, var(--bg); }
 
 @keyframes fx-spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(200deg) scale(1.18); } 100% { transform: rotate(360deg) scale(1); } }
 @keyframes fx-heart { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--fx-1) 55%, transparent); } 30% { transform: scale(1.45); } 60% { transform: scale(1.1); box-shadow: 0 0 0 6px transparent; } }
-@keyframes fx-ride { from { left: -40px; transform: rotate(-8deg); } 50% { transform: rotate(8deg); } to { left: calc(100% + 4px); transform: rotate(-8deg); } }
+@keyframes fx-ride { from { transform: translateX(-100%) rotate(-8deg); } 50% { transform: translateX(calc(50cqw - 50%)) rotate(8deg); } to { transform: translateX(100cqw) rotate(-8deg); } }
 @keyframes fx-stripes { to { background-position: 22.6px 0; } }
 @keyframes fx-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes fx-entrance { 0% { opacity: 0; transform: translateY(40px) scale(0.6) rotate(-12deg); } 60% { opacity: 1; transform: translateY(-8px) scale(1.08) rotate(4deg); } 100% { transform: none; } }
 @keyframes fx-twirl { from { transform: rotate(-10deg) scale(0.95); } to { transform: rotate(10deg) scale(1.1); } }
 @keyframes fx-blink { 50% { opacity: 0; } }
+@keyframes fx-line { 0% { transform: scaleX(0); transform-origin: left; } 50% { transform: scaleX(1); transform-origin: left; } 50.1% { transform: scaleX(1); transform-origin: right; } 100% { transform: scaleX(0); transform-origin: right; } }
+@keyframes fx-sweep { from { background-position: -100% 0, 0 0; } to { background-position: 200% 0, 0 0; } }
+@keyframes fx-orbit { from { transform: rotate(0deg) translateX(3px) rotate(0deg); } to { transform: rotate(360deg) translateX(3px) rotate(-360deg); } }
+@keyframes fx-type { to { clip-path: inset(0 0 0 0); } }
+@keyframes fx-aurora { from { transform: rotate(0deg) scale(1); } to { transform: rotate(24deg) scale(1.15); } }

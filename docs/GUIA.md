@@ -640,6 +640,14 @@ derecha reúne explorador, pestañas, editor, resultados, un diálogo y a Gib pa
 - **General**: el tema base (lo que no cambies se toma de él, y decide si es claro u oscuro), la fuente de la
   interfaz y la del editor (cualquier fuente instalada), el radio de las esquinas, la altura de las filas de
   resultados, las sombras y la velocidad de las animaciones.
+- **Estilo**: lo que el tema trae además de colores. Los *cargadores* (Clásicos, Elegantes, Retro de 8 bits,
+  Minimalistas, Órbitas o Terminal) y su velocidad; el *fondo de la pantalla de inicio* (el de los cargadores, color
+  liso, halo, degradado, aurora, puntos o cuadrícula) y sus *frases* (las de Celer, de caballero, frikis, recreativa,
+  de DBA, de cocina, espaciales o ninguna); el *adorno* que recorre las barras de progreso (bigote, cohete, patito,
+  marciano, avión de papel, fantasma, caracol, gato, rayo o taza de café) con su color, tamaño y velocidad; el *icono
+  de la aplicación* (el de Celer, o la «C» en los colores del logo, del acento o del texto), y lo que el tema pone a
+  Gib. Cada opción puede quedarse en «Del tema base». Con *Animaciones: reducidas* el adorno se queda quieto al
+  principio de la barra y la pantalla de inicio no se anima.
 - **Colores**, por grupos: superficies, texto, bordes, acento, estados, tabla de resultados, editor y sintaxis,
   explorador y Gib. Cada color se elige con el selector o se escribe (`#1e1f22`, `rgb(0 0 0 / 0.4)`…); la flecha
   vuelve al del tema base.
