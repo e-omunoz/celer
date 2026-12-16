@@ -599,8 +599,8 @@ Las secciones van en cuatro grupos: **General** (Apariencia, Editor de tema, Ven
 (Editor, Resultados, Ejecución, Historial, Plantillas, Atajos de teclado), **Conexiones** (Seguridad, Drivers) e
 **IA y MCP**.
 
-- **Apariencia**: ocho temas y los tuyos, color de acento, densidad, tamaño de la interfaz, Gib y animaciones. Con
-  *Seguir al sistema*, eliges qué tema usar cuando el sistema está en modo claro y cuál en modo oscuro (también temas
+- **Apariencia**: diez temas, los de la comunidad y los tuyos, color de acento, densidad, tamaño de la interfaz, Gib
+  y animaciones. Con *Seguir al sistema*, eliges qué tema usar cuando el sistema está en modo claro y cuál en modo oscuro (también temas
   propios). El lápiz de un tema propio lo abre en el editor de tema.
 - **Editor de tema**: ver [Editor de tema](#editor-de-tema).
 - **Editor**: tamaño y tipo de letra, tabulador (2, 4 u 8; con espacios o tabuladores), ajuste de línea, números de
@@ -635,24 +635,61 @@ Las secciones van en cuatro grupos: **General** (Apariencia, Editor de tema, Ven
 
 *Ajustes › Editor de tema* (también *Editor de tema* en *Apariencia*, o *Editor de tema…* en la paleta) crea un tema
 propio a partir de cualquiera de serie. Mientras lo editas, toda la interfaz lo muestra en vivo; la muestra de la
-derecha reúne explorador, pestañas, editor, resultados, un diálogo y a Gib para verlo de un vistazo.
+derecha reúne explorador, pestañas, el editor SQL de verdad (con una consulta que enseña cada tipo de token, la
+selección, el cursor, paréntesis emparejados y sin pareja, resultados de búsqueda y un aviso), una tabla de resultados
+con todo tipo de celdas, la lista de autocompletado, un diálogo y a Gib.
 
-- **General**: el tema base (lo que no cambies se toma de él, y decide si es claro u oscuro), la fuente de la
-  interfaz y la del editor (cualquier fuente instalada), el radio de las esquinas, la altura de las filas de
-  resultados, las sombras y la velocidad de las animaciones.
-- **Colores**, por grupos: superficies, texto, bordes, acento, estados, tabla de resultados, editor y sintaxis,
-  explorador y Gib. Cada color se elige con el selector o se escribe (`#1e1f22`, `rgb(0 0 0 / 0.4)`…); la flecha
-  vuelve al del tema base.
+- **General**: autor y descripción (opcionales; se usan al proponer el tema), el tema base (lo que no cambies se toma
+  de él, y decide si es claro u oscuro), la fuente de la interfaz y la del editor (cualquier fuente instalada), el
+  radio de las esquinas, la altura de las filas de resultados, las sombras y la velocidad de las animaciones.
+- **Estilo**: lo que el tema trae además de colores. Los *cargadores* (Clásicos, Elegantes, Retro de 8 bits,
+  Minimalistas, Órbitas o Terminal) y su velocidad; el *fondo de la pantalla de inicio* (el de los cargadores, color
+  liso, halo, degradado, aurora, puntos o cuadrícula) y sus *frases* (las de Celer, de caballero, frikis, recreativa,
+  de DBA, de cocina, espaciales o ninguna); el *adorno* que recorre las barras de progreso (bigote, cohete, patito,
+  marciano, avión de papel, fantasma, caracol, gato, rayo o taza de café) con su color, tamaño y velocidad; el *icono
+  de la aplicación* (el de Celer, o la «C» en los colores del logo, del acento o del texto), y lo que el tema pone a
+  Gib. Cada opción puede quedarse en «Del tema base». Con *Animaciones: reducidas* el adorno se queda quieto al
+  principio de la barra y la pantalla de inicio no se anima.
+- **Colores**, por grupos: superficies, texto, bordes, acento, estados, **Sintaxis SQL** (palabras clave, operadores,
+  funciones, tipos, cadenas, números, booleanos y NULL, comentarios, identificadores, identificadores entre comillas,
+  tablas, parámetros, puntuación, paréntesis y errores; cada uno con **N**egrita, **C**ursiva y **S**ubrayado),
+  **Editor** (fondo, texto, margen y números de línea, línea actual, cursor, selección con y sin foco, otras
+  apariciones, paréntesis, búsqueda, sentencia actual, subrayado de avisos, plegado y barra de desplazamiento, más el
+  tamaño de letra, la altura de línea, el espacio entre letras, el ancho del cursor y las ligaduras),
+  **Autocompletado y avisos**, **Tabla de resultados** (fondo, texto, cabecera, líneas, cebra, selección, NULL,
+  números, fechas, verdadero/falso, celdas cambiadas, filas nuevas y borradas, coincidencias), explorador, logo y
+  efectos y Gib. Cada color se elige con el selector o se escribe (`#1e1f22`, `rgb(0 0 0 / 0.4)`…); la flecha vuelve
+  al del tema base.
+- **Buscar** encima de los grupos encuentra cualquier color por su nombre o su token (`cursor`, `null`,
+  `--grid-date`…). **Copiar de otro tema…** trae los colores del grupo que ves (o de todo el tema desde General) de
+  cualquier tema de serie o propio, y **Restablecer el grupo** los devuelve al tema base. **Deshacer** y **Rehacer**
+  (también Ctrl+Z y Ctrl+Y) recorren los cambios.
 - **Contraste**: cada par de texto y fondo muestra su relación de contraste y avisa de los que no llegan a AA (4,5:1;
-  3:1 en texto grande y bordes).
+  3:1 en texto grande y bordes); el aviso sale también debajo del propio color.
 - *Guardar*, *Guardar y usar* y *Descartar cambios*; arriba, el tema que editas, su nombre, tema nuevo, duplicar,
   importar, exportar y borrar. Si sales del editor con cambios sin guardar, Celer pregunta antes.
+- **Proponer al proyecto** comprueba el tema (un nombre propio, que cambie algo, valores válidos), lo guarda, te deja
+  exportarlo, copia su JSON al portapapeles y abre en GitHub el formulario *Proponer un tema* con el nombre, el autor y
+  la descripción ya puestos. Pega el JSON en el campo **Tema (JSON)** y arrastra a **Imágenes** las capturas o
+  imágenes que necesite. Si se acepta tras revisarlo, el tema llega a Celer con la siguiente versión.
 
 Un tema exportado es un fichero `.celer-theme.json`: al importarlo en otro equipo se ve igual (lleva su color de
 acento). Un fichero que no es un tema de Celer, que está dañado, que hizo una versión más nueva o que trae valores que
 un tema no admite (un color que no es un color, una fuente rara, medidas fuera de rango) se rechaza entero con el
 motivo, sin aplicar nada. Los temas propios aparecen junto a los de serie, en la paleta (*Tema: …*) y en las ventanas
 separadas, y viajan con *Exportar ajustes…*.
+
+### Temas de la comunidad
+
+Los temas marcados **Comunidad** en *Apariencia* (y en la paleta, *Tema: …*) los ha propuesto alguien y vienen con
+Celer: se eligen como cualquier otro, también para *Seguir al sistema*, pero no se editan: con uno en uso,
+el *Editor de tema* abre una copia como tema propio (su fichero también está en `themes/community/` del repositorio).
+
+Para proponer el tuyo, abre en GitHub el formulario [Proponer un tema](https://github.com/e-omunoz/celer/issues/new?template=theme_submission.yml)
+(*Proponer al proyecto* en el editor de tema lo abre ya relleno), pega el fichero que escribe *Exportar* y arrastra las
+imágenes que use y una captura. Un bot comprueba el tema al abrir o editar la issue y deja el resultado en un
+comentario; cuando un mantenedor lo acepta se abre solo el PR que lo añade, y al fusionarlo el tema llega en la
+siguiente versión. Detalles y qué se revisa: [docs/THEMES.md](THEMES.md).
 
 ## Si algo falla
 
@@ -721,7 +758,16 @@ le persigues con el ratón mientras espera, aparta el cursor como a una mosca.
 
 - **Nombre**: el que usa en sus mensajes y en la paleta (por defecto, «Gib»).
 - **Color** de la corbata y los accesorios: el clásico (corbata negra), el color de acento (y cambia con él) u otro.
-- **Accesorios**: gorra, gafas, cascos y bufanda, en todas sus posturas y sin taparle los ojos.
+- **Accesorios**, uno por cada parte del cuerpo y combinables: *Cabeza* (gorra, gorro de lana, chistera, sombrero
+  vaquero, gorro de mago, corona, gorro de fiesta, gorro de cocinero, antenas, cascos), *Ojos* (gafas, gafas de sol,
+  monóculo, antifaz, gafas pixeladas, parche pirata), *Cara* (bigote, bigote de manillar, barba, nariz de payaso,
+  pipa), *Cuello* (bufanda, pajarita, collar de perlas, medalla, pañuelo, acreditación), *Mano* (taza, varita, llave
+  inglesa, lupa, rosa, globo) y *Espalda* (capa, mochila cohete, alas, guitarra). Cada opción es una miniatura de Gib
+  con el conjunto completo. En cada parte, *Del tema* lleva lo que pone el tema activo (Gentleman Sexy: chistera,
+  bigote y pajarita) y *Ninguno* la deja vacía; lo que elijas manda sobre el tema. *Quitar todo* lo deja sin nada y
+  *Todo del tema* vuelve a lo del tema. Los accesorios siguen su cabeza, su brazo y su cuerpo en todas las posturas,
+  gestos y entretenimientos; lo de la mano solo se ve de pie (con el portátil tiene las manos en el teclado) y lo
+  deja mientras sostiene la taza, el libro o las pelotas.
 - **Postura en la barra de estado**: de pie, recién levantado, solo la cabeza o con el portátil. Para sus
   entretenimientos se pone de pie.
 

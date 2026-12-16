@@ -1,13 +1,15 @@
 // Settings › Apariencia › Gib: how he looks (colour, accessories, name, the companion's pose) with a live preview, and
 // how present he is (on/off, frequency, reactions, idle activities, tips, eyes, where he appears).
-import { createSignal, For, onCleanup, type JSX } from "solid-js";
+import { createSignal, For, onCleanup, Show, type JSX } from "solid-js";
 import { Gib, type GibMood } from "../gib/Gib";
-import { COMPANION_POSES, GIB_ACCESSORIES, GIB_ACCESSORY_LABEL, GIB_NAME_MAX, GIB_PLACES, gibDisplayName, gibTint, type GibAccessory, type GibFrequency, type GibPlace, type GibPose, type GibPrefs } from "../gib/prefs";
+import { GIB_ACCESSORY_LABEL, GIB_SLOT_HINT, GIB_SLOT_LABEL, GIB_SLOTS, gibSlotItems, themeItemFor, wornAccessories, type GibChoice, type GibOutfit, type GibSlot } from "../gib/accessories";
+import { COMPANION_POSES, GIB_NAME_MAX, GIB_PLACES, gibDisplayName, gibTint, type GibFrequency, type GibPlace, type GibPose, type GibPrefs } from "../gib/prefs";
 import { REACTIONS_PER_HOUR } from "../gib/reactions";
-import { saveGib, state } from "../state";
+import { activeFlair, saveGib, state } from "../state";
 import { ACCENTS } from "../types";
 
-const ACCESSORY_LABEL = GIB_ACCESSORY_LABEL;
+/** The pose each slot's tiles show him in: the head close up, the hand and the back on the standing pose. */
+const TILE_POSE: Record<GibSlot, GibPose> = { head: "icon", eyes: "icon", face: "icon", neck: "icon", hand: "poker", back: "poker" };
 const POSE_LABEL: Record<GibPose, string> = { poker: "De pie", monday: "Recién levantado", icon: "Solo la cabeza", laptop: "Con el portátil" };
 const CLASSIC = "#1B1C21";
 const FREQUENCY_LABEL: Record<GibFrequency, string> = { rare: "Poco", normal: "Normal", often: "A menudo" };
@@ -42,10 +44,36 @@ export function GibSettings() {
       </span>
     </label>
   );
-  const toggleAccessory = (name: GibAccessory) => {
-    const on = look().accessories.includes(name);
-    save({ accessories: on ? look().accessories.filter((item) => item !== name) : GIB_ACCESSORIES.filter((item) => item === name || look().accessories.includes(item)) }, on ? "ok" : "love");
+  // Accessories: one choice per slot (src/gib/accessories.ts); «Del tema» follows what the current theme brings.
+  const outfit = () => look().outfit;
+  const themeOutfit = () => activeFlair().gib;
+  const wearing = (next: GibOutfit = outfit()) => wornAccessories(next, themeOutfit());
+  const choose = (slot: GibSlot, choice: GibChoice) => save({ outfit: { ...outfit(), [slot]: choice } }, choice === "none" ? "ok" : "love");
+  const setAll = (choice: "none" | "theme") =>
+    save({ outfit: Object.fromEntries(GIB_SLOTS.map((slot) => [slot, choice])) as GibOutfit }, choice === "none" ? "ok" : "happy");
+  const allAre = (choice: GibChoice) => GIB_SLOTS.every((slot) => outfit()[slot] === choice);
+  const themeLabel = (slot: GibSlot) => {
+    const item = themeItemFor(themeOutfit(), slot);
+    return item ? GIB_ACCESSORY_LABEL[item] : "nada";
   };
+  /** A tile: a small Gib wearing the outfit with that choice in the slot, so the combination is seen before picking it. */
+  const tile = (slot: GibSlot, choice: GibChoice, label: string, title: string) => (
+    <button
+      type="button"
+      class="gib-acc-tile"
+      classList={{ on: outfit()[slot] === choice, text: choice === "none" }}
+      data-gib-slot={slot}
+      data-gib-item={choice}
+      aria-pressed={outfit()[slot] === choice}
+      title={title}
+      onClick={() => choose(slot, choice)}
+    >
+      <span class="gib-acc-pic">
+        <Gib size={TILE_POSE[slot] === "icon" ? 52 : 50} pose={TILE_POSE[slot]} accessories={wearing({ ...outfit(), [slot]: choice })} tint={gibTint(look().color)} label={title} plain still />
+      </span>
+      <span>{label}</span>
+    </button>
+  );
   const color = () => look().color;
   const isPreset = () => color() === "classic" || color() === "accent" || ACCENTS.some((item) => item.value.toLowerCase() === color());
 
@@ -56,7 +84,7 @@ export function GibSettings() {
           size={128}
           pose={look().pose}
           mood={mood()}
-          accessories={look().accessories}
+          accessories={wearing()}
           tint={gibTint(look().color)}
           label={`${gibDisplayName(look())}: vista previa`}
           onClick={() => react("wave", 1800)}
@@ -89,19 +117,35 @@ export function GibSettings() {
             </label>
           </div>
         </div>
-        <div class="field">
-          <span>Accesorios</span>
-          <div class="gib-chips">
-            <For each={GIB_ACCESSORIES}>
-              {(name) => (
-                <button type="button" class="gib-chip" classList={{ on: look().accessories.includes(name) }} aria-pressed={look().accessories.includes(name)} onClick={() => toggleAccessory(name)}>
-                  {ACCESSORY_LABEL[name]}
-                </button>
-              )}
-            </For>
+        <div class="field gib-acc">
+          <div class="gib-acc-head">
+            <span>Accesorios</span>
+            <button type="button" class="btn tiny" data-gib-acc-all="theme" disabled={allAre("theme")} title="Cada parte lleva lo que trae el tema elegido" onClick={() => setAll("theme")}>
+              Todo del tema
+            </button>
+            <button type="button" class="btn tiny" data-gib-acc-all="none" disabled={allAre("none")} title="Sin nada en ninguna parte, tampoco lo del tema" onClick={() => setAll("none")}>
+              Quitar todo
+            </button>
           </div>
-        </div>
-        <div class="field">
+          <span class="field-hint">Uno por parte, combinables. «Del tema» lleva lo que pone el tema activo; lo que elijas aquí manda sobre el tema.</span>
+          <For each={GIB_SLOTS}>
+            {(slot) => (
+              <div class="gib-acc-slot" data-gib-slot={slot}>
+                <div class="gib-acc-slot-name">
+                  <b>{GIB_SLOT_LABEL[slot]}</b>
+                  <Show when={GIB_SLOT_HINT[slot]}>
+                    <small>{GIB_SLOT_HINT[slot]}</small>
+                  </Show>
+                </div>
+                <div class="gib-acc-tiles">
+                  {tile(slot, "theme", "Del tema", `Lo que pone el tema activo: ${themeLabel(slot)}`)}
+                  {tile(slot, "none", "Ninguno", `${GIB_SLOT_LABEL[slot]}: nada`)}
+                  <For each={gibSlotItems(slot)}>{(item) => tile(slot, item, GIB_ACCESSORY_LABEL[item], GIB_ACCESSORY_LABEL[item])}</For>
+                </div>
+              </div>
+            )}
+          </For>
+        </div>        <div class="field">
           <span>Postura en la barra de estado</span>
           <div class="seg">
             <For each={COMPANION_POSES}>

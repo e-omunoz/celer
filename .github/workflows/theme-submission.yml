@@ -1,0 +1,62 @@
+name: Theme submission
+
+# Community themes (docs/THEMES.md). An issue from the «Proponer un tema» form is checked when it is opened or edited
+# and gets one comment with the result (updated, never repeated). A maintainer accepts it with the `theme-accepted`
+# label: the theme and its images go to themes/community/<slug>/ on branch theme/<slug> and a PR closes the issue.
+# All the work is in dev/theme-submission.ts, which reads the issue from the event file: issue text never reaches a
+# shell command line.
+on:
+  issues:
+    types: [opened, edited, labeled]
+
+permissions: {}
+
+concurrency:
+  group: theme-submission-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'theme-submission') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'theme-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Validate the theme and comment the result
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node --experimental-strip-types --no-warnings dev/theme-submission.ts validate
+
+  accept:
+    if: >-
+      github.event.action == 'labeled' && github.event.label.name == 'theme-accepted' &&
+      contains(github.event.issue.labels.*.name, 'theme-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The script checks again that the person who added the label has write or admin permission.
+      - name: Add the theme on a branch and open the PR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SENDER_LOGIN: ${{ github.event.sender.login }}
+        run: node --experimental-strip-types --no-warnings dev/theme-submission.ts accept

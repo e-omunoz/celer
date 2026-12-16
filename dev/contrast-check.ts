@@ -99,8 +99,10 @@ const fullBlock = (selector: string) => {
 };
 const accentPairs = new Set(["--accent", "--accent-fg", "--accent-text", "--grid-sel"]);
 const fullDark = fullBlock(":root,\n[data-theme-preview=\"dark\"]");
+// The tokens every theme derives from its own (`:root {`: --editor-fg, --grid-null… default to var() of others).
+const derived = fullBlock(":root {");
 for (const theme of Object.keys(themes)) {
-  const raw = theme === "dark" ? fullDark : { ...fullDark, ...fullBlock(`:root[data-theme="${theme}"]`) };
+  const raw = theme === "dark" ? { ...fullDark, ...derived } : { ...fullDark, ...derived, ...fullBlock(`:root[data-theme="${theme}"]`) };
   const value = (token: string) => {
     let text = raw[token];
     for (let hops = 0; text?.startsWith("var(") && hops < 5; hops++) text = raw[text.slice(4, -1).trim()];

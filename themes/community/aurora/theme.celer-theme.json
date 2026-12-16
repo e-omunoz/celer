@@ -1,0 +1,61 @@
+{
+  "kind": "celer-theme",
+  "version": 2,
+  "name": "Aurora",
+  "author": "Celer",
+  "description": "Noche polar: verdes y violetas de aurora boreal sobre azul profundo, con su cielo animado en el arranque.",
+  "base": "dark",
+  "colors": {
+    "--accent": "#3DDBB0",
+    "--accent-fg": "#06221B",
+    "--accent-soft": "rgb(61 219 176 / 0.16)",
+    "--accent-text": "#6FE8C6",
+    "--bg": "#0B1420",
+    "--brand-1": "#9BF6D9",
+    "--brand-2": "#3DDBB0",
+    "--brand-3": "#7A5CFF",
+    "--editor-active-line": "rgb(61 219 176 / 0.06)",
+    "--editor-bg": "#0E1826",
+    "--editor-cursor": "#3DDBB0",
+    "--editor-gutter-bg": "#0E1826",
+    "--focus-ring": "#3DDBB0",
+    "--fx-1": "#3DDBB0",
+    "--fx-2": "#7A5CFF",
+    "--fx-3": "#5FB7FF",
+    "--grid-alt": "rgb(122 92 255 / 0.05)",
+    "--grid-bool-true": "#3DDBB0",
+    "--grid-date": "#5FB7FF",
+    "--grid-head": "#132134",
+    "--grid-null": "#5C6F86",
+    "--grid-number": "#FFB86B",
+    "--panel": "#101C2B",
+    "--popover": "#152335",
+    "--selection": "rgb(122 92 255 / 0.32)",
+    "--surface": "#0E1826",
+    "--surface-alt": "#132134",
+    "--syntax-function": "#5FB7FF",
+    "--syntax-keyword": "#B49CFF",
+    "--syntax-number": "#FFB86B",
+    "--syntax-string": "#7EE2B8",
+    "--syntax-type": "#6FE8C6"
+  },
+  "fonts": {
+    "ui": "",
+    "editor": ""
+  },
+  "radius": 8,
+  "rowHeight": null,
+  "shadow": "soft",
+  "motionScale": 1,
+  "flair": {
+    "loader": "orbit",
+    "splashBg": "aurora",
+    "rider": "plane",
+    "riderColor": "fx-2",
+    "gib": {
+      "head": "beanie",
+      "neck": "scarf"
+    },
+    "appIcon": "accent"
+  }
+}

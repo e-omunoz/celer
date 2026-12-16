@@ -1,10 +1,11 @@
 // The app icon can follow the theme (its flair's appIcon, src/flair.ts): the "C" of public/favicon.svg drawn in the
-// theme's logo colours (--brand-1..3) in the browser tab and on the desktop window (title bar and taskbar). Any other
-// theme puts back the regular Ember icon. Called from applyTheme (state.ts) after the theme's tokens are on the root.
+// theme's logo colours (--brand-1..3), its accent or its text colour, in the browser tab and on the desktop window
+// (title bar and taskbar). "celer" puts back the regular Ember icon. Called from applyTheme (state.ts) after the theme's
+// tokens are on the root.
 
 import { isTauri } from "../api";
 import { parseColor, toHex } from "../contrast";
-import { brandedIconSvg } from "../flair";
+import { brandedIconSvg, type AppIconStyle } from "../flair";
 
 const FAVICON = "/favicon.svg";
 /** Pixels of the window icon drawn from the SVG (the system scales it down for the title bar and the taskbar). */
@@ -19,8 +20,15 @@ let updating = false;
 let failed: string | null = null;
 let template: Promise<string> | null = null;
 
-export function applyAppIcon(branded: boolean) {
-  const colors = branded ? logoColors() : null;
+/** The three stops of the "C" for each icon style, as CSS colours the browser resolves against the theme's tokens. */
+const ICON_STOPS: Record<Exclude<AppIconStyle, "celer">, [string, string, string]> = {
+  brand: ["var(--brand-1)", "var(--brand-2)", "var(--brand-3)"],
+  accent: ["color-mix(in srgb, var(--accent) 62%, white)", "var(--accent)", "color-mix(in srgb, var(--accent) 72%, black)"],
+  mono: ["color-mix(in srgb, var(--text) 70%, var(--bg))", "color-mix(in srgb, var(--text) 88%, var(--bg))", "var(--text)"],
+};
+
+export function applyAppIcon(style: AppIconStyle) {
+  const colors = style === "celer" ? null : logoColors(ICON_STOPS[style]);
   const key = colors ? `${colors.light},${colors.middle},${colors.dark}` : "";
   void setFavicon(colors);
   if (!isTauri()) return;
@@ -30,18 +38,18 @@ export function applyAppIcon(branded: boolean) {
   if (!updating) void syncWindowIcon();
 }
 
-/** The logo colours as the browser computed them (any CSS colour, var() and color-mix() included), as #rrggbb. */
-function logoColors(): { light: string; middle: string; dark: string } | null {
+/** The icon's colours as the browser computed them (any CSS colour, var() and color-mix() included), as #rrggbb. */
+function logoColors(stops: [string, string, string]): { light: string; middle: string; dark: string } | null {
   const probe = document.createElement("span");
   probe.style.display = "none";
   document.body.appendChild(probe);
   try {
-    const read = (token: string) => {
-      probe.style.color = `var(${token})`;
+    const read = (color: string) => {
+      probe.style.color = color;
       const rgba = parseColor(getComputedStyle(probe).color);
       return rgba ? toHex(rgba) : null;
     };
-    const [light, middle, dark] = [read("--brand-1"), read("--brand-2"), read("--brand-3")];
+    const [light, middle, dark] = stops.map(read);
     return light && middle && dark ? { light, middle, dark } : null;
   } finally {
     probe.remove();

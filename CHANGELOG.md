@@ -6,6 +6,81 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Community themes.** Themes proposed by users now ship with Celer, marked *Comunidad* in *Ajustes › Apariencia*,
+  the command palette and the *Seguir al sistema* choices. A new *Proponer un tema* issue form takes the exported
+  `.celer-theme.json` and its images; a workflow validates it with the app's own import checks and keeps one comment
+  with the result, and when a maintainer adds `theme-accepted` it writes `themes/community/<slug>/` (images downloaded
+  only from GitHub's attachment store, SVGs cleaned), adds the CHANGELOG line and opens the PR that closes the issue.
+  Once merged, the next build includes the theme. First one: *Aurora*, with its own loaders, aurora start-up sky,
+  paper-plane rider and a winter outfit for Gib. How it works: docs/THEMES.md.
+- **Theme editor: almost every part of the SQL editor and the results grid is themable.** Every syntax token
+  (keywords, operators, functions, types, strings, numbers, booleans/NULL, comments, identifiers, quoted identifiers,
+  tables, parameters, punctuation, brackets, syntax errors) takes a colour plus bold, italic and underline; the editor's
+  text, gutter, line numbers, active line and its gutter, cursor colour and width, selection with and without focus,
+  other occurrences, matched and unmatched brackets, search results, the current-statement band, the warning
+  underline, fold marks, scrollbar, the completion list and tooltips; font size, line height, letter spacing and
+  ligatures. The grid adds its background, text, header text, NULL, dates and true/false. Untouched, every built-in
+  and existing theme looks exactly as before.
+- **A better theme editor.** Search across every token, groups split into *Sintaxis SQL*, *Editor*, *Autocompletado y
+  avisos* and *Tabla de resultados*, undo/redo (buttons and Ctrl+Z / Ctrl+Y), reset per token and per group, *Copiar
+  de otro tema…* (the group shown, or the whole theme, from any built-in or own theme), contrast warnings right under
+  each colour that falls below WCAG AA, author and description fields, and a live preview with the real SQL editor on
+  a sample that shows every token, a grid with every kind of cell, the completion list and a dialog. It no longer
+  overflows in small windows: under ~820 px it stacks in one column.
+- **Proponer al proyecto.** A theme can be proposed for inclusion in Celer from the editor: it is checked (a name of its
+  own, something changed, valid values), saved and offered for export, its JSON is copied to the clipboard and GitHub's
+  *Proponer un tema* form opens with the name, author and description filled in; the JSON goes in *Tema (JSON)* and
+  any image in *Imágenes*.
+- **More theme flair.** Three new loader styles (*Minimalistas* with a hairline sweep, *Órbitas* with dots circling
+  the spinners and Gib on the start-up screen, *Terminal* with a `|/-\` spinner, block cursor and captions typed out),
+  six new riders (paper plane, ghost, snail, cat, lightning bolt, coffee cup) and three new caption sets (*De DBA*,
+  *De cocina*, *Espaciales*) plus a *Sin frases* option; the existing sets grow to 15+ lines each.
+- **More of the theme's style is editable** (Ajustes › Editor de tema › Estilo): the start-up screen's background
+  (solid, soft glow, gradient, moving aurora, dots, grid), the loaders' speed, the rider's colour, size and speed, and
+  the app icon in the accent or text colour besides the logo colours. Theme files from 2.8 import unchanged; the new
+  fields are checked on import. Fósforo now uses the Terminal loaders and Synthwave a grid behind its start-up screen.
+### Changed
+- **Gib's accessories by body slot, 37 of them.** Ajustes › Apariencia › Gib groups them in *Cabeza* (gorra, gorro de
+  lana, chistera, sombrero vaquero, gorro de mago, corona, gorro de fiesta, gorro de cocinero, antenas, cascos),
+  *Ojos* (gafas, gafas de sol, monóculo, antifaz, gafas pixeladas, parche pirata), *Cara* (bigote, bigote de manillar,
+  barba, nariz de payaso, pipa), *Cuello* (bufanda, pajarita, collar de perlas, medalla, pañuelo, acreditación),
+  *Mano* (taza, varita, llave inglesa, lupa, rosa, globo) and *Espalda* (capa, mochila cohete, alas, guitarra). One per
+  slot, combinable, each tile a live preview of the whole outfit, with *Ninguno* per slot, *Quitar todo* and *Todo del
+  tema*. Every accessory follows his head, arm and body through every pose, mood and idle activity; the bow tie
+  replaces the tie and anything over his eyes replaces the laptop pose's glasses.
+- **A theme dresses Gib slot by slot, and your choice wins.** The theme's accessories used to be added on top of
+  yours, so you could not take off the Gentleman mustache; now each slot shows the theme's item only while it is on
+  *Del tema*, and the settings preview shows exactly what every Gib wears. The theme editor picks the theme's item per
+  slot (or *Nada*, or the base theme's). Gentleman Sexy now brings top hat, mustache and bow tie; Synthwave sunglasses
+  and a jetpack; Fósforo headphones and a badge.
+- Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens,
+  the new loaders, riders and splash choices, Gib's outfit by slot, the app icon choice); others are still written as
+  version 1 so older Celer versions keep reading them (they decline a version-2 file as made by a newer Celer
+  instead of calling it invalid).
+
+### Fixed
+- Gib's accessories missing in places: glasses and monocle vanished whenever he worked at the laptop (busy overlays,
+  the E-R diagram, the empty editor), and the settings preview did not show what the theme put on him. Your previous
+  accessories and theme files from 2.7–2.8 (a list of accessories) are read into the new slots.
+- A rider no longer pushes the results grid down when a query starts, rides without making the page lay out on every
+  frame, and stands still at the start of the bar with reduced animations instead of vanishing.
+- Start-up captions stay on screen long enough to be read and no longer wrap under Gib with a large interface font.
+- The *Elegantes* start-up screen's light sweep has soft edges instead of hard wedges, and the second and third
+  effect colours are dark enough to read on the light themes.
+- The *Elegantes* start-up screen no longer shows the edges of its turning sheen in the corners of the window.
+- The *Bigote* rider no longer breaks into pieces on the progress bars, and the *Caracol* rider is redrawn so it reads as a
+  snail at bar size.
+- The *Comunidad* badge in the theme picker no longer covers the theme's sample SQL.
+- A new theme nobody has touched can no longer be proposed to the project: the accent it takes from its base theme does
+  not count as a change.
+
+### Dependencies
+- December update of the npm (17) and Rust (24) dependencies from Dependabot, plus security fixes for cookie,
+  curve25519-dalek, p521, rustls-webpki, url and semver (`npm audit` and `cargo audit` report no vulnerabilities).
+  SolidJS stays on 1.9 because 2.0 is not yet supported by lucide-solid; SSH tunnels keep every cipher, key exchange
+  and encrypted-key format they had (russh 0.66 moved them behind features).
+
 ## [2.8.0] - 2026-12-16
 
 ### Added

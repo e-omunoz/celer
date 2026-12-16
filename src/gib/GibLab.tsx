@@ -4,8 +4,12 @@
 //   #giblab?grid&sizes=34,46,84,150&theme=sand&blink&look=6,-6&acc=cap,glasses&tint=%23D97757
 //       every pose × (mood ∪ activity) at once, at each size Gib is shown in the app, in one theme; `blink` shuts the
 //       lids, `look` fixes the gaze (SVG units), `acc` and `tint` dress him (as Settings › Apariencia › Gib does).
+//   #giblab?outfits&sizes=46,150&theme=light
+//       every accessory on every pose, then whole outfits (one item per slot) in several moods and activities.
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
-import { Gib, GIB_ACCESSORIES, type GibAccessory, type GibActivity, type GibMood, type GibPose } from "./Gib";
+import { Gib, type GibActivity, type GibMood, type GibPose } from "./Gib";
+import { GIB_ITEMS, isGibAccessory, outfitFromList, type GibAccessory } from "./accessories";
+import { setGibWorn } from "./worn";
 import { BUILTIN_THEMES } from "../themes";
 
 const ACTIVITIES: [GibActivity, number][] = [
@@ -60,8 +64,11 @@ export function GibLab() {
     document.documentElement.style.setProperty("--gib-tint", tint);
     document.documentElement.dataset.gibTint = "";
   }
-  const acc = (params.get("acc") ?? "").split(",").filter((name): name is GibAccessory => (GIB_ACCESSORIES as readonly string[]).includes(name));
-  if (acc.length) document.documentElement.dataset.gibAcc = acc.join(" ");
+  // One per slot, as the app would dress him.
+  const acc = Object.values(outfitFromList((params.get("acc") ?? "").split(",").filter(isGibAccessory)));
+  setGibWorn(acc);
+  document.documentElement.dataset.gibAcc = acc.join(" ");
+  if (params.has("outfits")) return <Outfits params={params} />;
   return <Show when={params.has("grid")} fallback={<Showcase params={params} />}><Grid params={params} /></Show>;
 }
 
@@ -124,6 +131,85 @@ function Showcase(props: { params: URLSearchParams }) {
             </span>
             <figcaption style={{ font: "12px var(--mono)", color: "var(--text-muted)" }}>{name}</figcaption>
           </figure>
+        )}
+      </For>
+    </div>
+  );
+}
+
+/** Whole outfits, one accessory per slot, covering every accessory at least once. */
+export const LAB_OUTFITS: GibAccessory[][] = [
+  ["tophat", "monocle", "mustache", "bowtie", "rose", "cape"],
+  ["cap", "sunglasses", "beard", "scarf", "mug", "jetpack"],
+  ["wizard", "glasses", "pipe", "medal", "wand", "wings"],
+  ["crown", "mask", "handlebar", "pearls", "magnifier", "guitar"],
+  ["beanie", "pixel", "clown", "bandana", "balloon", "cape"],
+  ["cowboy", "eyepatch", "mustache", "badge", "wrench", "jetpack"],
+  ["party", "glasses", "clown", "bowtie", "balloon", "wings"],
+  ["chef", "monocle", "handlebar", "scarf", "mug", "guitar"],
+  ["antennae", "pixel", "beard", "badge", "wrench", "jetpack"],
+  ["headphones", "sunglasses", "pipe", "pearls", "rose", "wings"],
+];
+const OUTFIT_CELLS: { mood: GibMood; activity: GibActivity | null }[] = [
+  { mood: "idle", activity: null },
+  { mood: "happy", activity: null },
+  { mood: "wave", activity: null },
+  { mood: "think", activity: null },
+  { mood: "sleep", activity: null },
+  { mood: "grumpy", activity: null },
+  { mood: "idle", activity: "dance" },
+  { mood: "idle", activity: "scratch" },
+  { mood: "idle", activity: "coffee-sip" },
+];
+
+/** Every accessory alone on every pose, then the outfits in moods and activities, at each size asked for. */
+function Outfits(props: { params: URLSearchParams }) {
+  const sizes = (props.params.get("sizes") ?? "84").split(",").map(Number).filter((n) => n > 0);
+  const label = { font: "10px var(--mono)", color: "var(--text-muted)", "line-height": "1.2", "text-align": "center" as const };
+  const cell = (size: number) => ({ margin: "0", display: "flex", "flex-direction": "column" as const, "align-items": "center", gap: "4px", width: `${Math.max(size, 54)}px` });
+  return (
+    <div class="giblab outfits" style={{ padding: "16px", background: "var(--bg)", "min-height": "100vh", color: "var(--text)" }}>
+      <For each={sizes}>
+        {(size) => (
+          <section data-size={size} style={{ "margin-bottom": "24px" }}>
+            <h3 style={{ font: "600 12px var(--sans)", margin: "0 0 8px" }}>{size}px · {document.documentElement.dataset.theme ?? "dark"}</h3>
+            <For each={LAB_POSES}>
+              {(pose) => (
+                <div data-pose={pose} style={{ display: "flex", "flex-wrap": "wrap", gap: `${Math.max(14, size / 3)}px ${Math.max(8, size / 5)}px`, "align-items": "flex-end", padding: `${Math.max(18, size / 2)}px 8px 6px`, "border-top": "1px solid var(--border)" }}>
+                  <For each={GIB_ITEMS}>
+                    {(item) => (
+                      <figure class="lab-cell" data-pose={pose} data-item={item.id} style={cell(size)}>
+                        <Gib size={size} pose={pose} accessories={[item.id]} still />
+                        <figcaption style={label}>{item.id}</figcaption>
+                      </figure>
+                    )}
+                  </For>
+                </div>
+              )}
+            </For>
+            <For each={LAB_OUTFITS}>
+              {(outfit, index) => (
+                <div data-outfit={index()} style={{ display: "flex", "flex-wrap": "wrap", gap: `${Math.max(14, size / 3)}px ${Math.max(8, size / 5)}px`, "align-items": "flex-end", padding: `${Math.max(18, size / 2)}px 8px 6px`, "border-top": "1px solid var(--border)" }}>
+                  <For each={LAB_POSES}>
+                    {(pose) => (
+                      <figure class="lab-cell" style={cell(size)}>
+                        <Gib size={size} pose={pose} accessories={outfit} still />
+                        <figcaption style={label}>{pose}</figcaption>
+                      </figure>
+                    )}
+                  </For>
+                  <For each={OUTFIT_CELLS}>
+                    {(c) => (
+                      <figure class="lab-cell" style={cell(size)}>
+                        <Gib size={size} pose="poker" mood={c.mood} activity={c.activity} accessories={outfit} still />
+                        <figcaption style={label}>{c.activity ?? c.mood}</figcaption>
+                      </figure>
+                    )}
+                  </For>
+                </div>
+              )}
+            </For>
+          </section>
         )}
       </For>
     </div>

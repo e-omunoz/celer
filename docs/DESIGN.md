@@ -264,16 +264,21 @@ Shipped themes: **Celer Dark** (default), **Celer Light**, **High Contrast Dark*
 plus two community-style options: **Fjord** (cool, Nord-inspired) and **Sand** (warm, Solarized-inspired),
 and three themes with flair: **Gentleman Sexy** (pinks and gold, elegant loaders, a mustache riding the progress bars
 and on Gib, gentlemanly start-up captions), **Synthwave** (neon magenta and cyan, 8-bit loaders, a rocket, arcade
-captions) and **Fósforo** (green-phosphor terminal, 8-bit loaders, a pixel alien, geek captions). Their logo and app
-icon (browser tab and desktop window) take the theme's logo colours; any other theme keeps the regular Ember icon.
+captions, a grid behind the start-up screen) and **Fósforo** (green-phosphor terminal, Terminal loaders, a pixel
+alien, geek captions). Their logo and app icon (browser tab and desktop window) take the theme's logo colours; any
+other theme keeps the regular Ember icon.
 
 **Theme flair** (`src/flair.ts`) is everything a theme brings besides colours, as registries: loader styles (CSS rules
-under `:root[data-loader]`), riders (an SVG path painted through a mask in `--fx-1`), start-up caption sets, Gib
-accessories the theme adds and whether the app icon follows the logo colours (`--brand-1..3`, generated from
-`public/favicon.svg`). Built-in themes declare theirs in `BUILTIN_THEMES` (`src/themes.ts`); a custom theme stores
-only what it overrides (Ajustes › Editor de tema › Estilo) and exports it with the theme. Adding a loader style, a
-rider or a caption set is one registry entry (plus its CSS for a loader style); `dev/flair-check.ts` fails if an
-entry lacks its rules or drawing.
+under `:root[data-loader]`) and their speed, riders (an SVG path painted through a mask) with their colour, size and
+speed, the start-up screen's background (`:root[data-splash-bg]`) and caption sets, what the theme puts on Gib (one accessory per body slot,
+`src/gib/accessories.ts`; the user's own choice per slot wins unless it is *Del tema*) and
+the app icon (Ember, or the "C" in the logo, accent or text colours, generated from `public/favicon.svg`). Every
+single-choice field is an entry of `FLAIR_CHOICES`, which the theme editor's Estilo tab, the import checks and the
+saved files read; `flairRoot` turns a flair into the root's data attributes and custom properties (`--fx-rider*`,
+`--fx-loader-speed`). Built-in themes declare theirs in `BUILTIN_THEMES` (`src/themes.ts`); a custom theme stores
+only what it overrides and exports it with the theme (2.8 files, with `appIcon: true | false`, still import). Adding
+a loader style, a rider, a background or a caption set is one registry entry (plus its CSS for a loader style or a
+background); `dev/flair-check.ts` fails if an entry lacks its rules or drawing, or a caption repeats.
 "System" follows the OS light/dark setting and switches live. The native title bar follows the theme.
 
 A theme is a JSON file of tokens (UI + syntax + grid); users can import and export themes.

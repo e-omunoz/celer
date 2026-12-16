@@ -18,11 +18,19 @@ import {
   radiusVars,
   readCustomThemes,
   resolveTheme,
+  sanitizeEditorMetrics,
+  sanitizeStyles,
   sanitizeTheme,
+  STYLE_TOKENS,
+  THEME_PROPERTIES,
+  themeChangeCount,
+  themeProposalProblems,
+  themeSubmissionUrl,
   themeVars,
   uniqueThemeName,
 } from "../src/themes.ts";
 import { contrastOf, parseColor, wcagLevel } from "../src/contrast.ts";
+import type { FlairOverrides } from "../src/flair.ts";
 
 // ---- colours a theme may hold
 for (const ok of ["#fff", "#1a1918", "#1a191880", "rgb(1 2 3)", "rgb(1, 2, 3, 0.5)", "rgb(236 234 228 / 0.06)", "hsl(20 50% 40%)", "color-mix(in srgb, var(--accent) 14%, transparent)", "transparent", "rebeccapurple"]) {
@@ -174,15 +182,105 @@ for (const theme of BUILTIN_THEMES as readonly { id: (typeof BUILTIN_THEMES)[num
 }
 
 // Flair travels with a custom theme: saved and exported only when set, checked on import, kept by a duplicate.
-const flairy = { ...blankTheme("f1", "Friki", "phosphor"), flair: { rider: "duck" as const, gib: ["wizard" as const] } };
+const flairy = { ...blankTheme("f1", "Friki", "phosphor"), flair: { rider: "duck" as const, gib: { head: "wizard" as const, eyes: "none" as const } } };
 const flairFile = exportThemeJson(flairy);
-assert.deepEqual(JSON.parse(flairFile).flair, { rider: "duck", gib: ["wizard"] }, "flair exported");
+assert.deepEqual(JSON.parse(flairFile).flair, { rider: "duck", gib: { head: "wizard", eyes: "none" } }, "flair exported");
 assert.equal(JSON.parse(exportThemeJson(blankTheme("f2", "Llano", "dark"))).flair, undefined, "no flair key without flair");
-assert.deepEqual(importThemeJson(flairFile, "f3", []).flair, { rider: "duck", gib: ["wizard"] }, "flair imported");
+assert.deepEqual(importThemeJson(flairFile, "f3", []).flair, { rider: "duck", gib: { head: "wizard", eyes: "none" } }, "flair imported");
 assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { rider: "ufo" } }), "f4", []), /adorno/);
 assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { evil: 1 } }), "f5", []), /estilo desconocido/);
-assert.deepEqual(sanitizeTheme({ id: "f6", base: "dark", flair: { loader: "retro", rider: "nope", gib: ["cap", "jetpack"] } })?.flair, { loader: "retro", gib: ["cap"] }, "bad flair fields dropped from settings");
+assert.deepEqual(sanitizeTheme({ id: "f6", base: "dark", flair: { loader: "retro", rider: "nope", gib: { head: "cap", eyes: "jetpack" } } })?.flair, { loader: "retro", gib: { head: "cap" } }, "bad flair fields dropped from settings");
 assert.deepEqual(sanitizeTheme({ id: "f7", base: "dark" })?.flair, {}, "a theme from an older version has no flair");
+// Theme files from v2.7-2.8 named Gib's accessories in a list: they still import, one per slot, the rest emptied.
+assert.deepEqual(importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { gib: ["mustache", "glasses"] } }), "f9", []).flair.gib, { head: "none", eyes: "glasses", face: "mustache", neck: "none", hand: "none", back: "none" }, "old Gib list imported");
+assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 1, base: "dark", flair: { gib: { head: "glasses" } } }), "f10", []), /accesorios de Gib/);
 assert.deepEqual(duplicateTheme(flairy, "f8", []).flair, flairy.flair, "a duplicate keeps the flair");
+
+// ---- the SQL editor and grid in detail (#theme-editor): text styles, editor metrics, finer tokens, format version
+const styled = {
+  ...blankTheme("s1", "Tinta", "light"),
+  colors: { "--syntax-operator": "#ff0000", "--grid-null": "#888888" },
+  styles: { "--syntax-keyword": { bold: true }, "--syntax-comment": { italic: false, underline: true } },
+  editor: { fontSize: 15, lineHeight: 1.8, letterSpacing: 0.5, ligatures: false, cursorWidth: 3 },
+  author: "Ana",
+  description: "Claro y con negritas",
+};
+const styledVars = themeVars(styled);
+assert.equal(styledVars["--syntax-keyword-weight"], "700");
+assert.equal(styledVars["--syntax-comment-style"], "normal", "comments can drop their italics");
+assert.equal(styledVars["--syntax-comment-decoration"], "underline");
+assert.equal(styledVars["--editor-font-size"], "15px");
+assert.equal(styledVars["--editor-line-height"], "1.8");
+assert.equal(styledVars["--editor-letter-spacing"], "0.5px");
+assert.equal(styledVars["--editor-ligatures"], "none");
+assert.equal(styledVars["--editor-cursor-width"], "3px");
+for (const name of Object.keys(styledVars)) assert.ok(THEME_PROPERTIES.includes(name), `${name} is cleared when another theme is applied`);
+const styledFile = JSON.parse(exportThemeJson(styled));
+assert.equal(styledFile.version, 2, "a theme with the new parts is written as version 2");
+assert.equal(styledFile.author, "Ana");
+assert.deepEqual(styledFile.editor, styled.editor);
+assert.equal(JSON.parse(exportThemeJson(edited)).version, 1, "a theme with only version-1 parts stays readable by older versions");
+// Flair: what 2.8 read stays version 1; the new choices (which 2.8 would refuse as invalid) need version 2.
+const flairVersion = (flair: FlairOverrides) => JSON.parse(exportThemeJson({ ...blankTheme("v1", "Estilo", "dark"), flair })).version;
+assert.equal(flairVersion({ loader: "retro", rider: "duck", splash: "geek" }), 1, "2.8 flair stays version 1");
+assert.equal(flairVersion({ loader: "orbit" }), 2, "a new loader style needs version 2");
+assert.equal(flairVersion({ rider: "snail" }), 2, "a new rider needs version 2");
+assert.equal(flairVersion({ gib: { head: "cap" } }), 2, "the Gib outfit by slot needs version 2");
+assert.equal(flairVersion({ appIcon: "brand" }), 2, "the app icon choice needs version 2");
+const styledBack = importThemeJson(exportThemeJson(styled), "s2", []);
+assert.deepEqual(themeVars(styledBack), styledVars, "styles and metrics survive export → import");
+assert.equal(styledBack.description, "Claro y con negritas");
+// Older themes (settings.json, files) have none of it and keep looking the same.
+const old = sanitizeTheme({ id: "o1", base: "dark", colors: { "--bg": "#000" } })!;
+assert.deepEqual([old.styles, old.editor, old.author, old.description], [{}, {}, "", ""]);
+// Styles equal to the base's are not kept; unknown tokens and non-booleans are dropped from settings, refused in files.
+assert.deepEqual(sanitizeStyles({ "--syntax-comment": { italic: true }, "--syntax-keyword": { bold: "yes" }, "--bg": { bold: true } }), {});
+assert.deepEqual(sanitizeEditorMetrics({ fontSize: 99, lineHeight: 1.234, letterSpacing: "x", ligatures: true }), { fontSize: 24, lineHeight: 1.25, ligatures: true });
+for (const bad of [
+  { styles: { "--bg": { bold: true } } },
+  { styles: { "--syntax-keyword": { bold: 1 } } },
+  { styles: { "--syntax-keyword": { blink: true } } },
+  { styles: [] },
+  { editor: { fontSize: 200 } },
+  { editor: { zoom: 2 } },
+  { editor: { ligatures: "no" } },
+  { author: "x".repeat(61) },
+  { description: "a\u0007b" },
+]) {
+  assert.throws(() => importThemeJson(JSON.stringify({ kind: "celer-theme", version: 2, base: "dark", ...bad }), "s3", []), /no se importa/, JSON.stringify(bad));
+}
+assert.equal(importThemeJson(JSON.stringify({ kind: "celer-theme", version: 2, base: "dark", description: "línea 1\nlínea 2" }), "s4", []).description, "línea 1\nlínea 2");
+assert.throws(() => importThemeJson('{"kind":"celer-theme","version":3,"base":"dark"}', "x", []), /más nueva/);
+// Every syntax token takes a text style; every token the editor's look reads is editable or a metric.
+assert.ok(STYLE_TOKENS.has("--syntax-keyword") && STYLE_TOKENS.has("--syntax-error") && !STYLE_TOKENS.has("--editor-bg"));
+const editorLook = readFileSync(new URL("../src/editorTheme.ts", import.meta.url), "utf8");
+for (const m of editorLook.matchAll(/var\((--(?:syntax|editor|grid)-[\w-]+)/g)) {
+  if (m[1].includes("${")) continue;
+  assert.ok(ALL_TOKENS.has(m[1]) || THEME_PROPERTIES.includes(m[1]), `${m[1]} (src/editorTheme.ts) cannot be set by a theme`);
+}
+const gridLook = readFileSync(new URL("../src/components/Grid.tsx", import.meta.url), "utf8");
+for (const m of gridLook.matchAll(/v\("(--grid-[\w-]+)"/g)) if (m[1] !== "--grid-sel-strong") assert.ok(ALL_TOKENS.has(m[1]), `${m[1]} (Grid.tsx) is not editable`);
+
+// ---- proposing a theme to the project: checks and the prefilled GitHub form
+assert.deepEqual(themeProposalProblems(styled), []);
+assert.equal(themeProposalProblems(blankTheme("p1", "Mi tema", "dark")).length, 2, "default name and nothing changed");
+assert.ok(themeProposalProblems({ ...styled, name: "Mi tema (3)" })[0].includes("nombre"));
+const url = new URL(themeSubmissionUrl({ ...styled, name: "Noche & día" }));
+assert.equal(`${url.origin}${url.pathname}`, "https://github.com/e-omunoz/celer/issues/new");
+assert.equal(url.searchParams.get("template"), "theme_submission.yml");
+assert.equal(url.searchParams.get("labels"), "theme-submission");
+assert.equal(url.searchParams.get("title"), "Tema: Noche & día");
+assert.equal(url.searchParams.get("name"), "Noche & día");
+assert.equal(url.searchParams.get("author"), "Ana");
+assert.equal(url.searchParams.get("description"), "Claro y con negritas");
+assert.ok(!themeSubmissionUrl(styled).includes(" ") && !themeSubmissionUrl(styled).includes("+"), "spaces are %20, not + (GitHub's forms keep a + literally)");
+const anon = new URL(themeSubmissionUrl({ ...styled, author: "", description: "" }));
+assert.equal(anon.searchParams.get("author"), null);
+assert.match(anon.searchParams.get("description")!, /^Basado en «Celer Claro», 2 colores cambiados/);
+assert.ok(themeChangeCount(styled) >= 5);
+// A new theme carries its base's accent (the editor puts it there): alone it changes nothing.
+assert.equal(themeChangeCount({ ...blankTheme("p2", "Rosa", "gentleman"), colors: { "--accent": "#ff4da6" } }), 0, "the base accent is no change");
+assert.equal(themeChangeCount({ ...blankTheme("p3", "Oscuro", "dark"), colors: { "--accent": "#D97757" } }), 0, "Celer's accent on a base without its own");
+assert.equal(themeChangeCount({ ...blankTheme("p4", "Azul", "dark"), colors: { "--accent": "#3B82F6" } }), 1, "another accent is a change");
 
 console.log("themes-check: ok");

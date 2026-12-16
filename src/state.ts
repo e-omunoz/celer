@@ -1,3 +1,5 @@
+// First: the bundled community themes are registered before any settings are read (src/communityThemes.ts).
+import "./communityThemes";
 import { createSignal } from "solid-js";
 import { createStore, produce } from "solid-js/store";
 import { api, errorText, isTauri } from "./api";
@@ -43,10 +45,12 @@ import { RECOVERED_PREFIX, connLink, connectTimeText, markConn, markTab, tabLink
 import { startConnWatch } from "./connWatch";
 import { labelColorOn, parseColor, toHex } from "./contrast";
 import { BUILTIN_THEMES, builtinFlair, readCustomThemes, resolveTheme, themeAccent, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
-import { DEFAULT_FLAIR, resolveFlair, riderMask, type ThemeFlair } from "./flair";
+import { DEFAULT_FLAIR, flairRoot, resolveFlair, type ThemeFlair } from "./flair";
 import { envOf, normalizeEnvironment } from "./environment";
 import { NO_TX, countStatements, reminderDue, txAfterRun, txDuration, txReminderText, txThresholds } from "./txWatch";
 import { gibDisplayName, gibShownIn, gibTint, normalizeGibPrefs, type GibPlace, type GibPrefs } from "./gib/prefs";
+import { wornAccessories } from "./gib/accessories";
+import { setGibWorn } from "./gib/worn";
 import type { ColumnOrder } from "./columnOrder";
 import { appendOutput, type OutputEntry } from "./outputLog";
 
@@ -575,12 +579,13 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   themeProps = Object.keys(vars);
   const accent = vars["--accent"] ?? themeAccent(theme, settings.accent, defaultSettings.accent);
   root.style.setProperty("--accent", accent);
-  // Flair (App.css, "Theme flair"): loader style and rider on the root, the rider's drawing as a mask.
+  // Flair (App.css, "Theme flair"): loader style, rider and splash background on the root, the rider's drawing as a
+  // mask, its colour, size and the speeds as custom properties.
   const flair = resolveFlair(builtinFlair(theme), custom?.flair);
   setActiveFlair(flair);
-  root.dataset.loader = flair.loader;
-  root.dataset.rider = flair.rider;
-  root.style.setProperty("--fx-rider", riderMask(flair.rider));
+  const fx = flairRoot(flair);
+  Object.assign(root.dataset, fx.data);
+  for (const [name, value] of Object.entries(fx.vars)) root.style.setProperty(name, value);
   // Gib's look, for every Gib on the page (App.css, "Gib: personalisation").
   const look = settings.gib ?? defaultSettings.gib;
   const tint = gibTint(look.color);
@@ -591,8 +596,11 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
     root.style.removeProperty("--gib-tint");
     delete root.dataset.gibTint;
   }
-  // What the user put on him, plus what the theme brings.
-  root.dataset.gibAcc = [...new Set([...look.accessories, ...flair.gib])].join(" ");
+  // What he wears: the user's choice per slot, the theme's where the user follows it (src/gib/accessories.ts). Every Gib
+  // draws it (Gib.tsx); the root keeps the list for the checks.
+  const worn = wornAccessories(look.outfit, flair.gib);
+  setGibWorn(worn);
+  root.dataset.gibAcc = worn.join(" ");
   // Read by every Gib at each pointer move (Gib.tsx): his eyes follow the cursor, or look ahead.
   root.dataset.gibEyes = look.eyes ? "on" : "off";
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.
