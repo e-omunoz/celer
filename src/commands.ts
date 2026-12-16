@@ -35,6 +35,7 @@ import {
   toggleInspector,
 } from "./state";
 import type { ThemeName } from "./types";
+import { BUILTIN_THEMES } from "./themes";
 import { unsupportedReason, type Feature } from "./engineCompat";
 import { askAi } from "./ai";
 import { checkForUpdates } from "./update";
@@ -66,15 +67,9 @@ export interface Command {
   unsupported?: () => string | null;
 }
 
+// Every built-in theme (src/themes.ts), then «Seguir al sistema».
 const THEMES: { id: ThemeName; label: string }[] = [
-  { id: "dark", label: "Celer Oscuro" },
-  { id: "light", label: "Celer Claro" },
-  { id: "darcula", label: "Darcula" },
-  { id: "fjord", label: "Fjord" },
-  { id: "gentleman", label: "Gentleman Sexy" },
-  { id: "sand", label: "Sand" },
-  { id: "contrast", label: "Alto contraste oscuro" },
-  { id: "contrast-light", label: "Alto contraste claro" },
+  ...BUILTIN_THEMES.map((theme) => ({ id: theme.id as ThemeName, label: theme.label })),
   { id: "system", label: "Seguir al sistema" },
 ];
 

@@ -6,6 +6,7 @@
 //       lids, `look` fixes the gaze (SVG units), `acc` and `tint` dress him (as Settings › Apariencia › Gib does).
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { Gib, GIB_ACCESSORIES, type GibAccessory, type GibActivity, type GibMood, type GibPose } from "./Gib";
+import { BUILTIN_THEMES } from "../themes";
 
 const ACTIVITIES: [GibActivity, number][] = [
   ["yawn", 3400],
@@ -29,7 +30,7 @@ export const LAB_POSES: GibPose[] = ["poker", "laptop", "monday", "icon"];
  * sidebar / E-R diagram / migrate / busy overlay (84), welcome (112), onboarding (120), settings preview (128), splash (150).
  */
 export const LAB_SIZES = [34, 46, 72, 76, 84, 112, 120, 128, 150];
-export const LAB_THEMES = ["dark", "light", "darcula", "contrast", "contrast-light", "fjord", "sand", "gentleman"];
+export const LAB_THEMES: string[] = BUILTIN_THEMES.map((theme) => theme.id);
 
 /** Restarts an activity every `ms` (+ a short rest) so its CSS animations replay from the start. */
 function Looping(props: { activity: GibActivity; ms: number; size: number; paused: boolean }) {

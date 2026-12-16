@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { contrastOf, contrastRatio, labelColorOn, luminance } from "../src/contrast.ts";
-import { CONTRAST_PAIRS } from "../src/themes.ts";
+import { BUILTIN_THEMES, CONTRAST_PAIRS } from "../src/themes.ts";
 import { ACCENTS } from "../src/types.ts";
 
 assert.equal(luminance("#000"), 0);
@@ -26,7 +26,7 @@ const block = (selector: string) => {
 };
 const dark = block(":root,\n[data-theme-preview=\"dark\"]");
 const themes: Record<string, Record<string, string>> = { dark };
-for (const name of ["light", "darcula", "fjord", "sand", "gentleman", "contrast", "contrast-light"]) {
+for (const name of BUILTIN_THEMES.map((theme) => theme.id).filter((id) => id !== "dark")) {
   themes[name] = { ...dark, ...block(`:root[data-theme="${name}"]`) };
 }
 const atLeast = (theme: string, fg: string, bg: string, min: number) => {

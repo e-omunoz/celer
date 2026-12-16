@@ -262,9 +262,18 @@ Meaning never relies on colour alone: always pair it with an icon, a label or a 
 
 Shipped themes: **Celer Dark** (default), **Celer Light**, **High Contrast Dark**, **High Contrast Light**,
 plus two community-style options: **Fjord** (cool, Nord-inspired) and **Sand** (warm, Solarized-inspired),
-and one special theme: **Gentleman Sexy** (dark, pinks and gold), which also swaps the logo and the app icon (browser
-tab and desktop window) for a pink one, dresses the loaders in pink and gold and puts a mustache on Gib; switching to
-any other theme brings back the regular Ember icon.
+and three themes with flair: **Gentleman Sexy** (pinks and gold, elegant loaders, a mustache riding the progress bars
+and on Gib, gentlemanly start-up captions), **Synthwave** (neon magenta and cyan, 8-bit loaders, a rocket, arcade
+captions) and **Fósforo** (green-phosphor terminal, 8-bit loaders, a pixel alien, geek captions). Their logo and app
+icon (browser tab and desktop window) take the theme's logo colours; any other theme keeps the regular Ember icon.
+
+**Theme flair** (`src/flair.ts`) is everything a theme brings besides colours, as registries: loader styles (CSS rules
+under `:root[data-loader]`), riders (an SVG path painted through a mask in `--fx-1`), start-up caption sets, Gib
+accessories the theme adds and whether the app icon follows the logo colours (`--brand-1..3`, generated from
+`public/favicon.svg`). Built-in themes declare theirs in `BUILTIN_THEMES` (`src/themes.ts`); a custom theme stores
+only what it overrides (Ajustes › Editor de tema › Estilo) and exports it with the theme. Adding a loader style, a
+rider or a caption set is one registry entry (plus its CSS for a loader style); `dev/flair-check.ts` fails if an
+entry lacks its rules or drawing.
 "System" follows the OS light/dark setting and switches live. The native title bar follows the theme.
 
 A theme is a JSON file of tokens (UI + syntax + grid); users can import and export themes.

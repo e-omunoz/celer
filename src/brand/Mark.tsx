@@ -2,7 +2,7 @@ let seq = 0;
 
 /**
  * Celer mark: the Ember "C" with data rows leaving through its opening. Bars use the text colour. The "C" reads
- * --brand-1..3, which only the Gentleman Sexy theme sets (App.css); every other theme keeps the Ember colours.
+ * --brand-1..3 (App.css: the Ember colours unless the theme or a custom theme changes them, see src/flair.ts).
  */
 export function Mark(props: { size?: number; class?: string }) {
   const size = () => props.size ?? 22;

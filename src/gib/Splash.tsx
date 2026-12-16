@@ -1,20 +1,11 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { Mark } from "../brand/Mark";
-import { gibShows, reducedMotion, setSplashDone, setState, state } from "../state";
+import { splashLines } from "../flair";
+import { activeFlair, gibShows, reducedMotion, setSplashDone, setState, state } from "../state";
 import { Gib, type GibMood } from "./Gib";
 import { gibMs, motionMs } from "../motion";
 
 const sleep = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
-
-/** What a gentleman does while the workspace loads, under the Gentleman Sexy theme (one at random, then in turn). */
-export const GENTLEMAN_LINES = [
-  "Atusándome el bigote…",
-  "Planchando la corbata…",
-  "Abrochándome los gemelos…",
-  "Sacando brillo a los zapatos…",
-  "Sirviendo el SQL con clase…",
-  "Peinándome con gomina…",
-];
 
 /**
  * Startup moment: Gib thinks while the workspace loads, gets an idea (bulb + smile)
@@ -60,21 +51,21 @@ export function Splash() {
       await finish(false);
       return;
     }
-    // Known once the settings are loaded (applyTheme sets data-theme on <html>).
-    const gentleman = document.documentElement.dataset.theme === "gentleman";
-    if (gentleman) {
-      let line = Math.floor(Math.random() * GENTLEMAN_LINES.length);
-      setCaption(GENTLEMAN_LINES[line]);
+    // The theme's captions (src/flair.ts), known once the settings are loaded: one at random, then in turn.
+    const { lines, done } = splashLines(activeFlair().splash);
+    if (lines.length > 1) {
+      let line = Math.floor(Math.random() * lines.length);
+      setCaption(lines[line]);
       const turn = window.setInterval(() => {
-        line = (line + 1) % GENTLEMAN_LINES.length;
-        setCaption(GENTLEMAN_LINES[line]);
+        line = (line + 1) % lines.length;
+        setCaption(lines[line]);
       }, 450);
       stopLines = () => window.clearInterval(turn);
     }
     await wait(Math.max(0, 1000 - (performance.now() - started)));
     setMood("idea");
     stopLines();
-    setCaption(gentleman ? "¡Listo, caballero!" : "¡Listo!");
+    setCaption(done);
     await wait(850);
     await finish(true);
   }

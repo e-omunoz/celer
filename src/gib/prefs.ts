@@ -3,8 +3,19 @@
 // applyTheme) and every Gib picks it up from there through CSS (App.css, "Gib: personalisation").
 
 export type GibPose = "poker" | "laptop" | "monday" | "icon";
-export const GIB_ACCESSORIES = ["cap", "glasses", "headphones", "scarf"] as const;
+/** In the order the settings offer them; each one is an SVG layer in Gib.tsx and a display rule in App.css. */
+export const GIB_ACCESSORIES = ["cap", "glasses", "headphones", "scarf", "mustache", "monocle", "wizard", "antennae"] as const;
 export type GibAccessory = (typeof GIB_ACCESSORIES)[number];
+export const GIB_ACCESSORY_LABEL: Record<GibAccessory, string> = {
+  cap: "Gorra",
+  glasses: "Gafas",
+  headphones: "Cascos",
+  scarf: "Bufanda",
+  mustache: "Bigote",
+  monocle: "Monóculo",
+  wizard: "Gorro de mago",
+  antennae: "Antenas",
+};
 /** Poses the companion can wear while idle (in the order the settings offer them). */
 export const COMPANION_POSES: GibPose[] = ["poker", "monday", "icon", "laptop"];
 export const DEFAULT_GIB_NAME = "Gib";
