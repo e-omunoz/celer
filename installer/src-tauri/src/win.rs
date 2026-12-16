@@ -14,7 +14,8 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    OpenProcess, QueryFullProcessImageNameW, TerminateProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    PROCESS_TERMINATE,
 };
 use windows::Win32::UI::Shell::{
     IShellLinkW, SHChangeNotify, SHGetKnownFolderPath, ShellLink, KNOWN_FOLDER_FLAG, SHCNE_ASSOCCHANGED,
@@ -51,18 +52,18 @@ pub fn free_bytes(path: &Path) -> Option<u64> {
     Some(free)
 }
 
-/// ¿Hay algún proceso ejecutándose desde exactamente esta ruta de ejecutable?
-pub fn is_running(exe: &Path) -> bool {
+/// Ids de los procesos que se ejecutan desde exactamente esta ruta de ejecutable.
+fn pids_of(exe: &Path) -> Vec<u32> {
     let target = crate::setup::path_key(exe);
     let Some(name) = exe.file_name().map(|n| n.to_string_lossy().to_lowercase()) else {
-        return false;
+        return Vec::new();
     };
+    let mut found = Vec::new();
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else {
-            return false;
+            return found;
         };
         let mut entry = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
-        let mut found = false;
         if Process32FirstW(snap, &mut entry).is_ok() {
             loop {
                 let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
@@ -74,20 +75,73 @@ pub fn is_running(exe: &Path) -> bool {
                         if QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, PWSTR(buf.as_mut_ptr()), &mut n).is_ok() {
                             let full = String::from_utf16_lossy(&buf[..n as usize]);
                             if crate::setup::path_key(Path::new(&full)) == target {
-                                found = true;
+                                found.push(entry.th32ProcessID);
                             }
                         }
                         let _ = CloseHandle(h);
                     }
                 }
-                if found || Process32NextW(snap, &mut entry).is_err() {
+                if Process32NextW(snap, &mut entry).is_err() {
                     break;
                 }
             }
         }
         let _ = CloseHandle(snap);
-        found
     }
+    found
+}
+
+/// ¿Hay algún proceso ejecutándose desde exactamente esta ruta de ejecutable?
+pub fn is_running(exe: &Path) -> bool {
+    !pids_of(exe).is_empty()
+}
+
+/// Command lines of every process called `name`, as `(pid, command line)`. Windows only exposes another
+/// process's command line through WMI, so this asks PowerShell; an empty list (PowerShell missing, blocked or
+/// failing) just means "unknown", and the caller then treats every process as a real Celer window.
+fn command_lines(name: &str) -> Vec<(u32, String)> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let script = format!(
+        "Get-CimInstance Win32_Process | Where-Object {{ $_.Name -eq '{}' }} | ForEach-Object {{ $_.ProcessId.ToString() + [char]9 + $_.CommandLine }}",
+        name.replace('\'', "")
+    );
+    let Ok(out) = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    else {
+        return Vec::new();
+    };
+    crate::setup::parse_command_lines(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// Ends the window-less `celer.exe --mcp` processes (the MCP server an AI assistant keeps open) that run from
+/// `exe`, so they do not hold the update up: they keep no state and the assistant starts a new one on its next call.
+/// The Celer window itself is never touched. Returns how many were ended.
+pub fn stop_mcp_servers(exe: &Path) -> usize {
+    let pids = pids_of(exe);
+    if pids.is_empty() {
+        return 0;
+    }
+    let Some(name) = exe.file_name().map(|n| n.to_string_lossy().to_string()) else {
+        return 0;
+    };
+    let mut ended = 0;
+    for (pid, line) in command_lines(&name) {
+        if !pids.contains(&pid) || !crate::setup::is_mcp_command_line(&line) {
+            continue;
+        }
+        unsafe {
+            if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
+                if TerminateProcess(h, 0).is_ok() {
+                    ended += 1;
+                }
+                let _ = CloseHandle(h);
+            }
+        }
+    }
+    ended
 }
 
 /// Inicializa COM (STA) en el hilo actual mientras viva.
