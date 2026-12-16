@@ -33,6 +33,7 @@ import {
   builtinFlair,
   duplicateTheme,
   themeAccent,
+  isCommunityTheme,
   isSafeColor,
   newThemeId,
   uniqueThemeName,
@@ -86,7 +87,9 @@ export function ThemeEditor() {
     colors: { "--accent": themeAccent(base, state.settings.accent, defaultSettings.accent) },
   });
   // "new": a new theme from the one in use; an id: that theme; nothing: the custom theme in use, or a new one.
-  const first = (target !== "new" && ((target && customThemeById(target)) || activeCustomTheme())) || fresh(currentTheme().base);
+  // A community theme in use is read-only: the editor opens a copy of it as a new theme of the user's.
+  const picked = target !== "new" ? (target && customThemeById(target)) || activeCustomTheme() : null;
+  const first = picked && isCommunityTheme(picked.id) ? duplicateTheme(picked, newThemeId(), names()) : picked || fresh(currentTheme().base);
   /** The theme as last saved (null: new, not saved yet). */
   const [saved, setSaved] = createSignal<CustomTheme | null>(customThemeById(first.id) ?? null);
   const [draft, setDraft] = createSignal<CustomTheme>(plainClone(first));

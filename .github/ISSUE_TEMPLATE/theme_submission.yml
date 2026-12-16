@@ -1,0 +1,56 @@
+name: Theme submission · Proponer un tema
+description: Share a theme you made in Celer so it ships with the app · Comparte un tema para que se incluya en Celer
+# The theme-submission workflow (.github/workflows/theme-submission.yml, dev/theme-submission.ts) validates the theme
+# and, once a maintainer adds `theme-accepted`, opens the PR that adds it to themes/community/. It finds the fields by
+# their labels (FIELD_LABELS in dev/theme-submission.ts) and Celer's «Proponer este tema» fills them by their ids:
+# keep the three in step. docs/THEMES.md explains the whole path.
+title: "Tema: "
+labels: [theme-submission]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        En Celer, *Ajustes › Editor de tema › Proponer este tema* rellena este formulario por ti.
+        Un bot comprueba el tema al abrir o editar la issue y deja el resultado en un comentario.
+        Más detalles en [docs/THEMES.md](https://github.com/e-omunoz/celer/blob/main/docs/THEMES.md).
+  - type: input
+    id: name
+    attributes:
+      label: Theme name · Nombre del tema
+      description: El nombre con el que aparecerá en el selector de temas (el del fichero manda).
+      placeholder: Aurora
+    validations:
+      required: true
+  - type: input
+    id: author
+    attributes:
+      label: Author · Autor
+      description: Cómo quieres aparecer en los créditos (tu usuario de GitHub, por ejemplo).
+      placeholder: "@usuario"
+  - type: textarea
+    id: description
+    attributes:
+      label: Description · Descripción
+      description: Qué transmite el tema, en qué te inspiraste, si es claro u oscuro.
+  - type: textarea
+    id: theme_json
+    attributes:
+      label: Theme file · Fichero del tema (.celer-theme.json)
+      description: Pega aquí el JSON que exporta *Ajustes › Editor de tema › Exportar*, sin cambiarlo.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: assets
+    attributes:
+      label: Images · Imágenes
+      description: |
+        Arrastra aquí las imágenes que use el tema y una captura de cómo se ve (PNG, JPG, WebP o SVG; hasta 10, 2 MB cada una).
+        Si el tema nombra una imagen por su fichero (por ejemplo `fondo.png`), súbela con ese mismo nombre.
+  - type: checkboxes
+    id: license
+    attributes:
+      label: License · Licencia
+      options:
+        - label: Soy el autor del tema y de sus imágenes (o tengo permiso) y acepto que se publiquen en este repositorio y se distribuyan con Celer en sus mismas condiciones.
+          required: true

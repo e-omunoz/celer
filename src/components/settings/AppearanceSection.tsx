@@ -2,7 +2,7 @@ import { Pencil, Plus } from "lucide-solid";
 import { For } from "solid-js";
 import { themeChoices } from "../../commands";
 import { applyTheme, saveSettings, state } from "../../state";
-import { themeVars, type CustomTheme } from "../../themes";
+import { communityThemes, themeVars, type CustomTheme } from "../../themes";
 import { activeCustomTheme, choiceOf, openThemeEditor, setAccent } from "../../themeStore";
 import { ACCENTS, type ThemeChoice } from "../../types";
 import { GibSettings } from "../GibSettings";
@@ -19,6 +19,7 @@ export function AppearanceSection() {
   const choices = () => [
     ...themeChoices.filter((theme) => theme.id !== "system").map((theme) => ({ id: theme.id as string, label: theme.label })),
     ...s().customThemes.map((theme) => ({ id: choiceOf(theme) as string, label: theme.name })),
+    ...communityThemes().map((theme) => ({ id: choiceOf(theme) as string, label: `${theme.name} (Comunidad)` })),
   ];
   return (
     <>
@@ -66,6 +67,23 @@ export function AppearanceSection() {
                 <Pencil size={11} />
               </button>
             </div>
+          )}
+        </For>
+        <For each={communityThemes()}>
+          {(theme) => (
+            <button
+              type="button"
+              class="theme-card community"
+              classList={{ on: s().theme === choiceOf(theme) }}
+              title={`Tema de la comunidad: «${theme.name}»`}
+              onMouseEnter={() => applyTheme(state.settings, choiceOf(theme))}
+              onMouseLeave={() => applyTheme()}
+              onClick={() => void saveSettings({ theme: choiceOf(theme) })}
+            >
+              <ThemePreview theme={theme.base} custom={theme} />
+              <span class="theme-card-name">{theme.name}</span>
+              <span class="theme-card-badge">Comunidad</span>
+            </button>
           )}
         </For>
         <button type="button" class="theme-card new" onClick={() => openThemeEditor("new")}>

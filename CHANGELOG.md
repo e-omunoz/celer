@@ -6,6 +6,14 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Community themes.** Themes proposed by users now ship with Celer, marked *Comunidad* in *Ajustes › Apariencia*,
+  the command palette and the *Seguir al sistema* choices. A new *Proponer un tema* issue form takes the exported
+  `.celer-theme.json` and its images; a workflow validates it with the app's own import checks and keeps one comment
+  with the result, and when a maintainer adds `theme-accepted` it writes `themes/community/<slug>/` (images downloaded
+  only from GitHub's attachment store, SVGs cleaned), adds the CHANGELOG line and opens the PR that closes the issue.
+  Once merged, the next build includes the theme. First one: *Aurora*. How it works: docs/THEMES.md.
+
 ### Dependencies
 - December update of the npm (17) and Rust (24) dependencies from Dependabot, plus security fixes for cookie,
   curve25519-dalek, p521, rustls-webpki, url and semver (`npm audit` and `cargo audit` report no vulnerabilities).

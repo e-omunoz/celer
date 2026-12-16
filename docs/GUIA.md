@@ -654,6 +654,18 @@ un tema no admite (un color que no es un color, una fuente rara, medidas fuera d
 motivo, sin aplicar nada. Los temas propios aparecen junto a los de serie, en la paleta (*Tema: …*) y en las ventanas
 separadas, y viajan con *Exportar ajustes…*.
 
+### Temas de la comunidad
+
+Los temas marcados **Comunidad** en *Apariencia* (y en la paleta, *Tema: …*) los ha propuesto alguien y vienen con
+Celer: se eligen como cualquier otro, también para *Seguir al sistema*, pero no se editan: con uno en uso,
+el *Editor de tema* abre una copia como tema propio (su fichero también está en `themes/community/` del repositorio).
+
+Para proponer el tuyo, abre en GitHub el formulario [Proponer un tema](https://github.com/e-omunoz/celer/issues/new?template=theme_submission.yml)
+(*Proponer este tema* en el editor de tema lo abre ya relleno), pega el fichero que escribe *Exportar* y arrastra las
+imágenes que use y una captura. Un bot comprueba el tema al abrir o editar la issue y deja el resultado en un
+comentario; cuando un mantenedor lo acepta se abre solo el PR que lo añade, y al fusionarlo el tema llega en la
+siguiente versión. Detalles y qué se revisa: [docs/THEMES.md](THEMES.md).
+
 ## Si algo falla
 
 ### Registro de errores
