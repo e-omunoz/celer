@@ -21,6 +21,9 @@ All notable changes to Celer are documented here. The format follows
   other theme keeps the regular Ember icon and loaders.
 - **New Gib accessories**: mustache, monocle, wizard hat and antennae (Ajustes › Apariencia › Gib).
 
+## [2.7.0] - 2026-12-16
+
+### Added
 - **Azure CLI sign-in starts the session when there is none**: the *Microsoft Entra ID · Azure CLI* method runs `az login`
   (system browser) if Azure CLI has no account or its session expired, and asks for the token again. Other failures,
   such as a resource the tenant does not have, are shown as they are. The MCP server never opens it.
@@ -1126,7 +1129,8 @@ All notable changes to Celer are documented here. The format follows
 - Phase 1 client: SQL Server, Informix, SQLite and ODBC drivers, CodeMirror editor, canvas grid, table viewer,
   export, history and themes.
 
-[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/e-omunoz/celer/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/e-omunoz/celer/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/e-omunoz/celer/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/e-omunoz/celer/compare/v2.3.0...v2.4.0
