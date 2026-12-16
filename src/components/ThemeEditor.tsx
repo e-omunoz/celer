@@ -58,7 +58,7 @@ import {
   type TokenInfo,
 } from "../themes";
 import { GIB_ACCESSORIES, GIB_ACCESSORY_LABEL, type GibAccessory } from "../gib/prefs";
-import { LOADER_STYLES, RIDERS, SPLASH_SETS, compactFlair, resolveFlair, type FlairOverrides, type LoaderStyle, type RiderId, type SplashSetId } from "../flair";
+import { FLAIR_CHOICES, compactFlair, resolveFlair, type FlairOverrides } from "../flair";
 import { defaultSettings } from "../types";
 import { ThemePreview } from "./ThemePreview";
 const ALL_NAMES = TOKEN_GROUPS.flatMap((group) => group.tokens.map((token) => token.name));
@@ -196,6 +196,9 @@ export function ThemeEditor() {
   const baseFlair = () => resolveFlair(builtinFlair(draft().base), undefined);
   const setFlair = (patch: FlairOverrides) => update({ flair: compactFlair({ ...ownFlair(), ...patch }) });
   const labelOf = (list: readonly { id: string; label: string }[], id: string) => list.find((item) => item.id === id)?.label ?? id;
+  // The rider's colour, size and speed only show while the theme has a rider.
+  const RIDER_KEYS = new Set(["riderColor", "riderSize", "riderSpeed"]);
+  const riderOn = () => (ownFlair().rider ?? baseFlair().rider) !== "none";
   const gibList = (list: readonly GibAccessory[]) => (list.length ? list.map((name) => GIB_ACCESSORY_LABEL[name]).join(", ") : "ninguno");
   const toggleGib = (name: GibAccessory) => {
     const now = ownFlair().gib ?? baseFlair().gib;
@@ -651,40 +654,21 @@ export function ThemeEditor() {
               </label>
             </Show>
             <Show when={!found() && group() === "style"}>
-              <label class="field">
-                <span>Cargadores</span>
-                <select value={ownFlair().loader ?? ""} onChange={(event) => setFlair({ loader: (event.currentTarget.value || undefined) as LoaderStyle | undefined })}>
-                  <option value="">Los del tema base ({labelOf(LOADER_STYLES, baseFlair().loader)})</option>
-                  <For each={LOADER_STYLES}>{(item) => <option value={item.id}>{item.label}</option>}</For>
-                </select>
-                <small class="field-hint">Indicadores de carga, barras de progreso y la pantalla de inicio. Sus colores, en «Logo y efectos».</small>
-              </label>
-              <label class="field">
-                <span>Adorno de las barras de progreso</span>
-                <select value={ownFlair().rider ?? ""} onChange={(event) => setFlair({ rider: (event.currentTarget.value || undefined) as RiderId | undefined })}>
-                  <option value="">El del tema base ({labelOf(RIDERS, baseFlair().rider)})</option>
-                  <For each={RIDERS}>{(item) => <option value={item.id}>{item.label}</option>}</For>
-                </select>
-              </label>
-              <label class="field">
-                <span>Frases de la pantalla de inicio</span>
-                <select value={ownFlair().splash ?? ""} onChange={(event) => setFlair({ splash: (event.currentTarget.value || undefined) as SplashSetId | undefined })}>
-                  <option value="">Las del tema base ({labelOf(SPLASH_SETS, baseFlair().splash)})</option>
-                  <For each={SPLASH_SETS}>{(item) => <option value={item.id}>{item.label}</option>}</For>
-                </select>
-              </label>
-              <label class="field">
-                <span>Icono de la aplicación</span>
-                <select
-                  value={ownFlair().appIcon === undefined ? "" : ownFlair().appIcon ? "brand" : "celer"}
-                  onChange={(event) => setFlair({ appIcon: event.currentTarget.value === "" ? undefined : event.currentTarget.value === "brand" })}
-                >
-                  <option value="">El del tema base ({baseFlair().appIcon ? "con los colores del logo" : "el de Celer"})</option>
-                  <option value="brand">Con los colores del logo</option>
-                  <option value="celer">El de Celer</option>
-                </select>
-                <small class="field-hint">En la barra de título, la barra de tareas y la pestaña del navegador.</small>
-              </label>
+              <For each={FLAIR_CHOICES.filter((choice) => !RIDER_KEYS.has(choice.key) || riderOn())}>
+                {(choice) => (
+                  <label class="field">
+                    <span>{choice.label}</span>
+                    <select
+                      value={(ownFlair()[choice.key] as string | undefined) ?? ""}
+                      onChange={(event) => setFlair({ [choice.key]: event.currentTarget.value || undefined } as FlairOverrides)}
+                    >
+                      <option value="">Del tema base ({labelOf(choice.options, baseFlair()[choice.key])})</option>
+                      <For each={choice.options}>{(item) => <option value={item.id}>{item.label}</option>}</For>
+                    </select>
+                    <Show when={choice.hint}><small class="field-hint">{choice.hint}</small></Show>
+                  </label>
+                )}
+              </For>
               <fieldset class="te-fieldset">
                 <legend>Lo que el tema pone a Gib</legend>
                 <label class="check">

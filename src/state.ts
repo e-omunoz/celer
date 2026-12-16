@@ -45,7 +45,7 @@ import { RECOVERED_PREFIX, connLink, connectTimeText, markConn, markTab, tabLink
 import { startConnWatch } from "./connWatch";
 import { labelColorOn, parseColor, toHex } from "./contrast";
 import { BUILTIN_THEMES, builtinFlair, readCustomThemes, resolveTheme, themeAccent, themeVars, type BuiltinTheme, type CustomTheme } from "./themes";
-import { DEFAULT_FLAIR, resolveFlair, riderMask, type ThemeFlair } from "./flair";
+import { DEFAULT_FLAIR, flairRoot, resolveFlair, type ThemeFlair } from "./flair";
 import { envOf, normalizeEnvironment } from "./environment";
 import { NO_TX, countStatements, reminderDue, txAfterRun, txDuration, txReminderText, txThresholds } from "./txWatch";
 import { gibDisplayName, gibShownIn, gibTint, normalizeGibPrefs, type GibPlace, type GibPrefs } from "./gib/prefs";
@@ -577,12 +577,13 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   themeProps = Object.keys(vars);
   const accent = vars["--accent"] ?? themeAccent(theme, settings.accent, defaultSettings.accent);
   root.style.setProperty("--accent", accent);
-  // Flair (App.css, "Theme flair"): loader style and rider on the root, the rider's drawing as a mask.
+  // Flair (App.css, "Theme flair"): loader style, rider and splash background on the root, the rider's drawing as a
+  // mask, its colour, size and the speeds as custom properties.
   const flair = resolveFlair(builtinFlair(theme), custom?.flair);
   setActiveFlair(flair);
-  root.dataset.loader = flair.loader;
-  root.dataset.rider = flair.rider;
-  root.style.setProperty("--fx-rider", riderMask(flair.rider));
+  const fx = flairRoot(flair);
+  Object.assign(root.dataset, fx.data);
+  for (const [name, value] of Object.entries(fx.vars)) root.style.setProperty(name, value);
   // Gib's look, for every Gib on the page (App.css, "Gib: personalisation").
   const look = settings.gib ?? defaultSettings.gib;
   const tint = gibTint(look.color);
