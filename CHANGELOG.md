@@ -6,6 +6,8 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-16
+
 ### Added
 - **Theme flair: loaders, riders, captions, Gib and app icon as theme options.** Ajustes › Editor de tema has a new
   *Estilo* tab: loader style (*Clásicos*, *Elegantes* with glow and heartbeat, *Retro de 8 bits* with steps and a
@@ -1129,7 +1131,8 @@ All notable changes to Celer are documented here. The format follows
 - Phase 1 client: SQL Server, Informix, SQLite and ODBC drivers, CodeMirror editor, canvas grid, table viewer,
   export, history and themes.
 
-[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/e-omunoz/celer/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/e-omunoz/celer/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/e-omunoz/celer/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/e-omunoz/celer/compare/v2.4.0...v2.5.0
