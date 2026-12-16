@@ -12,7 +12,8 @@ All notable changes to Celer are documented here. The format follows
   `.celer-theme.json` and its images; a workflow validates it with the app's own import checks and keeps one comment
   with the result, and when a maintainer adds `theme-accepted` it writes `themes/community/<slug>/` (images downloaded
   only from GitHub's attachment store, SVGs cleaned), adds the CHANGELOG line and opens the PR that closes the issue.
-  Once merged, the next build includes the theme. First one: *Aurora*. How it works: docs/THEMES.md.
+  Once merged, the next build includes the theme. First one: *Aurora*, with its own loaders, aurora start-up sky,
+  paper-plane rider and a winter outfit for Gib. How it works: docs/THEMES.md.
 - **Theme editor: almost every part of the SQL editor and the results grid is themable.** Every syntax token
   (keywords, operators, functions, types, strings, numbers, booleans/NULL, comments, identifiers, quoted identifiers,
   tables, parameters, punctuation, brackets, syntax errors) takes a colour plus bold, italic and underline; the editor's
@@ -53,22 +54,24 @@ All notable changes to Celer are documented here. The format follows
   *Del tema*, and the settings preview shows exactly what every Gib wears. The theme editor picks the theme's item per
   slot (or *Nada*, or the base theme's). Gentleman Sexy now brings top hat, mustache and bow tie; Synthwave sunglasses
   and a jetpack; Fósforo headphones and a badge.
+- Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens);
+  others are still written as version 1 so older Celer versions keep reading them.
 
 ### Fixed
 - Gib's accessories missing in places: glasses and monocle vanished whenever he worked at the laptop (busy overlays,
   the E-R diagram, the empty editor), and the settings preview did not show what the theme put on him. Your previous
   accessories and theme files from 2.7–2.8 (a list of accessories) are read into the new slots.
-
-### Fixed
 - A rider no longer pushes the results grid down when a query starts, rides without making the page lay out on every
   frame, and stands still at the start of the bar with reduced animations instead of vanishing.
 - Start-up captions stay on screen long enough to be read and no longer wrap under Gib with a large interface font.
 - The *Elegantes* start-up screen's light sweep has soft edges instead of hard wedges, and the second and third
   effect colours are dark enough to read on the light themes.
-
-### Changed
-- Theme files use format version 2 only when they carry the new parts (text styles, editor metrics, the new tokens);
-  others are still written as version 1 so older Celer versions keep reading them.
+- The *Elegantes* start-up screen no longer shows the edges of its turning sheen in the corners of the window.
+- The *Bigote* rider no longer breaks into pieces on the progress bars, and the *Caracol* rider is redrawn so it reads as a
+  snail at bar size.
+- The *Comunidad* badge in the theme picker no longer covers the theme's sample SQL.
+- A new theme nobody has touched can no longer be proposed to the project: the accent it takes from its base theme does
+  not count as a change.
 
 ### Dependencies
 - December update of the npm (17) and Rust (24) dependencies from Dependabot, plus security fixes for cookie,
