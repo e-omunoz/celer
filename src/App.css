@@ -902,7 +902,7 @@ kbd {
 .tree { flex: 1; overflow: auto; outline: none; padding: 4px 0 24px; position: relative; }
 .tree-row-wrap { position: absolute; left: 0; right: 0; top: 0; }
 .tree-row {
-  display: flex; align-items: center; gap: 6px; height: 24px; padding-right: 10px; margin: 0 6px;
+  display: flex; align-items: center; gap: 6px; height: var(--tree-row, 24px); padding-right: 10px; margin: 0 6px;
   border-radius: var(--radius-sm); cursor: default; white-space: nowrap; user-select: none; color: var(--text);
 }
 .tree-row:hover { background: var(--hover); }
