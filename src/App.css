@@ -894,7 +894,9 @@ kbd {
    Explorer
    ========================================================================== */
 
-.explorer { display: flex; flex-direction: column; flex: none; min-width: 200px; background: var(--panel); border-right: 1px solid var(--border); }
+/* In a small window the side panels give way (at most about a quarter of the width each) so the console between them
+   keeps room for its toolbar and results header, whatever width they were dragged to. */
+.explorer { display: flex; flex-direction: column; flex: none; min-width: 200px; max-width: max(200px, 26vw); background: var(--panel); border-right: 1px solid var(--border); }
 .tree-filter { display: flex; align-items: center; gap: 6px; margin: 8px 8px 4px; padding: 0 6px 0 8px; height: 28px; border-radius: var(--radius-sm); border: 1px solid var(--accent); background: var(--surface); color: var(--text-faint); box-shadow: var(--focus-shadow); }
 .tree-filter input { flex: 1; border: 0; background: transparent; min-width: 0; font-size: 0.9615rem; }
 .tree { flex: 1; overflow: auto; outline: none; padding: 4px 0 24px; position: relative; }
@@ -1026,6 +1028,11 @@ kbd {
   .pane .tx-toggle, .pane .pane-toolbar .tag.warn { display: none; }
   .pane .picker { max-width: 150px; }
 }
+/* Then the secondary tools (format, open, save, library: all in the menus and shortcuts) make room for the connection
+   and database names and the environment chip. */
+@container (max-width: 680px) {
+  .pane .pane-toolbar .tb-icon.secondary { display: none; }
+}
 @container (max-width: 600px) {
   .pane .tb-btn.run span, .pane .tb-btn.stop span { display: none; }
   .pane .tb-btn.run, .pane .tb-btn.stop { padding: 0 8px; }
@@ -1033,8 +1040,9 @@ kbd {
 /* Very narrow (side panels open on a small window): the separators go and the pickers shrink first. */
 @container (max-width: 440px) {
   .pane .pane-toolbar .tb-sep, .pane .pane-toolbar .tb-icon.secondary, .pane .pane-toolbar .tb-icon:disabled { display: none; }
-  .pane .picker { max-width: 92px; }
-  .pane .ctx-pickers { flex: none; }
+  .pane .picker { max-width: 140px; }
+  /* The row count is in the status bar too: it goes rather than leaving a sliver of «8 fi…». */
+  .pane .results-head > .muted.small { display: none; }
 }
 
 .pane-toolbar, .data-toolbar {
@@ -1069,6 +1077,9 @@ kbd {
 /* A long connection name gives way before the database: «main» stays whole instead of «m…». */
 .ctx-pickers > .picker:first-child { flex: 0 6 auto; }
 .ctx-pickers > .picker + .picker { flex: none; }
+/* The connection's name never disappears: it keeps a few letters and an ellipsis («Prod…») however narrow the bar (a
+   scrolling box has no automatic minimum, so the floor is explicit: icon, dot, chevron and those letters). */
+.ctx-pickers > .picker:first-child { min-width: 7em; }
 .picker {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
   color: var(--text); font-size: 0.9615rem; font-weight: 500; max-width: 240px; min-width: 0; border: 1px solid transparent; overflow: hidden;
@@ -1259,7 +1270,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
    Inspector
    ========================================================================== */
 
-.inspector { display: flex; flex-direction: column; flex: none; min-width: 220px; background: var(--panel); border-left: 1px solid var(--border); }
+.inspector { display: flex; flex-direction: column; flex: none; min-width: 220px; max-width: max(220px, 26vw); background: var(--panel); border-left: 1px solid var(--border); }
 .inspector .toolwin-head { padding-left: 8px; }
 .inspector-empty { color: var(--text-faint); padding: 24px 16px; margin: 0; text-align: center; font-size: 0.9615rem; }
 .value-head { display: flex; align-items: center; gap: 6px; padding: 10px 10px 8px 14px; min-width: 0; }
@@ -2860,7 +2871,10 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 .rtab-close:hover { background: var(--hover); color: var(--text); }
 .result-filter { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 4px 0 8px; margin-right: 6px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text-muted); }
 .result-filter:focus-within { border-color: var(--accent); }
-.result-filter input { width: 180px; border: 0; background: transparent; padding: 0; height: 22px; font-size: 0.9231rem; color: var(--text); outline: none; box-shadow: none; }.results-head > .muted.small { white-space: nowrap; flex: none; padding: 0 4px; }
+.result-filter input { width: 180px; border: 0; background: transparent; padding: 0; height: 22px; font-size: 0.9231rem; color: var(--text); outline: none; box-shadow: none; }/* A narrow results pane (a side panel open in a small window): the row count gives way first, then the result tabs
+   (down to their icon), so the action buttons on the right stay visible and reachable. */
+.results-head > .muted.small { white-space: nowrap; flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+.results-head > .rtab { flex-shrink: 1; min-width: 2.4rem; overflow: hidden; }
 .results-head > .tb-icon, .results-head > .btn { flex: none; }
 .results-head .result-filter { flex: 0 1 auto; min-width: 120px; }
 .results-head .result-filter input { width: 100%; min-width: 60px; max-width: 200px; }
