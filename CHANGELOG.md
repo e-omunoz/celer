@@ -50,6 +50,17 @@ All notable changes to Celer are documented here. The format follows
   as cards on dark themes; toasts raised before a dialog wait instead of covering its title, and explanations in toasts
   and the bug report use the interface font; the search palette's highlighted detail passes 4.5:1; the WHERE field
   uses the room of a wide toolbar.
+- **Gib stays out of the data.** His bubble, the greeting included, moves up only the columns it stands over (the
+  workspace, and the right panel when it reaches it), so no empty band runs across the explorer and the stripe; short
+  words take two lines instead of a narrow column; the grid keeps room under its last row for his head.
+- **Readable everywhere.** The Terminal and Elegantes splash captions pass 4.5:1 on light themes, Alto contraste claro
+  included; the highlighted completion's detail passes 4.5:1 on every theme; in the theme editor the selected tab, the
+  nav, the heading, the picker and Guardar stay legible while the draft's main text is not.
+- **Small windows, round three.** Dialogs scroll with their footer pinned (Exportar at 900x600 and size 18); dialogs
+  opened over the ER diagram show on top of it; the theme editor scrolls as a whole with its search, tabs and footer in
+  view and brings the selected tab into the strip; result tabs end in an ellipsis and keep their row count; with a side
+  panel open the start page cards, the Historial and Biblioteca searches, the Variables value and the table viewer's
+  tabs (on a line of their own) fit instead of being cut.
 
 ## [2.9.0] - 2026-12-17
 
