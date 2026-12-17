@@ -112,6 +112,14 @@ const HISTORY_MAX = 100;
 /** Changes to the same thing closer than this (dragging a colour picker or a slider) are one undo step. */
 const COALESCE_MS = 700;
 
+/** A computed colour written as rgb() (with its alpha when not opaque); anything unparsable as it is. */
+function cssRgb(value: string): string {
+  const c = parseColor(value);
+  if (!c) return value;
+  const [r, g, b] = [c.r, c.g, c.b].map((n) => Math.round(n));
+  return c.a < 1 ? `rgb(${r} ${g} ${b} / ${+c.a.toFixed(2)})` : `rgb(${r}, ${g}, ${b})`;
+}
+
 /** Ajustes › Editor de tema (a section of its own in the General group; Apariencia opens it on a theme). */
 export function ThemeEditor() {
   const target = untrack(themeEditorTarget);
@@ -424,7 +432,8 @@ export function ThemeEditor() {
   const TokenRow = (props: { token: TokenInfo; group?: string }): JSX.Element => {
     const name = props.token.name;
     const own = () => draft().colors[name];
-    const shown = () => own() ?? values()[name] ?? "";
+    // The computed colour as rgb(): a token derived with color-mix() computes to color(srgb 0.2039 0.1…), unreadable.
+    const shown = () => own() ?? cssRgb(values()[name] ?? "");
     const hex = () => {
       const parsed = parseColor(values()[name] ?? "");
       return parsed ? toHex(parsed) : "#000000";
