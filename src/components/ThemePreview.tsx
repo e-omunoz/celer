@@ -3,7 +3,7 @@
 // cell, the completion list, a dialog and Gib, all reading the live tokens of the theme being edited.
 
 import { bracketMatching, foldGutter, syntaxHighlighting } from "@codemirror/language";
-import { PostgreSQL, sql } from "@codemirror/lang-sql";
+import { PostgreSQL, sql, SQLDialect } from "@codemirror/lang-sql";
 import { highlightSelectionMatches } from "@codemirror/search";
 import { EditorSelection, EditorState, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, lineNumbers } from "@codemirror/view";
@@ -48,6 +48,9 @@ function sampleDecorations(state: EditorState) {
   return { lines: builder.finish(), marks: Decoration.set(marks.map(([from, to, cls]) => Decoration.mark({ class: cls }).range(from, to)), true) };
 }
 
+/** PostgreSQL with :name parameters, so the sample's :desde shows the Parámetros colour as in a real console. */
+const PREVIEW_DIALECT = SQLDialect.define({ ...PostgreSQL.spec, specialVar: ":" });
+
 function PreviewEditor() {
   let host: HTMLDivElement | undefined;
   let view: EditorView | undefined;
@@ -74,11 +77,12 @@ function PreviewEditor() {
           highlightSelectionMatches(),
           syntaxHighlighting(sqlHighlight),
           sqlFunctionCalls,
-          sql({ dialect: PostgreSQL }),
+          sql({ dialect: PREVIEW_DIALECT }),
           EditorState.readOnly.of(true),
           EditorView.decorations.of(decorations.lines),
           EditorView.decorations.of(decorations.marks),
-          editorTheme(12, "var(--mono)"),
+          // 12 px at the default interface size, and growing or shrinking with it like the rest of the preview.
+          editorTheme("0.9231rem", "var(--mono)"),
           // Cursors show even without the focus: the preview is never focused, and the cursor is a token too.
           EditorView.theme({ ".cm-cursorLayer": { visibility: "visible !important", animation: "none !important" }, ".cm-cursor": { display: "block !important" } }),
         ],

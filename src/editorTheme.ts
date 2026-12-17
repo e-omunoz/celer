@@ -42,17 +42,30 @@ const NOT_CALLS = new Set(
     "unique update using values view when where with within").split(" "),
 );
 const functionMark = Decoration.mark({ class: "cm-sql-call" });
+const tableMark = Decoration.mark({ class: "cm-sql-table" });
+/** Text before a name that makes it a table: FROM, JOIN, INTO, UPDATE or TABLE, then any schema. qualifiers. */
+const TABLE_BEFORE = /\b(?:from|join|into|update|table)\s+(?:(?:[\w$]+|"[^"]*"|`[^`]*`|\[[^\]]*\])\s*\.\s*)*$/i;
 
 function callMarks(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
   const tree = syntaxTree(view.state);
+  const doc = view.state.doc;
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
       from,
       to,
       enter: (node) => {
+        const after = doc.sliceString(node.to, Math.min(node.to + 40, doc.length));
+        // Tables and schemas: a name that qualifies another (customers.id, main.customers) or follows FROM, JOIN,
+        // INTO, UPDATE or TABLE. The grammar tags them all as plain identifiers, so Tablas y esquemas never showed.
+        if (node.name === "Identifier" || node.name === "QuotedIdentifier") {
+          const before = doc.sliceString(Math.max(0, node.from - 160), node.from);
+          if ((/^\s*\./.test(after) || TABLE_BEFORE.test(before)) && !/^\s*\(/.test(after)) {
+            builder.add(node.from, node.to, tableMark);
+            return;
+          }
+        }
         if (node.name !== "Identifier" && node.name !== "Keyword") return;
-        const after = view.state.doc.sliceString(node.to, Math.min(node.to + 40, view.state.doc.length));
         if (!/^\s*\(/.test(after)) return;
         if (node.name === "Keyword" && NOT_CALLS.has(view.state.doc.sliceString(node.from, node.to).toLowerCase())) return;
         builder.add(node.from, node.to, functionMark);
@@ -63,8 +76,9 @@ function callMarks(view: EditorView): DecorationSet {
 }
 
 /**
- * Function calls (count(, upper(, coalesce(…) in --syntax-function. The SQL grammar tags a call's name as a keyword or
- * a plain identifier, so without this the Funciones colour never showed anywhere.
+ * Function calls (count(, upper(, coalesce(…) in --syntax-function, and table and schema names in --syntax-table. The
+ * SQL grammar tags a call's name as a keyword or a plain identifier, and a table's as a plain identifier, so without
+ * this the Funciones and Tablas y esquemas colours never showed anywhere.
  */
 export const sqlFunctionCalls: Extension = [
   ViewPlugin.fromClass(
@@ -86,13 +100,19 @@ export const sqlFunctionCalls: Extension = [
       fontStyle: "var(--syntax-function-style, normal)",
       textDecoration: "var(--syntax-function-decoration, none)",
     },
+    ".cm-sql-table, .cm-sql-table *": {
+      color: "var(--syntax-table)",
+      fontWeight: "var(--syntax-table-weight, normal)",
+      fontStyle: "var(--syntax-table-style, normal)",
+      textDecoration: "var(--syntax-table-decoration, none)",
+    },
   }),
 ];
 
 /** The editor's chrome: background, gutter, cursor, selection, matches, tooltips, completion list, fold marks. */
-export function editorTheme(fontSize: number, fontFamily: string): Extension {
+export function editorTheme(fontSize: number | string, fontFamily: string): Extension {
   return EditorView.theme({
-    "&": { height: "100%", fontSize: `var(--editor-font-size, ${fontSize}px)`, background: "var(--editor-bg)", color: "var(--editor-fg)" },
+    "&": { height: "100%", fontSize: `var(--editor-font-size, ${typeof fontSize === "number" ? `${fontSize}px` : fontSize})`, background: "var(--editor-bg)", color: "var(--editor-fg)" },
     ".cm-scroller": {
       fontFamily,
       lineHeight: "var(--editor-line-height, 1.55)",
@@ -124,14 +144,17 @@ export function editorTheme(fontSize: number, fontFamily: string): Extension {
       boxShadow: "var(--shadow-lg)",
       overflow: "hidden",
     },
-    ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--mono)", fontSize: "12.5px", maxHeight: "18em", padding: "4px" },
+    // In em of the editor's text, so the list follows the editor size (and with it Tamaño de la interfaz).
+    ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--mono)", fontSize: "0.96em", maxHeight: "18em", padding: "4px" },
     ".cm-tooltip-autocomplete > ul > li": { padding: "3px 8px", borderRadius: "var(--radius-sm)", lineHeight: "1.5" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { background: "var(--editor-completion-sel)", color: "var(--editor-completion-sel-fg)" },
     ".cm-completionDetail": { color: "var(--editor-completion-detail)", fontStyle: "normal", marginLeft: "8px" },
     ".cm-completionIcon": { opacity: "0.75", width: "1.2em" },
     ".cm-stmt": { background: "var(--editor-stmt)" },
+    // The cursor's line inside the statement band: the active-line colour over the band, not hidden under it.
+    ".cm-stmt.cm-activeLine": { background: "linear-gradient(var(--editor-active-line), var(--editor-active-line)), var(--editor-stmt)" },
     ".cm-table-link": { textDecoration: "underline", textUnderlineOffset: "3px", color: "var(--accent)", cursor: "pointer" },
-    ".cm-var-tip": { padding: "4px 8px", fontFamily: "var(--mono)", fontSize: "12px", color: "var(--editor-tooltip-fg)" },
+    ".cm-var-tip": { padding: "4px 8px", fontFamily: "var(--mono)", fontSize: "0.92em", color: "var(--editor-tooltip-fg)" },
     ".cm-var-tip code": { color: "var(--syntax-param)" },
     ".cm-unfiltered": { textDecoration: "underline wavy var(--editor-lint-warning)", textUnderlineOffset: "3px", textDecorationSkipInk: "none" },
   });
