@@ -44,6 +44,7 @@ import {
   exportThemeJson,
   themeAccent,
   isCommunityTheme,
+  isOwnColor,
   isSafeColor,
   newThemeId,
   sanitizeStyles,
@@ -242,7 +243,8 @@ export function ThemeEditor() {
     setBad({ ...bad(), [name]: "" });
     update({ colors, styles });
   };
-  const tokenChanged = (name: string) => Boolean(draft().colors[name] || draft().styles[name]);
+  // The same rule as the proposal check (themeChangeCount): a new theme's accent, the base's own, is not a change.
+  const tokenChanged = (name: string) => isOwnColor(draft(), name) || Boolean(draft().styles[name]);
   const groupChanged = (id: string) =>
     (TOKEN_GROUPS.find((item) => item.id === id)?.tokens.some((token) => tokenChanged(token.name)) ?? false) ||
     (id === "editor" && Object.keys(draft().editor).length > 0);
