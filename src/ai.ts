@@ -3,6 +3,7 @@ import { errorForAi, OMITTED } from "./aiError";
 import { api, errorText } from "./api";
 import { activeSql, connectionById, notify, openInspector, setState, state } from "./state";
 import { engineOf } from "./types";
+import { MONGO_AI_HINT } from "./mongo";
 import { aiVariableLines, findVariables } from "./variables";
 import { resolvedFor, scopeText } from "./variableStore";
 
@@ -90,14 +91,24 @@ function buildPrompt(action: AiAction, request: string, variables = "", allowDat
   const conn = connectionById(tab?.connId);
   const engine = conn ? engineOf(conn.kind).label : "SQL estándar";
   const schema = schemaContext();
-  const system = [
+  const mongo = conn?.kind === "mongo";
+  const system = mongo
+    ? [
+        "Eres el asistente de MongoDB integrado en Celer, un cliente de bases de datos de escritorio.",
+        `El usuario trabaja con MongoDB${tab?.database ? `, base de datos «${tab.database}»` : ""}.`,
+        MONGO_AI_HINT,
+        "Responde en español, de forma breve y directa. Cuando propongas sentencias, ponlas en un único bloque ```sql (una por línea) para que el usuario pueda insertarlas o ejecutarlas.",
+        "Usa solo las colecciones y campos del esquema que se te da (campos muestreados de algunos documentos); si falta información, dilo en lugar de inventar nombres.",
+        "Para sentencias que modifican datos (updateMany, deleteMany, drop), avisa del efecto y sugiere un filtro concreto.",
+      ].join("\n")
+    : [
     "Eres el asistente SQL integrado en Celer, un cliente de bases de datos de escritorio.",
     `El usuario trabaja con ${engine}${tab?.database ? `, base de datos «${tab.database}»` : ""}. Escribe SQL válido para ese motor.`,
     "Responde en español, de forma breve y directa. Cuando propongas una consulta, ponla en un único bloque ```sql para que el usuario pueda insertarla o ejecutarla.",
     "Usa solo las tablas y columnas del esquema que se te da; si falta información o el esquema no contiene lo necesario, dilo en lugar de inventar nombres.",
     "Para sentencias que modifican datos (UPDATE, DELETE, DDL), avisa del efecto y sugiere un WHERE o una transacción cuando sea prudente.",
     "Las referencias ${nombre} son variables de Celer: déjalas tal cual en el SQL que propongas.",
-  ].join("\n");
+      ].join("\n");
   const parts: string[] = [];
   if (schema.text) parts.push(`<esquema tablas="${schema.tables}">\n${schema.text}</esquema>`);
   const sql = tab?.selection.trim() || tab?.sql.trim() || "";
@@ -111,7 +122,7 @@ function buildPrompt(action: AiAction, request: string, variables = "", allowDat
   }
   const task: Record<AiAction, string> = {
     ask: request,
-    generate: `Escribe la consulta SQL para: ${request}`,
+    generate: mongo ? `Escribe la sentencia de MongoDB para: ${request}` : `Escribe la consulta SQL para: ${request}`,
     explain: "Explica qué hace esta consulta, paso a paso y en pocas líneas, y señala cualquier problema de rendimiento o de corrección.",
     fix: "La consulta ha fallado con el error indicado. Explica la causa en una frase y da la consulta corregida.",
     optimize: "Propón una versión más eficiente de esta consulta si la hay, y los índices que ayudarían. Explica el porqué en pocas líneas.",
@@ -232,7 +243,7 @@ export async function refreshAiKeyStatus() {
 /** Extracts the SQL code blocks of an answer, in order. */
 export function sqlBlocks(text: string): string[] {
   const out: string[] = [];
-  const re = /```(?:sql|SQL|postgresql|mysql|tsql)?\s*\n([\s\S]*?)```/g;
+  const re = /```(?:sql|SQL|postgresql|mysql|tsql|javascript|js|mongodb)?\s*\n([\s\S]*?)```/g;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text))) out.push(match[1].trim());
   return out;

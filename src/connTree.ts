@@ -199,6 +199,7 @@ const KIND_ALIASES: Record<DbKind, string[]> = {
   mssql: ["mssql", "sqlserver", "sql server", "sql-server", "azure", "tds"],
   sqlite: ["sqlite", "sqlite3"],
   informix: ["informix", "ifx"],
+  mongo: ["mongo", "mongodb", "nosql"],
   odbc: ["odbc", "dsn"],
 };
 

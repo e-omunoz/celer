@@ -16,6 +16,8 @@ import {
   erSchemaPath,
   generateSql,
   kindOf,
+  mongoCollectionAction,
+  openMongoConsole,
   openActivity,
   openErDiagram,
   moveConnection,
@@ -37,6 +39,7 @@ import type { GenerateKind, MenuItem } from "../state";
 import { isTauri } from "../api";
 import { emptyConn, ENGINES, type ConnSummary, type DbKind, type MetaNode, type ObjectRef } from "../types";
 import { startImport } from "../importer";
+import { collectionRef, MONGO_TEMPLATES } from "../mongo";
 import { importConnectionsItem } from "../migrate";
 import { openTestData } from "../testDataRun";
 import { withShortcut } from "../commands";
@@ -443,7 +446,7 @@ export function Sidebar() {
     if (row.type === "section") toggleFolder(FAV_KEY);
     if (row.type === "node") {
       const obj = row.node.obj;
-      if (obj && (obj.kind === "table" || obj.kind === "view")) void openTable(row.connId, obj);
+      if (obj && (obj.kind === "table" || obj.kind === "view" || obj.kind === "collection")) void openTable(row.connId, obj);
       else if (obj && (obj.kind === "procedure" || obj.kind === "function" || obj.kind === "trigger")) void generateSql(row.connId, obj, "ddl");
       else void toggleNode(row.connId, row.node);
     }
@@ -851,10 +854,35 @@ export function Sidebar() {
     return items;
   }
 
+  /** A MongoDB collection or view: documents, consoles and templates, export/import, drop. No SQL generation, ER or compare. */
+  function mongoItems(connId: string, obj: ObjectRef, node: MetaNode): MenuItem[] {
+    const collection = obj.kind === "collection";
+    return [
+      { label: collection ? "Abrir colección" : "Abrir vista", keys: "F4", icon: "table", run: () => void openTable(connId, obj) },
+      { label: "Abrir campos e índices", run: () => void openTable(connId, obj, "columns") },
+      { label: "Ver definición", icon: "code", run: () => void openTable(connId, obj, "ddl") },
+      { separator: true },
+      { label: "Nueva consola con find()", icon: "console", run: () => openMongoConsole(connId, obj, "db.$coll.find({}).limit(50)") },
+      { label: "Plantillas", icon: "console", submenu: MONGO_TEMPLATES.filter((t) => collection || !/insert|update|delete|createIndex|getIndexes/i.test(t.body)).map((t) => ({ label: t.label, run: () => openMongoConsole(connId, obj, t.body) })) },
+      { label: "Contar documentos", run: () => void mongoCollectionAction(connId, obj, "count") },
+      { separator: true },
+      { label: "Exportar documentos…", icon: "download", run: () => void startObjectExport(connId, obj) },
+      ...(collection ? [{ label: "Importar documentos (JSON, CSV, Excel)…", icon: "upload", run: () => void startImport(connId, obj) }] : []),
+      { label: "Copiar estructura para IA", icon: "ai", run: () => void copySchemaForAi(connId, obj) },
+      { separator: true },
+      { label: collection ? "Eliminar colección…" : "Eliminar vista…", icon: "trash", danger: true, run: () => void mongoCollectionAction(connId, obj, "drop", node.path.slice(0, -1)) },
+      { separator: true },
+    ];
+  }
+
   function nodeMenu(event: MouseEvent, connId: string, node: MetaNode) {
     const obj = node.obj;
     const items = [] as Parameters<typeof openMenu>[1];
-    if (obj && (obj.kind === "table" || obj.kind === "view")) {
+    if (obj && kindOf(connId) === "mongo" && (obj.kind === "collection" || obj.kind === "view")) {
+      items.push(...mongoItems(connId, obj, node));
+    } else if (obj && kindOf(connId) === "mongo") {
+      // Fields and indexes: nothing to open on their own.
+    } else if (obj && (obj.kind === "table" || obj.kind === "view")) {
       items.push(
         { label: "Abrir datos", keys: "F4", icon: "table", run: () => void openTable(connId, obj) },
         { label: "Abrir estructura", run: () => void openTable(connId, obj, "columns") },
@@ -898,7 +926,7 @@ export function Sidebar() {
       { label: "Nueva consola aquí", icon: "console", run: () => openQuery(connId) },
       { label: "Copiar nombre", keys: "Ctrl+C", icon: "copy", run: () => void copyText(node.name) },
     );
-    if (obj) items.push({ label: "Copiar nombre completo", run: () => void copyText([obj.schema, obj.name].filter(Boolean).join(".")) });
+    if (obj) items.push({ label: "Copiar nombre completo", run: () => void copyText(kindOf(connId) === "mongo" ? collectionRef(obj.name) : [obj.schema, obj.name].filter(Boolean).join(".")) });
     if (!node.leaf) items.push({ separator: true }, { label: "Actualizar", keys: "Ctrl+F5", icon: "refresh", run: () => void refreshNode(connId, node.path) });
     openMenu(event, items);
   }

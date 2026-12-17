@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>Swift SQL for every database.</b><br/>
-  A fast, native desktop SQL client for PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, Informix and ODBC,<br/>
+  A fast, native desktop SQL client for PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, Informix, MongoDB and ODBC,<br/>
   with an editor that knows your schema, an AI assistant with permissions and a mascot who keeps you company.
 </p>
 
@@ -215,6 +215,7 @@ to Celer Setup, uninstall the MSI copy (your data is kept) and install `Celer-Se
 | SQL Server | native (TDS), Windows authentication | ✅ |
 | SQLite | embedded | ✅ |
 | Informix | JDBC (Celer's bridge, Java found or downloaded on demand), Client SDK or IBM CLI | ✅ |
+| MongoDB | native (official driver): `mongodb://` / `mongodb+srv://` or fields, mongosh-style statements (no JavaScript), documents as a grid | ✅ |
 | Any ODBC source | ODBC driver manager | ✅ |
 | Oracle, Db2, DuckDB, ClickHouse, Snowflake… | — | planned |
 

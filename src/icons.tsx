@@ -186,11 +186,12 @@ function normalize(kind: string) {
   if (k === "materialized view" || k === "matview" || k === "materialized_view") return "mview";
   if (k === "fk" || k === "foreign key" || k === "constraint") return "key";
   if (k === "routine") return "procedure";
+  if (k === "collection") return "table";
   return k;
 }
 
 /**
- * Engine logo. PostgreSQL, MySQL, MariaDB and SQLite use their official marks (Simple Icons, CC0 paths;
+ * Engine logo. PostgreSQL, MySQL, MariaDB, SQLite and MongoDB use their official marks (Simple Icons, CC0 paths;
  * trademarks of their owners). Microsoft and IBM do not license their logos for this use, so SQL Server,
  * Informix and generic ODBC get a neutral database glyph in the engine's colour.
  * `server` (the server banner) lets a MySQL connection show the MariaDB seal when it talks to MariaDB.

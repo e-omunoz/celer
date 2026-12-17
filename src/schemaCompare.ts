@@ -223,5 +223,5 @@ function retarget(ddl: string, options: SyncOptions): string {
 }
 
 function engineLabel(kind: DbKind): string {
-  return { postgres: "PostgreSQL", mysql: "MySQL / MariaDB", mssql: "SQL Server", sqlite: "SQLite", informix: "Informix", odbc: "ODBC" }[kind] ?? kind;
+  return { postgres: "PostgreSQL", mysql: "MySQL / MariaDB", mssql: "SQL Server", sqlite: "SQLite", informix: "Informix", mongo: "MongoDB", odbc: "ODBC" }[kind] ?? kind;
 }

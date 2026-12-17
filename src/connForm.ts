@@ -4,8 +4,9 @@
 import { emptyConn, engineOf, type ConnConfig, type DbKind } from "./types.ts";
 import { parseJdbc, type JdbcInfo } from "./migrateParse.ts";
 import { inlinePassword, withoutInlinePassword } from "./connTree.ts";
+import { isMongoUri, mongoUriPassword, withoutMongoUriPassword } from "./mongo.ts";
 
-const NETWORK: DbKind[] = ["postgres", "mysql", "mssql", "informix"];
+const NETWORK: DbKind[] = ["postgres", "mysql", "mssql", "informix", "mongo"];
 
 export const isNetwork = (kind: DbKind) => NETWORK.includes(kind);
 
@@ -31,6 +32,8 @@ export const entraNeedsSecret = (method: string | undefined) => ENTRA_METHODS.so
 export interface VisibleFields {
   file: boolean;
   odbc: boolean;
+  /** MongoDB: the «URI de conexión» field (mongodb:// or mongodb+srv://), kept in odbcConnStr. */
+  mongoUri: boolean;
   host: boolean;
   port: boolean;
   user: boolean;
@@ -61,7 +64,9 @@ export interface VisibleFields {
 
 export function visibleFields(cfg: ConnConfig): VisibleFields {
   const kind = cfg.kind;
-  const network = isNetwork(kind);
+  // MongoDB with a URI: the URI gives the servers, options and TLS; user, password and database still apply.
+  const uri = kind === "mongo" && isMongoUri(cfg.odbcConnStr);
+  const network = isNetwork(kind) && !uri;
   const entra = isEntra(cfg);
   const method = entra ? (cfg.authMethod ?? "") : "";
   const windows = kind === "mssql" && cfg.integratedAuth && !entra;
@@ -69,13 +74,14 @@ export function visibleFields(cfg: ConnConfig): VisibleFields {
   // it is kept in the credential store (a PWD= in the string is moved there on save).
   const odbcUser = kind === "odbc" && !/(^|;)\s*UID\s*=/i.test(cfg.odbcConnStr);
   const odbcPassword = kind === "odbc";
-  const tls = kind === "postgres" || kind === "mysql" || kind === "mssql";
+  const tls = kind === "postgres" || kind === "mysql" || kind === "mssql" || (kind === "mongo" && !uri);
   // Entra: a service principal and Azure CLI have no user; the others take it as the account (optional with the browser).
-  const user = (network && !windows && method !== "entra-sp" && method !== "entra-cli" && !(method === "entra-token" && kind === "mssql")) || odbcUser;
-  const password = (network && !windows && (!entra || entraNeedsSecret(method))) || odbcPassword;
+  const user = (kind === "mongo" && uri) || (network && !windows && method !== "entra-sp" && method !== "entra-cli" && !(method === "entra-token" && kind === "mssql")) || odbcUser;
+  const password = (kind === "mongo" && uri) || (network && !windows && (!entra || entraNeedsSecret(method))) || odbcPassword;
   return {
     file: kind === "sqlite",
     odbc: kind === "odbc",
+    mongoUri: kind === "mongo",
     host: network,
     port: network,
     user,
@@ -86,9 +92,9 @@ export function visibleFields(cfg: ConnConfig): VisibleFields {
     entraTenant: entra && method !== "entra-token",
     entraClient: method === "entra-auto" || method === "entra-password" || method === "entra-sp",
     entraHint: ENTRA_METHODS.find((m) => m.value === method)?.hint ?? "",
-    userLabel: method === "entra-auto" ? "Cuenta (opcional)" : method === "entra-password" ? "Cuenta de Entra ID" : kind === "mssql" || !entra ? "Usuario" : "Usuario (cuenta de Entra ID)",
+    userLabel: kind === "mongo" ? "Usuario (opcional)" : method === "entra-auto" ? "Cuenta (opcional)" : method === "entra-password" ? "Cuenta de Entra ID" : kind === "mssql" || !entra ? "Usuario" : "Usuario (cuenta de Entra ID)",
     passwordLabel: ENTRA_METHODS.find((m) => m.value === method)?.secret || "Contraseña",
-    database: network,
+    database: network || uri,
     // DRDA has no INFORMIXSERVER: the IBM CLI reaches the database by host and port.
     instance: kind === "mssql" || (kind === "informix" && cfg.informixMode !== "drda"),
     instanceLabel: kind === "informix" ? "INFORMIXSERVER" : "Instancia",
@@ -96,10 +102,12 @@ export function visibleFields(cfg: ConnConfig): VisibleFields {
     encryption: tls,
     trustCert: tls && cfg.encryption !== "off",
     // SQL Server and SQLite do not read "Parámetros extra".
-    extra: kind === "postgres" || kind === "mysql" || kind === "informix",
+    extra: kind === "postgres" || kind === "mysql" || kind === "informix" || (kind === "mongo" && !uri),
     ssh: network,
     sshNote:
-      kind === "sqlite"
+      uri
+        ? "Con una URI de MongoDB no hay túnel SSH: vacía la URI y usa servidor y puerto."
+        : kind === "sqlite"
         ? "SQLite abre un fichero de este equipo: no hay servidor al que llegar por SSH."
         : kind === "odbc"
           ? "Con ODBC la conexión la abre el driver ODBC del origen de datos, no Celer: el túnel se configura en el DSN o con un túnel SSH externo."
@@ -170,7 +178,17 @@ export function validateConn(cfg: ConnConfig, others: { id: string; name: string
     }
   }
 
-  if (show.user && isNetwork(cfg.kind) && !cfg.user.trim()) error("user", "Indica el usuario.");
+  if (show.user && isNetwork(cfg.kind) && cfg.kind !== "mongo" && !cfg.user.trim()) error("user", "Indica el usuario.");
+
+  if (cfg.kind === "mongo") {
+    const text = cfg.odbcConnStr.trim();
+    if (text && !isMongoUri(text)) error("odbcConnStr", "La URI de MongoDB empieza por mongodb:// o mongodb+srv://.");
+    const found = text ? mongoUriPassword(text) : null;
+    if (found !== null) {
+      warn("odbcConnStr", "La URI lleva la contraseña: guárdala en «Contraseña» (almacén de credenciales), no en claro.", { odbcConnStr: withoutMongoUriPassword(text), password: found }, "Mover a «Contraseña»");
+    }
+    if (isMongoUri(cfg.host)) warn("host", "Es una URI de MongoDB: va en «URI de conexión».", { host: "localhost", odbcConnStr: cfg.host.trim() }, "Mover");
+  }
 
   if (cfg.kind === "informix") {
     if (cfg.informixMode === "drda" && !cfg.database.trim()) {

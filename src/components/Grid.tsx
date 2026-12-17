@@ -1,4 +1,5 @@
 import { CalendarDays } from "lucide-solid";
+import { documentValue } from "../mongo";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack } from "solid-js";
 import { raw } from "../raw";
 import { easeTowards, identityOrder, inOrder, inverseOrder, isIdentity, isPermutation, layoutByColumn, moveColumn, slideGap, type ColumnOrder } from "../columnOrder";
@@ -1356,8 +1357,10 @@ export function DataGrid(props: GridProps) {
       }
       case "json": {
         const keys = uniqueNames(names);
+        // MongoDB: nested documents and arrays go back as JSON (not as text), ids and dates in Extended JSON.
+        const json = (row: Cell[], c: number) => (props.dialect === "mongo" ? documentValue(isNullCell(val(row, c)) ? null : cellText(val(row, c)), props.columns[c]?.typeName ?? "") : val(row, c) ?? null);
         return JSON.stringify(
-          rows.map((row) => Object.fromEntries(cols.map((c, i) => [keys[i], val(row, c) ?? null]))),
+          rows.map((row) => Object.fromEntries(cols.map((c, i) => [keys[i], json(row, c)]))),
           null,
           2,
         );

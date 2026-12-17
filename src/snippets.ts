@@ -16,7 +16,22 @@ function limited(kind: DbKind | undefined): string {
   return "SELECT *\nFROM ${tabla}\nLIMIT ${100};";
 }
 
+/** MongoDB's live templates: mongosh-style statements (the core never runs JavaScript). */
+const MONGO_SNIPPETS: Snippet[] = [
+  { name: "find", description: "find con filtro, orden y límite", body: "db.${coleccion}.find({ ${campo}: ${valor} }).sort({ _id: -1 }).limit(${50})", engine: "mongo" },
+  { name: "fone", description: "findOne por _id", body: "db.${coleccion}.findOne({ _id: ObjectId(\"${id}\") })", engine: "mongo" },
+  { name: "cnt", description: "Contar documentos", body: "db.${coleccion}.countDocuments({ ${} })", engine: "mongo" },
+  { name: "dist", description: "Valores distintos de un campo", body: "db.${coleccion}.distinct(\"${campo}\")", engine: "mongo" },
+  { name: "agg", description: "Agregación: $match, $group, $sort", body: "db.${coleccion}.aggregate([\n  { $match: { ${} } },\n  { $group: { _id: \"$${campo}\", total: { $sum: 1 } } },\n  { $sort: { total: -1 } }\n])", engine: "mongo" },
+  { name: "lookup", description: "Unir con otra colección ($lookup)", body: "{ $lookup: { from: \"${otra}\", localField: \"${campo}\", foreignField: \"_id\", as: \"${rel}\" } }", engine: "mongo" },
+  { name: "ins", description: "insertOne", body: "db.${coleccion}.insertOne({ ${campo}: ${valor} })", engine: "mongo" },
+  { name: "upd", description: "updateOne con $set", body: "db.${coleccion}.updateOne({ _id: ObjectId(\"${id}\") }, { $set: { ${campo}: ${valor} } })", engine: "mongo" },
+  { name: "del", description: "deleteOne por _id", body: "db.${coleccion}.deleteOne({ _id: ObjectId(\"${id}\") })", engine: "mongo" },
+  { name: "idx", description: "Crear índice", body: "db.${coleccion}.createIndex({ ${campo}: 1 })", engine: "mongo" },
+];
+
 export function builtinSnippets(kind: DbKind | undefined): Snippet[] {
+  if (kind === "mongo") return MONGO_SNIPPETS;
   return [
     { name: "sel", description: "SELECT … FROM", body: "SELECT ${*}\nFROM ${tabla};" },
     { name: "selw", description: "SELECT … FROM … WHERE", body: "SELECT ${*}\nFROM ${tabla}\nWHERE ${condición};" },

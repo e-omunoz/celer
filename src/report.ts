@@ -109,6 +109,7 @@ const ENGINE_NAMES: Record<DbKind, string> = {
   mssql: "SQL Server",
   sqlite: "SQLite",
   informix: "Informix",
+  mongo: "MongoDB",
   odbc: "ODBC",
 };
 

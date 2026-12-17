@@ -25,8 +25,8 @@ editor o a los resultados. Los menús contextuales muestran a la derecha el ataj
 
 ## Conexiones
 
-**Nuevo › Conexión** (Ctrl+Alt+N) abre el formulario. PostgreSQL, MySQL/MariaDB, SQL Server y SQLite son nativos;
-Informix conecta por JDBC, por el Client SDK o por el driver IBM CLI (ver [Drivers de Informix](#drivers-de-informix)),
+**Nuevo › Conexión** (Ctrl+Alt+N) abre el formulario. PostgreSQL, MySQL/MariaDB, SQL Server, SQLite y MongoDB son
+nativos (MongoDB, ver [MongoDB](#mongodb)); Informix conecta por JDBC, por el Client SDK o por el driver IBM CLI (ver [Drivers de Informix](#drivers-de-informix)),
 y cualquier otra base de datos entra por ODBC.
 
 - **Entorno**: una sola fila del formulario, aparte de motor, servidor, usuario y base, reúne el entorno, *Solo
@@ -790,6 +790,47 @@ diálogos. Los avisos sobre la sentencia que acabas de lanzar no cuentan para es
 reducidas*, o si el sistema lo pide, se queda quieto, como el resto de animaciones de Celer (paneles, pestañas,
 diálogos, menús y avisos aparecen y se van con un movimiento corto, que el editor de tema hace más rápido o más
 pausado). Cuando la ventana no está en primer plano deja de animarse.
+
+## MongoDB
+
+MongoDB es el primer motor no relacional de Celer. Funciona como los demás (explorador, consola, rejilla, tablas,
+exportar e importar, solo lectura, producción, túnel SSH, servidor MCP), pero con documentos en lugar de filas.
+
+- **Conexión**: elige *MongoDB* en el formulario. Puedes pegar una **URI** (`mongodb://usuario@servidor:27017/base?replicaSet=rs0`
+  o `mongodb+srv://cluster0.ejemplo.net`), que manda sobre servidor, puerto, TLS y opciones, o rellenar **servidor,
+  puerto** (27017), **base**, **usuario** y **contraseña**. El usuario es opcional (un MongoDB sin autenticación);
+  sin `authSource` en *Opciones avanzadas › Parámetros extra* se autentica contra `admin`. Si la URI lleva la
+  contraseña, el formulario ofrece pasarla a *Contraseña* para que se guarde en el almacén de credenciales. *Cifrado
+  SSL/TLS* empieza desactivado; *Obligatorio* lo activa y *Confiar en el certificado* acepta certificados propios. El
+  túnel SSH necesita servidor y puerto (no una URI). La migración desde DBeaver y DbVisualizer trae también sus
+  conexiones de MongoDB (sin contraseña).
+- **Explorador**: bases de datos → *Colecciones* y *Vistas* → campos con sus tipos inferidos de una muestra de 100
+  documentos (con el porcentaje de documentos que los tienen) e *Índices*. El menú de una colección: *Abrir
+  colección* (F4), *Abrir campos e índices*, *Ver definición*, *Nueva consola con find()*, *Plantillas* (buscar,
+  contar, agrupar, `$lookup`, `$unwind`, insertar, modificar o borrar por `_id`, crear índice…), *Contar documentos*,
+  *Exportar documentos…*, *Importar documentos…* y *Eliminar colección…* (pide confirmación). No hay generación de
+  SQL, diagrama de relaciones, comparación de esquemas ni datos de prueba.
+- **Consola**: sentencias al estilo mongosh, una por línea o separadas por `;` (una línea que empieza por `.sort(…)`
+  sigue la anterior): `db.clientes.find({ ciudad: "Madrid" }).sort({ alta: -1 }).limit(20)`, `aggregate([...])`,
+  `countDocuments`, `distinct`, `insertOne`, `updateMany`, `deleteOne`, `createIndex`, `db.getCollection("con
+  espacios")`, `use otra_base`, `show collections`. Los argumentos son literales de objeto o Extended JSON:
+  `ObjectId("…")`, `ISODate("…")`, `NumberLong`, `/regex/i`. **Celer nunca ejecuta JavaScript**: variables, funciones
+  y `$where` se rechazan. Ctrl+Intro ejecuta la sentencia del cursor; el autocompletado ofrece `db.`, las colecciones,
+  sus métodos, los operadores (`$match`, `$group`, `$set`…) y los campos muestreados; las plantillas (`find`, `agg`,
+  `upd`…) se escriben con su nombre y Tab. No hay transacciones: la consola no muestra Auto/Manual. En producción
+  se pide confirmación antes de `drop`, `dropDatabase`, `dropIndex`, `renameCollection`, un `updateMany`/`deleteMany`
+  sin filtro y los comandos que escriben. El asistente de IA escribe sentencias de MongoDB, no SQL.
+- **Resultados**: cada documento es una fila y sus campos de primer nivel las columnas (`_id` primero); los
+  documentos y arrays anidados se ven como JSON, y el panel *Valor* los muestra formateados. En el panel *Registro*,
+  *JSON* enseña el documento entero (los anidados como JSON y los `_id` y fechas en Extended JSON), con su botón de
+  copiar; *Copiar como › JSON* de la rejilla también conserva los anidados. Las fechas se muestran en UTC.
+- **Abrir colección**: como una tabla, pero *Filtro* y *Orden* son documentos (`{ estado: "A", total: { $gt: 100 } }`,
+  `{ alta: -1 }`); los filtros por columna y el clic en la cabecera también funcionan. Se editan los valores de primer
+  nivel, se añaden, clonan y borran documentos, y *Guardar* envía `updateOne`/`insertOne`/`deleteOne` por `_id`. Como no
+  hay transacciones, cada cambio se aplica por separado y, si uno falla, el aviso dice cuántos se aplicaron.
+- **Importar**: JSON, CSV o Excel a una colección con `insertMany`; las columnas del fichero se asignan a los campos
+  que tiene la colección (en una colección vacía, añade antes un documento de ejemplo). Lo importado antes de un
+  fallo se queda.
 
 ## Drivers de Informix
 

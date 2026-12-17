@@ -11,6 +11,7 @@ import { leaveAnimation } from "../motion";
 import { withShortcut } from "../commands";
 import { prettyXml } from "../prettyXml";
 import { cellText, isNullCell, prettyJson } from "../sql";
+import { rowJson } from "../mongo";
 import { activeTab, clearHistory, connectionById, copyText, formatMs, openInspector, openQuery, refreshHistory, setState, state, useHistory, type InspectorMode } from "../state";
 import { Dynamic } from "solid-js/web";
 import { isTauri } from "../api";
@@ -107,6 +108,13 @@ function ValueView() {
 function RecordView() {
   const [filter, setFilter] = createSignal("");
   const record = () => state.record;
+  // MongoDB: the row can also be read as the document it is (nested values parsed back, ids in Extended JSON).
+  const [asDocument, setAsDocument] = createSignal(true);
+  const mongo = () => connectionById(activeTab()?.connId ?? null)?.kind === "mongo";
+  const documentText = createMemo(() => {
+    const r = record();
+    return r ? rowJson(r.columns, r.row.map((cell) => (isNullCell(cell) ? null : cellText(cell)))) : "";
+  });
   const fields = createMemo(() => {
     const r = record();
     if (!r) return [];
@@ -116,13 +124,25 @@ function RecordView() {
   return (
     <Show when={record()} fallback={<p class="inspector-empty">Selecciona una fila para verla como formulario.</p>}>
       <div class="record-head">
-        <span class="muted">Fila {(record()!.index + 1).toLocaleString()}</span>
-        <div class="mini-search">
+        <span class="muted">{mongo() ? "Documento" : "Fila"} {(record()!.index + 1).toLocaleString()}</span>
+        <Show when={mongo()}>
+          <div class="seg small">
+            <button type="button" classList={{ on: !asDocument() }} onClick={() => setAsDocument(false)}>Campos</button>
+            <button type="button" classList={{ on: asDocument() }} onClick={() => setAsDocument(true)}>JSON</button>
+          </div>
+          <Show when={asDocument()}>
+            <button type="button" class="icon-btn" title="Copiar el documento como JSON" onClick={() => void copyText(documentText())}><Copy size={14} /></button>
+          </Show>
+        </Show>
+        <div class="mini-search" style={{ display: mongo() && asDocument() ? "none" : undefined }}>
           <Search size={12} />
           <input placeholder="Filtrar campos" value={filter()} onInput={(event) => setFilter(event.currentTarget.value)} />
         </div>
       </div>
-      <div class="record">
+      <Show when={mongo() && asDocument()}>
+        <pre class="value-text record-document">{documentText()}</pre>
+      </Show>
+      <div class="record" style={{ display: mongo() && asDocument() ? "none" : undefined }}>
         <For each={fields()}>
           {(item) => (
             <div class="record-field" onClick={() => setState("inspect", { column: item.col.name, typeName: item.col.typeName, value: item.value ?? null })} onDblClick={() => openInspector("value")}>

@@ -8,7 +8,7 @@ import type { DbKind } from "./types";
 /** The engine a script is written for: one of the connection kinds, or "generic" (standard SQL, any engine). */
 export type EngineTag = DbKind | "generic";
 
-export const ENGINE_TAGS: readonly EngineTag[] = ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc", "generic"];
+export const ENGINE_TAGS: readonly EngineTag[] = ["postgres", "mysql", "mssql", "sqlite", "informix", "mongo", "odbc", "generic"];
 
 const ENGINE_LABELS: Record<EngineTag, string> = {
   postgres: "PostgreSQL",
@@ -16,6 +16,7 @@ const ENGINE_LABELS: Record<EngineTag, string> = {
   mssql: "SQL Server",
   sqlite: "SQLite",
   informix: "Informix",
+  mongo: "MongoDB",
   odbc: "ODBC",
   generic: "Genérico / SQL estándar",
 };

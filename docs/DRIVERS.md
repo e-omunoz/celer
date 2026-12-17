@@ -171,6 +171,14 @@ inside; the canceller therefore talks to the server from a thread of its own, ne
   read commands); read-only connections refuse writes in the core and again in the driver. The MCP server accepts one
   read statement (no `runCommand`, no `$where`/`$function`/`$accumulator`), refuses `execute_statement`, and refuses a
   query that names a protected field (keys and `$field` paths); results are masked like any other.
+- **Interface.** `src/mongo.ts` (pure, tested by `dev/mongo-check.ts`): URI helpers, BSON-typed literals from the
+  grid's `typeName` (`ObjectId("…")`, `ISODate`, `NumberLong`…), the table viewer's `find`/`countDocuments` from a
+  filter and sort document plus column filters, the pending changes as `updateOne`/`insertOne`/`deleteOne` by `_id`,
+  `insertMany` batches for the importer, the console templates and the completion context. `src/mongoLang.ts` is the
+  CodeMirror highlighter (a stream parser, no JavaScript package) and the completion source. `splitSql(…, "mongo")`
+  splits like the core's `split`. `engineCompat` features `sqlGen`, `testData` and `transactions` exclude MongoDB (no
+  SQL generation, test data or Auto/Manual switch); the table viewer saves change by change since there is no
+  transaction to roll back.
 
 ## SQL Server: known limits
 

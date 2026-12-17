@@ -4,6 +4,7 @@
 // are read by the Rust side (sheets.rs), which hands over typed cells.
 import { binaryLiteral, fitValue } from "./sqlgen.ts";
 import { sqlLiteral } from "./sql.ts";
+import { fieldKey, insertManyStatements, typedLiteral } from "./mongo.ts";
 import type { DbKind, TableColumn } from "./types";
 
 /** RFC 4180 CSV parser (quotes, doubled quotes, CRLF, newlines inside quotes). */
@@ -348,6 +349,15 @@ export function blankRow(row: SheetCell[], mapping: number[]): boolean {
   return mapping.every((source) => source < 0 || isEmpty(row[source] ?? null));
 }
 
+/** A cell as text for a MongoDB value: numbers and booleans as such, dates as ISO text. */
+function mongoCellText(cell: SheetCell): string {
+  if (typeof cell === "number") return plainNumber(cell);
+  if (typeof cell === "boolean") return String(cell);
+  if (isDate(cell)) return cell.d;
+  if (isTime(cell)) return cell.t;
+  return String(cell ?? "");
+}
+
 /** Rows per INSERT statement. */
 export const importBatch = (dialect: DbKind) => (dialect === "mssql" ? 900 : 500);
 
@@ -355,6 +365,17 @@ export const importBatch = (dialect: DbKind) => (dialect === "mssql" ? 900 : 500
 export function importStatements(rows: SheetCell[][], target: ImportTarget, dialect: DbKind): string[] {
   const used = target.columns.map((col, index) => ({ col, index, source: target.mapping[index] })).filter((item) => item.source >= 0);
   if (!used.length) return [];
+  // MongoDB: one document per row (empty cells left out), sent in insertMany batches.
+  if (dialect === "mongo") {
+    const docs = rows.map((row) => {
+      const fields = used
+        .map((item) => ({ item, cell: row[item.source] ?? null }))
+        .filter(({ cell }) => !isEmpty(cell))
+        .map(({ item, cell }) => `${fieldKey(item.col.name)}: ${typedLiteral(mongoCellText(cell), item.col.typeName)}`);
+      return `{ ${fields.join(", ")} }`;
+    });
+    return insertManyStatements(target.qualified, docs, importBatch(dialect));
+  }
   const names = used.map((item) => target.quoted[item.index]).join(", ");
   const batch = importBatch(dialect);
   const out: string[] = [];

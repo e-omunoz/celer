@@ -204,6 +204,8 @@ export async function startImport(connId: string, obj: ObjectRef) {
         const out = await api().execute(opened.sessionId, tableEngineSql({ database: obj.database || opened.database, schema: obj.schema, name: obj.name }), 10).catch(() => null);
         nonTransactional = nonTransactionalEngine(out?.results.find((r) => r.columns.length)?.rows ?? null);
       }
+      // MongoDB sessions have no transactions: each insertMany stays even if a later one fails.
+      if (kindOf(connId) === "mongo") nonTransactional = "MongoDB";
       releaseSheet();
       setImporter({ open: true, connId, obj, qualified: info.qualified, columns, quoted, nonTransactional, fileName: "", filePath: "", format: "csv", grid: [], keyedHeader: false, sheets: [], sheet: "", text: "", mapping: columns.map(() => -1), running: false, done: 0, total: 0, ...emptySheet() });
     } finally {

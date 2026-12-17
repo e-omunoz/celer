@@ -130,7 +130,7 @@ import { startImport } from "../importer";
 import { openRowHistory, resultHistoryBlocked, tableHistoryBlocked } from "../rowHistory";
 import { openTestData } from "../testDataRun";
 import { withShortcut } from "../commands";
-import { unsupportedReason } from "../engineCompat";
+import { isDocumentEngine, unsupportedReason } from "../engineCompat";
 import { resolvedFor, scopeText } from "../variableStore";
 import { libraryDirty, saveToLibrary, scriptById } from "../library";
 import { claimTabDrop, endTabDrag, incomingDrag, otherFullWindows, sendTab, startTabDrag } from "../windows";
@@ -466,6 +466,8 @@ function SqlPane(props: { tab: SqlTab }) {
   const result = () => pinned()?.result ?? current();
   /** The engine has no plan Celer reads (Informix, generic ODBC): the button says so instead of failing. */
   const planMissing = () => (props.tab.connId ? unsupportedReason("plan", kindOf(props.tab.connId)) : null);
+  // MongoDB sessions have no manual transactions: no Auto/Manual switch, commit or rollback.
+  const txMissing = () => (props.tab.connId ? unsupportedReason("transactions", kindOf(props.tab.connId)) : null);
   // Quick filter over the rows already loaded (any column contains the text, case-insensitive).
   const [filterOpen, setFilterOpen] = createSignal(false);
   const [filterText, setFilterText] = createSignal("");
@@ -591,6 +593,7 @@ function SqlPane(props: { tab: SqlTab }) {
         >
           <Gauge size={16} />
         </button>
+        <Show when={!txMissing()}>
         <span class="tb-sep" />
         <div class="tx-toggle" title="Modo de transacción">
           <button type="button" classList={{ on: props.tab.autocommit }} onClick={() => !props.tab.autocommit && void changeAutocommit(true)}>Auto</button>
@@ -603,10 +606,13 @@ function SqlPane(props: { tab: SqlTab }) {
           <Undo2 size={16} />
         </button>
         <TxIndicator tab={props.tab} />
+        </Show>
         <span class="tb-sep" />
-        <button type="button" class="tb-icon secondary" title={withShortcut("Formatear SQL", "format")} onClick={formatActive}>
-          <AlignLeft size={16} />
-        </button>
+        <Show when={!isDocumentEngine(kindOf(props.tab.connId))}>
+          <button type="button" class="tb-icon secondary" title={withShortcut("Formatear SQL", "format")} onClick={formatActive}>
+            <AlignLeft size={16} />
+          </button>
+        </Show>
         <button type="button" class="tb-icon secondary" title={withShortcut("Abrir script", "open")} onClick={() => void openScript()}>
           <FolderOpen size={16} />
         </button>
@@ -853,7 +859,9 @@ function TablePane(props: { tab: TableTab }) {
   const apply = () => setTableFilter(props.tab.id, where(), orderBy());
   let whereInput: HTMLInputElement | undefined;
   // Checked while typing: "click" on engines where double quotes name columns, LIKE without wildcards.
-  const hints = createMemo(() => whereHints(where(), props.tab.columnsMeta.map((col) => col.name), kindOf(props.tab.connId)));
+  // MongoDB: the filter and the sort are documents ({ estado: "A" }, { creado: -1 }), not SQL.
+  const mongo = () => kindOf(props.tab.connId) === "mongo";
+  const hints = createMemo(() => (mongo() ? [] : whereHints(where(), props.tab.columnsMeta.map((col) => col.name), kindOf(props.tab.connId))));
   const useFix = (fixed: string, run = false) => {
     setWhere(fixed);
     if (run || props.tab.where.trim()) apply();
@@ -948,11 +956,11 @@ function TablePane(props: { tab: TableTab }) {
               <Filter size={13} /> <span>Filtro{props.tab.filters.length ? ` (${props.tab.filters.filter((item) => item.enabled).length})` : ""}</span>
             </button>
             <div class="filter-field" classList={{ warn: hints().length > 0, err: props.tab.errorAt !== null }}>
-              <span>WHERE</span>
+              <span>{mongo() ? "Filtro" : "WHERE"}</span>
               <input
                 ref={whereInput}
                 value={where()}
-                placeholder="id > 100 AND estado = 'ok'"
+                placeholder={mongo() ? '{ estado: "A", total: { $gt: 100 } }' : "id > 100 AND estado = 'ok'"}
                 spellcheck={false}
                 onInput={(event) => setWhere(event.currentTarget.value)}
                 onKeyDown={(event) => event.key === "Enter" && apply()}
@@ -960,8 +968,8 @@ function TablePane(props: { tab: TableTab }) {
               <Show when={props.tab.where}><button type="button" class="icon-btn tiny" title="Quitar filtro" onClick={() => { setWhere(""); setTableFilter(props.tab.id, "", orderBy()); }}><X size={12} /></button></Show>
             </div>
             <div class="filter-field narrow">
-              <span>ORDER BY</span>
-              <input value={orderBy()} placeholder="1 DESC" spellcheck={false} onInput={(event) => setOrderBy(event.currentTarget.value)} onKeyDown={(event) => event.key === "Enter" && apply()} />
+              <span>{mongo() ? "Orden" : "ORDER BY"}</span>
+              <input value={orderBy()} placeholder={mongo() ? "{ _id: -1 }" : "1 DESC"} spellcheck={false} onInput={(event) => setOrderBy(event.currentTarget.value)} onKeyDown={(event) => event.key === "Enter" && apply()} />
             </div>
             <span class="spacer" />
             <span class="muted small">

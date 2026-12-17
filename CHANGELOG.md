@@ -13,6 +13,16 @@ All notable changes to Celer are documented here. The format follows
   indexes, `runCommand`, `use`, `show`) without ever running JavaScript; shows documents as a grid (nested values as
   JSON), pages through large collections, cancels on the server, and lists databases, collections, views, sampled
   fields and indexes. Read-only connections and the MCP server only let reads through.
+- **MongoDB in the interface.** The connection form takes a `mongodb://` / `mongodb+srv://` URI or host, port, user
+  and options (TLS off by default, the URI's password moved to the credential store), with MongoDB's logo in the
+  explorer and engine lists; DBeaver and DbVisualizer MongoDB connections migrate. The explorer shows databases,
+  collections and views, sampled fields with their types, and indexes, with a menu of its own (open, console with
+  `find()`, templates, count, export, import, drop with confirmation) and without SQL generation, ER diagram, schema
+  compare or test data. The console highlights mongosh-style statements and completes `db.`, collections, methods,
+  operators and fields, with live templates; the AI assistant writes MongoDB statements; the transaction switch is
+  hidden. The «Registro» panel shows the selected document as JSON and «Copiar como JSON» keeps nested values. A
+  collection opens like a table with a JSON filter and sort, editing of top-level values and new, cloned or deleted
+  documents saved by `_id`; export and import (JSON/CSV/Excel into a collection) work.
 
 ## [2.9.1] - 2026-12-17
 
