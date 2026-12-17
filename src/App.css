@@ -1796,7 +1796,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-style-bold { font-weight: 700; }
 .te-style-italic { font-style: italic; font-family: var(--serif); }
 .te-style-underline { text-decoration: underline; }
-.te-gib { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 12px; }
+.te-gib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 8px 12px; }
+.te-gib select { width: 100%; min-width: 0; }
 .te-gib legend, .te-gib .field-hint { grid-column: 1 / -1; }
 .te-token:hover { background: var(--hover); }
 .te-token.changed .te-label { color: var(--text); font-weight: 500; }
