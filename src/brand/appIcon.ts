@@ -4,7 +4,7 @@
 // tokens are on the root.
 
 import { isTauri } from "../api";
-import { parseColor, toHex } from "../contrast";
+import { luminance, parseColor, toHex } from "../contrast";
 import { brandedIconSvg, type AppIconStyle } from "../flair";
 
 const FAVICON = "/favicon.svg";
@@ -26,9 +26,15 @@ const ICON_STOPS: Record<Exclude<AppIconStyle, "celer">, [string, string, string
   accent: ["color-mix(in srgb, var(--accent) 62%, white)", "var(--accent)", "color-mix(in srgb, var(--accent) 72%, black)"],
   mono: ["color-mix(in srgb, var(--text) 70%, var(--bg))", "color-mix(in srgb, var(--text) 88%, var(--bg))", "var(--text)"],
 };
+/**
+ * "Del color del texto" on a light theme: the tile is always dark, so a dark text colour would vanish on it. The C
+ * takes the theme's light end instead (its background), in the same three shades.
+ */
+const MONO_ON_LIGHT: [string, string, string] = ["var(--bg)", "color-mix(in srgb, var(--bg) 88%, var(--text))", "color-mix(in srgb, var(--bg) 76%, var(--text))"];
 
 export function applyAppIcon(style: AppIconStyle) {
-  const colors = style === "celer" ? null : logoColors(ICON_STOPS[style]);
+  let colors = style === "celer" ? null : logoColors(ICON_STOPS[style]);
+  if (style === "mono" && colors && (luminance(colors.dark) ?? 1) < 0.35) colors = logoColors(MONO_ON_LIGHT);
   const key = colors ? `${colors.light},${colors.middle},${colors.dark}` : "";
   void setFavicon(colors);
   if (!isTauri()) return;
