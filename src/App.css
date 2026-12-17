@@ -930,6 +930,8 @@ kbd {
 .tree-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .tree-name.folder { color: var(--text-muted); }
 .tree-detail { color: var(--text-faint); font-size: 0.8846rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+/* On a selected, picked or hovered row the faint colour falls under 4.5:1 (Darcula 3.6:1): the detail takes the muted one. */
+.tree-row:is(.selected, .picked, :hover) .tree-detail { color: var(--text-muted); }
 .tree-count { color: var(--text-faint); font-size: 0.8462rem; font-variant-numeric: tabular-nums; }
 .obj-icon { flex: none; display: block; }
 .engine-icon { flex: none; display: block; }
