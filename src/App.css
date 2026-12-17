@@ -678,6 +678,9 @@
 /* clip, not hidden: focusing a field never scrolls the whole window sideways. */
 html, body, #root { height: 100%; margin: 0; overflow: clip; }
 body { background: var(--bg); color: var(--text); }
+/* Start-up, before the saved theme is applied (index.html): nothing in the default theme is painted. */
+:root[data-booting] body { background: transparent; }
+:root[data-booting] #root { visibility: hidden; }
 body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }

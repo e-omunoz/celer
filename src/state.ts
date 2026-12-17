@@ -628,6 +628,10 @@ export function isLightTheme() {
 
 // ---------------------------------------------------------------- boot
 
+let settingsApplied = () => {};
+/** Resolved once boot has applied the saved settings (theme, sizes): the window is revealed after it (App.tsx). */
+export const settingsReady = new Promise<void>((resolve) => (settingsApplied = resolve));
+
 export async function boot() {
   try {
     const loaded = await api().loadJson("settings");
@@ -642,6 +646,16 @@ export async function boot() {
     notify("No se pudieron leer los ajustes: se usan los de serie", "error", message);
   }
   applyTheme();
+  // The page can be painted now (index.html held it back); the next start paints this theme's background first.
+  const root = document.documentElement;
+  try {
+    localStorage.setItem("celer.paint", getComputedStyle(root).getPropertyValue("--bg").trim());
+  } catch {
+    // Storage unavailable: the next start shows the default background for a moment.
+  }
+  root.style.removeProperty("background");
+  delete root.dataset.booting;
+  settingsApplied();
   // The desktop core applies the history retention itself at start; the browser demo keeps its history here.
   if (!isTauri()) void applyHistoryRetention();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
