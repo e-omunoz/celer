@@ -550,10 +550,15 @@ export function currentTheme(settings: Settings = state.settings, choice: string
   });
 }
 
-/** Rows of the explorer and the grid: the theme's row height, or the density's. */
+/** Tamaño de la interfaz as a factor of the default 13 px: what fixed pixel sizes drawn in code are multiplied by. */
+export function uiScale(): number {
+  return (state.settings.fontSize || 13) / 13;
+}
+
+/** Rows of the explorer and the grid: the theme's row height, or the density's, grown with the interface size. */
 export function rowHeight(): number {
   const custom = themeDraft() ?? currentTheme().custom;
-  return custom?.rowHeight ?? (state.settings.density === "comfortable" ? 28 : 24);
+  return Math.round((custom?.rowHeight ?? (state.settings.density === "comfortable" ? 28 : 24)) * uiScale());
 }
 
 /** A readable label on a fill written in any CSS colour the browser computes (white when it cannot tell). */
@@ -605,7 +610,10 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   root.dataset.gibEyes = look.eyes ? "on" : "off";
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.
   root.style.setProperty("--accent-fg", vars["--accent-fg"] ?? labelOn(accent));
+  // Every text size in App.css is in rem, so this one value scales the whole interface; sizes drawn in code (the
+  // grid's canvas, row heights) multiply by --ui-scale / uiScale().
   root.style.fontSize = `${settings.fontSize}px`;
+  root.style.setProperty("--ui-scale", String(settings.fontSize / 13));
   // The app icon follows the chosen theme, not a theme card under the pointer.
   if (preview === undefined) applyAppIcon(flair.appIcon);
   if (isTauri()) {

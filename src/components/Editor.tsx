@@ -686,25 +686,25 @@ const panelTheme = EditorView.theme({
   ".cm-panels.cm-panels-top": { borderBottom: "1px solid var(--border)" },
   ".cm-panels.cm-panels-bottom": { borderTop: "1px solid var(--border)" },
   ".cm-tooltip": { zIndex: "50" },
-  ".cm-panel.cm-search": { padding: "5px 40px 5px 8px", fontFamily: "var(--sans)", fontSize: "12px", lineHeight: "1" },
+  ".cm-panel.cm-search": { padding: "5px 40px 5px 8px", fontFamily: "var(--sans)", fontSize: "calc(12rem / 13)", lineHeight: "1" },
   ".cm-panel.cm-search input, .cm-panel.cm-search button, .cm-panel.cm-search label": { margin: "2px 6px 2px 0", verticalAlign: "middle" },
   ".cm-panel.cm-search .cm-textfield": {
     width: "220px", height: "26px", padding: "0 8px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-strong)",
-    background: "var(--surface)", color: "var(--text)", fontFamily: "var(--sans)", fontSize: "12.5px",
+    background: "var(--surface)", color: "var(--text)", fontFamily: "var(--sans)", fontSize: "calc(12.5rem / 13)",
     transition: "border-color var(--motion-fast), box-shadow var(--motion-fast)",
   },
   ".cm-panel.cm-search .cm-textfield:focus, .cm-panel.cm-search .cm-textfield:focus-visible": { outline: "none", borderColor: "var(--accent)", boxShadow: "0 0 0 3px var(--accent-soft)" },
   ".cm-panel.cm-search .cm-textfield::placeholder": { color: "var(--text-faint)" },
   ".cm-panel.cm-search .cm-button": {
     height: "26px", padding: "0 10px", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-strong)", background: "var(--surface)",
-    color: "var(--text)", fontFamily: "var(--sans)", fontSize: "12px", fontWeight: "500", cursor: "pointer", transition: "background var(--motion-fast)",
+    color: "var(--text)", fontFamily: "var(--sans)", fontSize: "calc(12rem / 13)", fontWeight: "500", cursor: "pointer", transition: "background var(--motion-fast)",
   },
   ".cm-panel.cm-search .cm-button:hover": { background: "color-mix(in srgb, var(--text) 5%, var(--surface))" },
   ".cm-panel.cm-search .cm-button:active": { backgroundImage: "none", transform: "translateY(0.5px)" },
   // mayúsculas / regexp / palabra completa: toggles that light up in the accent colour when on.
   ".cm-panel.cm-search label": {
     display: "inline-flex", alignItems: "center", gap: "5px", height: "26px", padding: "0 8px", borderRadius: "var(--radius-sm)",
-    border: "1px solid transparent", color: "var(--text-muted)", fontSize: "12px", whiteSpace: "nowrap", cursor: "pointer", userSelect: "none",
+    border: "1px solid transparent", color: "var(--text-muted)", fontSize: "calc(12rem / 13)", whiteSpace: "nowrap", cursor: "pointer", userSelect: "none",
     transition: "background var(--motion-fast), color var(--motion-fast)",
   },
   ".cm-panel.cm-search label:hover": { background: "var(--hover)", color: "var(--text)" },
@@ -712,7 +712,7 @@ const panelTheme = EditorView.theme({
   ".cm-panel.cm-search input[type=checkbox]": { width: "13px", height: "13px", margin: "0", accentColor: "var(--accent)", cursor: "pointer" },
   ".cm-panel.cm-search [name=close]": {
     top: "6px", right: "8px", width: "24px", height: "24px", margin: "0", display: "grid", placeItems: "center", borderRadius: "var(--radius-sm)",
-    color: "var(--text-muted)", fontSize: "17px", lineHeight: "1", cursor: "pointer", transition: "background var(--motion-fast), color var(--motion-fast)",
+    color: "var(--text-muted)", fontSize: "calc(17rem / 13)", lineHeight: "1", cursor: "pointer", transition: "background var(--motion-fast), color var(--motion-fast)",
   },
   ".cm-panel.cm-search [name=close]:hover": { background: "var(--hover)", color: "var(--text)" },
 });
