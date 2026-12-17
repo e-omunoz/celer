@@ -6,6 +6,30 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Tamaño de la interfaz scales the whole app.** Every text size is relative to it now, including tab titles, toolbars,
+  the status bar, dialog labels, the theme editor and the results grid (its text, header and row height), so 11 or
+  18 px no longer shows two text sizes side by side.
+- **Theme editor.** The Contraste list shows every pair with failing ones first, in readable colours even when the
+  text colour is the broken one; small windows get one scroller instead of nested ones; labels wrap instead of being
+  cut; colour-mix tokens show an rgb() value; a new theme's Acento tab is no longer marked as changed; the per-slot Gib
+  selects show their whole names; the Funciones colour now reaches function calls in the SQL editor and the preview.
+- **Layout at small windows.** The busy overlay shrinks with a narrow results pane; the ER diagram toolbar wraps; the
+  table viewer keeps the table name and fits its toolbar in two rows, with the ORDER BY placeholder whole; the import
+  dialog's drop zone fills the dialog; the test data Ejemplo column stays inside; the database picker keeps «main» whole
+  next to a long connection name; the AI model select is no longer cut; tabs keep a readable width and the bar scrolls.
+- **Menus and toasts.** A button's menu (+ Nuevo, Ayuda…) opens under its button; toasts move to the top while a dialog
+  is open instead of covering its buttons; Gib no longer covers the pending-changes buttons or a dialog opened during
+  his start-up hop.
+- **Start-up and loaders.** The window no longer flashes the default dark theme before a light one; the Minimalistas
+  spinner and splash line, and Gib's thought bubble, show on light and glowing backgrounds; square riders (Gato, Pato,
+  Fantasma…) are drawn as large as wide ones.
+- **Gib.** The balloon floats upright whenever he raises his arm; the guitar shows its body; the chef hat shows on light
+  tiles; the hand tiles frame the item; the Clásico swatch shows the theme's tie colour.
+- **Accessibility.** The focus ring passes 3:1 on light themes; the explorer tree and the results grid show keyboard
+  focus, and Tab leaves the grid after its last cell; a selected row's detail and Fjord's field hints pass 4.5:1; the
+  «Del color del texto» app icon shows on light themes.
+
 ## [2.9.0] - 2026-12-17
 
 ### Added
