@@ -1786,7 +1786,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-chips { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-left: 21px; }
 .te-token { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto minmax(96px, 150px) 18px; align-items: center; gap: 4px 8px; padding: 3px 4px; border-radius: var(--radius-sm); }
 .te-token.low { background: color-mix(in srgb, var(--warning) 7%, transparent); }
-.te-token-note { grid-column: 2 / -1; display: flex; align-items: center; gap: 4px; font-size: 0.8462rem; color: color-mix(in srgb, var(--warning) 45%, var(--text)); }
+.te-token-note { grid-column: 2 / -1; display: flex; align-items: center; gap: 4px; font-size: 0.8462rem; color: var(--warning); }
 .te-token-note.bad { color: var(--danger); }
 .te-styles { display: flex; gap: 2px; }
 .te-style { width: 20px; height: 20px; display: grid; place-items: center; border-radius: var(--radius-xs); border: 1px solid var(--border); font-size: 0.8462rem; color: var(--text-faint); background: var(--surface); }
@@ -1825,7 +1825,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-pair { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .te-ratio { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.8846rem; }
 .te-level { justify-self: end; font-size: 0.8077rem; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-xs); color: color-mix(in srgb, var(--success) 50%, var(--text)); background: color-mix(in srgb, var(--success) 13%, transparent); }
-.te-level.low { color: color-mix(in srgb, var(--warning) 40%, var(--text)); background: color-mix(in srgb, var(--warning) 8%, transparent); }
+.te-level.low { color: #000; background: var(--warning); }
 .te-foot { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 /* Narrow (small window or the settings nav taking room): one column, the preview under the controls. */
 @container (max-width: 820px) {
