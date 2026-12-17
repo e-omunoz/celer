@@ -2585,9 +2585,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .testdata-dialog.wide { width: min(1080px, calc(100vw - 32px)); height: min(720px, calc(100vh - 48px)); }
 .testdata-body { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .td-opts { margin-top: 0; }
-.td-count input { width: 120px; }
+.td-count input { width: 9em; }
 .td-seed-row { display: flex; align-items: center; gap: 4px; }
-.td-seed-row input { width: 130px; }
+.td-seed-row input { width: 10.5em; }
 .td-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .td-tabs .btn.tiny { display: inline-flex; align-items: center; gap: 5px; }
 .td-map { flex: 1; min-height: 140px; }
