@@ -1503,6 +1503,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .pal-item.active { background: var(--selection); }
 .pal-label { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pal-item small { color: var(--text-faint); font-size: 0.9231rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* On the highlighted row the faint detail fell below 4.5:1 on some themes' selection fill: it is mixed from the text
+   colour over that fill instead, so it stays secondary but readable everywhere. */
+.pal-item.active small { color: color-mix(in srgb, var(--text) 74%, var(--selection)); }
 .pal-item kbd { flex: none; }
 .pal-action-dot { width: 15px; height: 15px; display: grid; place-items: center; flex: none; }
 .pal-action-dot::before { content: ""; width: 6px; height: 6px; border-radius: 2px; background: var(--text-faint); transform: rotate(45deg); }
