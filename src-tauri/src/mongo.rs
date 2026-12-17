@@ -1071,7 +1071,14 @@ impl MongoDriver {
 
     fn track<T>(&mut self, r: std::result::Result<T, mongodb::error::Error>) -> Result<T> {
         r.map_err(|e| {
-            if matches!(*e.kind, mongodb::error::ErrorKind::Io(_) | mongodb::error::ErrorKind::ConnectionPoolCleared { .. }) {
+            // No server to select mid-session is a lost connection too: through an SSH tunnel whose bastion restarted,
+            // the driver only sees its local port refused until the session opens a new tunnel.
+            if matches!(
+                *e.kind,
+                mongodb::error::ErrorKind::Io(_)
+                    | mongodb::error::ErrorKind::ConnectionPoolCleared { .. }
+                    | mongodb::error::ErrorKind::ServerSelection { .. }
+            ) {
                 self.broken = true;
             }
             if self.cancel.cancelled.load(Ordering::Relaxed) {
