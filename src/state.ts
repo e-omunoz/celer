@@ -617,6 +617,15 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   root.style.setProperty("--ui-scale", String(settings.fontSize / 13));
   // The app icon follows the chosen theme, not a theme card under the pointer.
   if (preview === undefined) applyAppIcon(flair.appIcon);
+  // The background index.html paints on the next start, before the settings load: written whenever the chosen theme
+  // is applied (not a hovered card or an unsaved draft), so the first start after a change shows the new one at once.
+  if (preview === undefined && !themeDraft()) {
+    try {
+      localStorage.setItem("celer.paint", getComputedStyle(root).getPropertyValue("--bg").trim());
+    } catch {
+      // Storage unavailable: the next start shows the default background for a moment.
+    }
+  }
   if (isTauri()) {
     import("@tauri-apps/api/window")
       .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(LIGHT_THEMES.has(theme) ? "light" : "dark"))
@@ -655,13 +664,8 @@ export async function boot() {
     notify("No se pudieron leer los ajustes: se usan los de serie", "error", message);
   }
   applyTheme();
-  // The page can be painted now (index.html held it back); the next start paints this theme's background first.
+  // The page can be painted now (index.html held it back; applyTheme stored this theme's background for the next start).
   const root = document.documentElement;
-  try {
-    localStorage.setItem("celer.paint", getComputedStyle(root).getPropertyValue("--bg").trim());
-  } catch {
-    // Storage unavailable: the next start shows the default background for a moment.
-  }
   root.style.removeProperty("background");
   delete root.dataset.booting;
   settingsApplied();
