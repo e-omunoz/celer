@@ -3075,7 +3075,7 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 
 /* Minimal: hairlines and quiet dots, nothing that glows or bounces. */
 :root[data-loader="minimal"] .spin { opacity: 0.8; animation: spin calc(1.4s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
-:root[data-loader="minimal"] .tab-spinner { width: 10px; height: 10px; border: 1px solid color-mix(in srgb, var(--fx-1) 25%, transparent); border-top-color: var(--fx-1); animation: spin calc(1.1s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
+:root[data-loader="minimal"] .tab-spinner { width: 10px; height: 10px; border: 1.5px solid color-mix(in srgb, var(--text) 16%, transparent); border-top-color: color-mix(in srgb, var(--fx-1) 72%, var(--text)); animation: spin calc(1.1s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
 :root[data-loader="minimal"] .pulse { width: 5px; height: 5px; background: var(--fx-1); animation: pulse-op calc(1.2s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite alternate; }
 :root[data-loader="minimal"] .progress-bar::after { width: 100%; background: var(--fx-1); transform-origin: left; animation: fx-line calc(1.6s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
 :root[data-loader="minimal"] .busy-track { height: 3px; border-radius: 0; background: color-mix(in srgb, var(--text) 8%, transparent); }
@@ -3083,7 +3083,7 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-loader="minimal"] .tree-row.status:not(.error) { font-style: normal; opacity: 0.75; }
 :root[data-loader="minimal"] .ai-thinking i { width: 4px; height: 4px; background: var(--fx-1); }
 :root[data-loader="minimal"] .splash-bg { background: var(--bg); }
-:root[data-loader="minimal"] .splash-text::after { content: ""; width: 140px; height: 1px; margin-top: 10px; background: linear-gradient(90deg, transparent, var(--fx-1), transparent) 0 0 / 50% 100% no-repeat, color-mix(in srgb, var(--text) 10%, transparent); animation: fx-sweep calc(1.4s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-loader="minimal"] .splash-text::after { content: ""; width: 140px; height: 2px; margin-top: 10px; border-radius: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fx-1) 72%, var(--text)), transparent) 0 0 / 50% 100% no-repeat, color-mix(in srgb, var(--text) 18%, transparent); animation: fx-sweep calc(1.4s * var(--motion-scale) * var(--fx-loader-speed, 1)) var(--ease-in-out) infinite; }
 :root[data-loader="minimal"] .splash-text p { letter-spacing: 0.01em; }
 
 /* Orbit: dots circling a centre. */
