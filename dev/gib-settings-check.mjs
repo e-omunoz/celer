@@ -238,7 +238,7 @@ try {
   } else check("an empty-state Gib to pet", false, JSON.stringify(target));
 } finally {
   app.close();
-  browser?.kill();
+  await browser?.kill();
 }
 console.log(failed ? `${failed} check(s) failed` : "gib-settings-check: all good");
 process.exit(failed ? 1 : 0);

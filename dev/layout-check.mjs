@@ -291,7 +291,7 @@ try {
   console.log("FAIL exception", err?.stack ?? err);
   failed++;
 } finally {
-  browser.kill();
+  await browser.kill();
 }
 console.log(failed ? `${failed} failed` : "all ok");
 process.exit(failed ? 1 : 0);

@@ -36,7 +36,7 @@ try {
   else await sheets(specs);
 } finally {
   cdp.close();
-  browser.kill();
+  await browser.kill();
 }
 process.exit(failures ? 1 : 0);
 

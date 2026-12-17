@@ -21,5 +21,5 @@ try {
   console.log("ok");
 } finally {
   cdp.close();
-  browser.kill();
+  await browser.kill();
 }

@@ -27,6 +27,6 @@ try {
   check("the predicate is a detail", plan.nodes[3].details.includes("Predicado"), JSON.stringify(plan.nodes[3].details));
 } finally {
   cdp.close();
-  browser.kill();
+  await browser.kill();
 }
 process.exit(failed ? 1 : 0);

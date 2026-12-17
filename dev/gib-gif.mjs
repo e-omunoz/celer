@@ -57,5 +57,5 @@ try {
   }
 } finally {
   cdp.close();
-  browser.kill();
+  await browser.kill();
 }
