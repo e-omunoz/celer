@@ -2205,6 +2205,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 /* Startup splash */
 .splash { position: fixed; inset: 0; z-index: 300; pointer-events: none; }
 .splash:not(.leaving) { pointer-events: auto; }
+/* Leaving (Gib hopping down to the status bar) the app is usable: a dialog opened meanwhile goes over him, under the
+   scrim (60) rather than over Ajustes' corner. */
+.splash.leaving { z-index: 50; }
 .splash-bg { position: absolute; inset: 0; background: radial-gradient(60% 50% at 50% 42%, color-mix(in srgb, var(--accent) 9%, var(--bg)), var(--bg)); }
 .splash-center { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 22px; width: max-content; max-width: calc(100vw - 32px); }
 .splash-mover { will-change: transform; animation: fade-up calc(420ms * var(--motion-scale)) var(--ease-out); }
