@@ -1903,6 +1903,12 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-level.low { color: #000; background: var(--warning); }
 /* The draft's secondary text is unreadable (ThemeEditor.tsx): the editor's own chrome mixes it from the main text. The
    preview keeps the draft's real colours, so the problem stays visible where it belongs. */
+/* The draft's main text is unreadable on the panels: the same chrome (and the section heading) takes a safe text colour
+   (ThemeEditor.tsx sets --te-safe-text), so the selected tab and nav item, the picker and Guardar stay legible. */
+:root[data-te-text-guard] :is(.dialog.settings > header, .settings-nav, .settings-head, .te-head, .te-controls, .te-contrast, .te-foot) {
+  --text: var(--te-safe-text);
+  color: var(--text);
+}
 :root[data-te-guard] :is(.dialog.settings > header, .settings-nav, .te-head, .te-controls, .te-contrast, .te-foot) {
   --text-muted: color-mix(in srgb, var(--text) 72%, var(--panel));
   --text-faint: color-mix(in srgb, var(--text) 60%, var(--panel));

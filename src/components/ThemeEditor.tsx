@@ -204,10 +204,26 @@ export function ThemeEditor() {
     const guard = low("--text-muted", 4.5) || low("--text-faint", 3);
     if (guard) document.documentElement.dataset.teGuard = "";
     else delete document.documentElement.dataset.teGuard;
+    // The main text itself unreadable: the chrome takes near-black or near-white, whichever reads better on the panel
+    // (App.css, data-te-text-guard); the muted mix above then follows it.
+    const root = document.documentElement;
+    if (low("--text", 4.5) && v["--panel"]) {
+      const light = "#f4f2ee";
+      const dark = "#1c1b19";
+      const onLight = contrastOf(light, v["--panel"], v["--bg"] || "#ffffff") ?? 0;
+      const onDark = contrastOf(dark, v["--panel"], v["--bg"] || "#ffffff") ?? 0;
+      root.style.setProperty("--te-safe-text", onLight >= onDark ? light : dark);
+      root.dataset.teTextGuard = "";
+    } else {
+      delete root.dataset.teTextGuard;
+      root.style.removeProperty("--te-safe-text");
+    }
   });
   setThemeLeaveGuard(leaveChanges);
   onCleanup(() => {
     delete document.documentElement.dataset.teGuard;
+    delete document.documentElement.dataset.teTextGuard;
+    document.documentElement.style.removeProperty("--te-safe-text");
     setThemeLeaveGuard(null);
     setThemeEditorTarget("");
     endThemePreview();
