@@ -671,21 +671,21 @@ function SqlPane(props: { tab: SqlTab }) {
         <div class="results-head">
           <button type="button" class="rtab" classList={{ on: props.tab.activeResult === -1 && !props.tab.activePinned && !props.tab.activePlan && !props.tab.compare, error: Boolean(props.tab.error) }} onClick={() => setActiveResult(props.tab.id, -1)}>
             <Show when={props.tab.error} fallback={<FileCode2 size={13} />}><CircleAlert size={13} /></Show>
-            Salida
+            <span class="rtab-label">Salida</span>
             <Show when={props.tab.output.length}><small>{props.tab.output.length}</small></Show>
           </button>
           <For each={gridResults()}>
             {({ item, index }) => (
               <button type="button" class="rtab" classList={{ on: index === props.tab.activeResult && !props.tab.activePinned && !props.tab.activePlan && !props.tab.compare }} onClick={() => setActiveResult(props.tab.id, index)}>
                 <Show when={item.columns.length} fallback={<Rows3 size={13} />}><ObjIcon kind="table" size={13} /></Show>
-                {item.columns.length ? `Resultado ${gridResults().filter((r) => r.item.columns.length && r.index <= index).length}` : "Actualización"}
+                <span class="rtab-label">{item.columns.length ? `Resultado ${gridResults().filter((r) => r.item.columns.length && r.index <= index).length}` : "Actualización"}</span>
                 <small>{item.columns.length ? `${item.rows.length.toLocaleString()}${item.hasMore ? "+" : ""}` : (item.rowsAffected ?? 0).toLocaleString()}</small>
               </button>
             )}
           </For>
           <Show when={props.tab.plan}>
             <button type="button" class="rtab" classList={{ on: props.tab.activePlan }} title={props.tab.plan!.sql} onClick={() => showPlan(props.tab.id)}>
-              <Gauge size={13} /> Plan
+              <Gauge size={13} /> <span class="rtab-label">Plan</span>
             </button>
           </Show>
           <For each={props.tab.pinned}>
@@ -717,7 +717,7 @@ function SqlPane(props: { tab: SqlTab }) {
             </span>
           </Show>
           <Show when={props.tab.running}>
-            <span class="running-timer"><span class="pulse" /> Ejecutando… {formatMs(elapsedLive())}<Show when={progress()}>{(text) => <> · {text()}</>}</Show></span>
+            <span class="running-timer"><span class="pulse" /><span class="running-text">Ejecutando… {formatMs(elapsedLive())}<Show when={progress()}>{(text) => <> · {text()}</>}</Show></span></span>
           </Show>
           <Show when={!props.tab.running && !props.tab.activePlan && !props.tab.compare && result()?.columns.length}>
             <span class="muted small">

@@ -2891,6 +2891,13 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
    (down to their icon), so the action buttons on the right stay visible and reachable. */
 .results-head > .muted.small { white-space: nowrap; flex: 0 20 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
 .results-head > .rtab { flex-shrink: 1; min-width: 2.4rem; overflow: hidden; }
+/* A tab that gives way ends its name in an ellipsis and keeps its icon and row count; the running indicator keeps a gap
+   from the tabs and ellipsizes its own text rather than butting against them. */
+.rtab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rtab > svg, .rtab > small { flex: none; }
+.results-head > .running-timer { flex: 0 1 auto; min-width: 0; margin-left: 8px; }
+.running-timer > .pulse { flex: none; }
+.running-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .results-head > .tb-icon, .results-head > .btn { flex: none; }
 .results-head .result-filter { flex: 0 1 auto; min-width: 120px; }
 .results-head .result-filter input { width: 100%; min-width: 60px; max-width: 200px; }
