@@ -560,7 +560,9 @@
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-text: color-mix(in srgb, var(--accent) 82%, var(--text));
   --selection: color-mix(in srgb, var(--accent) 22%, transparent);
-  --focus-ring: color-mix(in srgb, var(--accent) 70%, transparent);
+  /* Opaque and drawn toward the text colour: the accent at 70% alpha was about 2:1 on the light themes' backgrounds,
+     under the 3:1 a focus indicator needs; this stays above it on light and dark themes alike. */
+  --focus-ring: color-mix(in srgb, var(--accent) 72%, var(--text));
   --focus-shadow: 0 0 0 3px var(--accent-soft);
   /* Drag and drop, the same for tabs, result columns, the explorer and the library */
   --dnd-line: var(--accent);
