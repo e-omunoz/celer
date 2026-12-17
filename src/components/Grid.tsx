@@ -1,4 +1,5 @@
 import { CalendarDays } from "lucide-solid";
+import { documentValue } from "../mongo";
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, untrack } from "solid-js";
 import { raw } from "../raw";
 import { easeTowards, identityOrder, inOrder, inverseOrder, isIdentity, isPermutation, layoutByColumn, moveColumn, slideGap, type ColumnOrder } from "../columnOrder";
@@ -357,13 +358,16 @@ export function DataGrid(props: GridProps) {
     return Boolean(s && col >= s.c1 && col <= s.c2 && hasRow(s.rows, row));
   };
 
+  /** The type shown in a column head: SQL types in lower case; BSON type names (objectId, binData) as MongoDB spells them, like the side panel. */
+  const headType = (type: string) => (props.dialect === "mongo" ? type : type.toLowerCase());
+
   function measureWidths() {
     const ctx = canvas?.getContext("2d");
     if (!ctx) return props.columns.map(() => 120);
     ctx.font = `600 ${fpx(12)} ${palette?.sans ?? "sans-serif"}`;
     const names = props.columns.map((col) => ctx.measureText(col.name).width);
     ctx.font = `${fpx(11)} ${palette?.sans ?? "sans-serif"}`;
-    const heads = props.columns.map((col, index) => names[index] + (col.typeName ? Math.min(150, ctx.measureText(col.typeName.toLowerCase()).width + 6) : 0) + 40 + ((props.pkCols ?? []).includes(index) ? 15 : 0));
+    const heads = props.columns.map((col, index) => names[index] + (col.typeName ? Math.min(150, ctx.measureText(headType(col.typeName)).width + 6) : 0) + 40 + ((props.pkCols ?? []).includes(index) ? 15 : 0));
     ctx.font = `${fpx(12.5)} ${palette?.mono ?? "monospace"}`;
     charW = ctx.measureText("M").width || 7.5;
     const sample = raw(props.rows).slice(0, 300);
@@ -617,7 +621,7 @@ export function DataGrid(props: GridProps) {
       if (type) {
         ctx.font = `${fpx(11)} ${p.sans}`;
         ctx.fillStyle = p.faint;
-        ctx.fillText(type.toLowerCase(), tx + nameW + 6, headH() / 2 + 0.5);
+        ctx.fillText(headType(type), tx + nameW + 6, headH() / 2 + 0.5);
       }
       const sorted = sort()?.col === sc;
       if (sorted || (hoverCol() === col && !slid)) {
@@ -1356,8 +1360,10 @@ export function DataGrid(props: GridProps) {
       }
       case "json": {
         const keys = uniqueNames(names);
+        // MongoDB: nested documents and arrays go back as JSON (not as text), ids and dates in Extended JSON.
+        const json = (row: Cell[], c: number) => (props.dialect === "mongo" ? documentValue(isNullCell(val(row, c)) ? null : cellText(val(row, c)), props.columns[c]?.typeName ?? "") : val(row, c) ?? null);
         return JSON.stringify(
-          rows.map((row) => Object.fromEntries(cols.map((c, i) => [keys[i], val(row, c) ?? null]))),
+          rows.map((row) => Object.fromEntries(cols.map((c, i) => [keys[i], json(row, c)]))),
           null,
           2,
         );

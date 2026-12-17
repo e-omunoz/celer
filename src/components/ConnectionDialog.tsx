@@ -5,6 +5,7 @@ import { api } from "../api";
 import { browseSqlite, connect, copyText, formatMs, plainError, setState, state, submitConnection, testConnection } from "../state";
 import { knownFolders } from "../connManage";
 import { ENGINES, emptyConn, emptySsh, engineOf, type ConnConfig, type ConnSummary, type ConnTestReport, type DbKind, type SshConfig } from "../types";
+import { isMongoUri, mongoUriSummary } from "../mongo";
 import { ENTRA_METHODS, applyJdbcUrl, defaultPort, hasErrors, looksLikeJdbcUrl, validateConn, visibleFields, withInstanceName, type FieldIssue, type IssueField } from "../connForm";
 import { Dialog } from "./Modals";
 import { EnvChip } from "./ConsoleSafety";
@@ -324,6 +325,10 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
   function autoName(c: ConnConfig) {
     if (c.name.trim()) return c.name.trim();
     if (c.kind === "sqlite") return c.filePath ? c.filePath.split(/[\\/]/).pop() || "SQLite" : "SQLite";
+    if (c.kind === "mongo" && isMongoUri(c.odbcConnStr)) {
+      const uri = mongoUriSummary(c.odbcConnStr);
+      return `${c.database || uri.database ? `${c.database || uri.database}@` : ""}${uri.host || "MongoDB"}`;
+    }
     return `${c.database ? `${c.database}@` : ""}${c.host || engineOf(c.kind).label}`;
   }
 
@@ -375,6 +380,8 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
             void save(!editing());
           }}
         >
+          {/* MongoDB has its own «URI de conexión» below: no JDBC URL. */}
+          <Show when={kind() !== "mongo"}>
           <label class="field">
             <span>URL JDBC <small class="muted">(opcional: pégala y Celer rellena el formulario)</small></span>
             <input
@@ -409,6 +416,7 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
               </div>
             </Show>
           </label>
+          </Show>
 
           <div class="form-row">
             <label class="field grow">
@@ -440,6 +448,15 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
               <span>Cadena de conexión</span>
               <textarea rows="3" spellcheck={false} value={cfg().odbcConnStr} aria-invalid={invalid("odbcConnStr")} placeholder="DSN=mi_origen;UID=usuario  o  DRIVER={…};SERVER=…  (la contraseña, abajo)" onInput={(event) => set("odbcConnStr", event.currentTarget.value)} onBlur={() => touch("odbcConnStr")} />
               <FieldMessages issues={issuesOf("odbcConnStr")} onFix={fix} />
+            </label>
+          </Show>
+
+          <Show when={show().mongoUri}>
+            <label class="field">
+              <span>URI de conexión <small class="muted">(opcional: si no, servidor y puerto)</small></span>
+              <textarea rows="2" spellcheck={false} value={cfg().odbcConnStr} aria-invalid={invalid("odbcConnStr")} placeholder="mongodb://usuario@servidor:27017/base?replicaSet=rs0  ·  mongodb+srv://cluster0.ejemplo.net" onInput={(event) => set("odbcConnStr", event.currentTarget.value)} onBlur={() => touch("odbcConnStr")} />
+              <FieldMessages issues={issuesOf("odbcConnStr")} onFix={fix} />
+              <small class="field-hint">La URI manda sobre servidor, puerto, TLS y opciones. La contraseña, mejor abajo: se guarda en el almacén de credenciales.</small>
             </label>
           </Show>
 
@@ -629,8 +646,10 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
                     <span>Cifrado SSL/TLS</span>
                     <select value={cfg().encryption} onChange={(event) => set("encryption", event.currentTarget.value)}>
                       <option value="required">Obligatorio</option>
-                      <option value="login">Preferido</option>
-                      <option value="off">Desactivado</option>
+                      <Show when={kind() !== "mongo"} fallback={<option value="disable">Desactivado</option>}>
+                        <option value="login">Preferido</option>
+                        <option value="off">Desactivado</option>
+                      </Show>
                     </select>
                   </label>
                   <Show when={show().trustCert}>
@@ -647,7 +666,7 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
               <Show when={show().extra}>
                 <label class="field">
                   <span>Parámetros extra</span>
-                  <input value={cfg().extra} spellcheck={false} aria-invalid={invalid("extra")} placeholder="clave=valor;clave2=valor2" onInput={(event) => set("extra", event.currentTarget.value)} onBlur={() => touch("extra")} />
+                  <input value={cfg().extra} spellcheck={false} aria-invalid={invalid("extra")} placeholder={kind() === "mongo" ? "replicaSet=rs0&authSource=admin" : "clave=valor;clave2=valor2"} onInput={(event) => set("extra", event.currentTarget.value)} onBlur={() => touch("extra")} />
                   <FieldMessages issues={issuesOf("extra")} onFix={fix} />
                 </label>
               </Show>
@@ -658,7 +677,7 @@ export function ConnectionDialog(props: { cfg: ConnConfig }) {
                   rows={3}
                   spellcheck={false}
                   value={cfg().startupSql ?? ""}
-                  placeholder={kind() === "postgres" ? "SET search_path TO ventas, public;" : kind() === "mssql" ? "SET LOCK_TIMEOUT 5000;" : kind() === "mysql" ? "SET SESSION sql_mode = 'ANSI_QUOTES';" : "PRAGMA foreign_keys = ON;"}
+                  placeholder={kind() === "postgres" ? "SET search_path TO ventas, public;" : kind() === "mssql" ? "SET LOCK_TIMEOUT 5000;" : kind() === "mysql" ? "SET SESSION sql_mode = 'ANSI_QUOTES';" : kind() === "mongo" ? "db.runCommand({ ping: 1 })" : "PRAGMA foreign_keys = ON;"}
                   onInput={(event) => set("startupSql", event.currentTarget.value)}
                 />
               </label>

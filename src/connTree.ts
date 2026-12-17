@@ -1,6 +1,7 @@
 // Lógica pura del explorador de conexiones: carpetas anidadas ("Clientes/Egarsat"), orden, búsqueda y filtros, y el
 // formato portable para exportar e importar conexiones (sin contraseñas, o con ellas en un bloque que sella el núcleo). Sin solid-js ni efectos, para poder probarla
 // con node (dev/explorer-check.ts).
+import { isMongoUri, mongoUriSummary } from "./mongo.ts";
 import { emptyConn, ENGINES, type ConnConfig, type DbKind, type SshConfig } from "./types.ts";
 
 /** Separador de niveles de carpeta en `ConnConfig.folder`. Las carpetas antiguas con " · " son nombres planos. */
@@ -199,6 +200,7 @@ const KIND_ALIASES: Record<DbKind, string[]> = {
   mssql: ["mssql", "sqlserver", "sql server", "sql-server", "azure", "tds"],
   sqlite: ["sqlite", "sqlite3"],
   informix: ["informix", "ifx"],
+  mongo: ["mongo", "mongodb", "nosql"],
   odbc: ["odbc", "dsn"],
 };
 
@@ -212,11 +214,25 @@ export interface SearchableConn {
   folder: string;
   filePath: string;
   instance: string;
+  odbcConnStr?: string;
+}
+
+/**
+ * The server a connection points at, as the explorer shows it: a MongoDB connection defined by URI names the URI's
+ * (first) host, not the hidden «Servidor» field's default, so a remote cluster never reads as "localhost".
+ */
+export function connHost(conn: { kind: DbKind; host: string; odbcConnStr?: string }): string {
+  return conn.kind === "mongo" && isMongoUri(conn.odbcConnStr) ? mongoUriSummary(conn.odbcConnStr!).host : conn.host;
+}
+
+/** Whether the connection's port is its own (not one the URI overrides). */
+export function connHasOwnPort(conn: { kind: DbKind; odbcConnStr?: string }): boolean {
+  return !(conn.kind === "mongo" && isMongoUri(conn.odbcConnStr));
 }
 
 function haystack(conn: SearchableConn): string {
   const engine = ENGINES.find((e) => e.kind === conn.kind)?.label ?? "";
-  return [conn.name, conn.host, conn.port ? String(conn.port) : "", conn.database, conn.user, conn.folder, conn.filePath, conn.instance, engine, ...(KIND_ALIASES[conn.kind] ?? [])]
+  return [conn.name, connHost(conn), conn.port && connHasOwnPort(conn) ? String(conn.port) : "", conn.database, conn.user, conn.folder, conn.filePath, conn.instance, engine, ...(KIND_ALIASES[conn.kind] ?? [])]
     .join("\n")
     .toLowerCase();
 }

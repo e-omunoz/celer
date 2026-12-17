@@ -62,6 +62,7 @@
   --engine-mysql: #5f9fd6;
   --engine-mariadb: #c49a6c;
   --engine-sqlite: #56a7dc;
+  --engine-mongo: #5cb85c;
   --shadow-lg: 0 18px 48px rgb(0 0 0 / 0.42), 0 2px 6px rgb(0 0 0 / 0.3);
   --shadow-md: 0 8px 24px rgb(0 0 0 / 0.34);
   --scrim: rgb(8 7 6 / 0.55);
@@ -665,6 +666,7 @@
   --engine-mysql: #4479a1;
   --engine-mariadb: #003545;
   --engine-sqlite: #003b57;
+  --engine-mongo: #00684a;
   --accent-text: color-mix(in srgb, var(--accent) 80%, #000);
   --editor-stmt: color-mix(in srgb, var(--accent) 4%, transparent);
   --grid-alt: color-mix(in srgb, var(--text) 1.8%, var(--surface));
@@ -939,6 +941,8 @@ kbd {
 .tree-detail { color: var(--text-faint); font-size: 0.8846rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 /* On a selected, picked or hovered row the faint colour falls under 4.5:1 (Darcula 3.6:1): the detail takes the muted one. */
 .tree-row:is(.selected, .picked, :hover) .tree-detail { color: var(--text-muted); }
+.tree-detail.short { flex: none; }
+.tree-count { flex: none; }
 .tree-count { color: var(--text-faint); font-size: 0.8462rem; font-variant-numeric: tabular-nums; }
 .obj-icon { flex: none; display: block; }
 .engine-icon { flex: none; display: block; }
@@ -1283,6 +1287,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .value-head .muted { font-size: 0.8846rem; white-space: nowrap; }
 .value-text { flex: 1; overflow: auto; margin: 0 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--border); font-size: 0.9615rem; white-space: pre-wrap; word-break: break-word; line-height: 1.55; }
 .value-text.nowrap { white-space: pre; word-break: normal; }
+/* Wrapped lines that keep their indentation (Inspector IndentedText): each line is a block with a hanging indent. */
+.value-text.hang-lines > span { display: block; }
 .value-null { margin: 0 10px; padding: 14px; border-radius: var(--radius-md); background: var(--surface); border: 1px dashed var(--border-strong); color: var(--text-faint); font-style: italic; font-family: var(--mono); text-align: center; }
 .value-foot { padding: 6px 14px 10px; font-size: 0.8462rem; }
 .record-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; }
@@ -1290,6 +1296,12 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 /* A search that fills a panel's head gives way to the buttons after it in a narrow panel: the input has no intrinsic width. */
 .mini-search.grow { flex: 1; width: auto; min-width: 0; margin-left: 0; }
 .record-head > :not(.mini-search) { flex: none; }
+/* The head of a MongoDB document (label, Campos/JSON, wrap and copy) wraps onto a second line in a narrow panel
+   instead of pushing its buttons off the edge; the label gives way first. */
+.record-head { flex-wrap: wrap; row-gap: 6px; }
+.record-head > .record-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-tools { display: inline-flex; gap: 2px; }
+.record-document { margin-bottom: 10px; }
 .mini-search:focus-within { border-color: var(--accent); }
 .mini-search input { flex: 1; width: 0; min-width: 0; border: 0; background: transparent; font-size: 0.9231rem; }
 .record { flex: 1; overflow: auto; padding: 0 8px 16px; }

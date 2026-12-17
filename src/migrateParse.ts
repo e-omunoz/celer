@@ -2,6 +2,7 @@
 // configs. DBeaver's encrypted credentials-config.json is applied separately (applyDbeaverCredentials), only when the
 // user asks to import the saved passwords. Pure functions (no store, no IPC) so they can be tested.
 import { emptyConn, emptySsh, type ConnConfig, type DbKind } from "./types.ts";
+import { isMongoUri, mongoUriPassword, withoutMongoUriPassword } from "./mongo.ts";
 
 export interface MigrationSource {
   tool: "dbeaver" | "dbvisualizer";
@@ -494,6 +495,7 @@ function kindFor(source: string): DbKind | null {
   if (/sqlserver|sql server|mssql|jtds|azure sql/.test(s)) return "mssql";
   if (/sqlite/.test(s)) return "sqlite";
   if (/informix|jdbc:ids:/.test(s)) return "informix";
+  if (/mongo/.test(s)) return "mongo";
   if (/odbc/.test(s)) return "odbc";
   return null;
 }
@@ -596,6 +598,20 @@ function readConnection(cfg: ConnConfig, hint: DbKind | null, rawUrl: string, fi
     const dsn = odbc?.[1].split(";")[0].trim() || fields.database || fields.host || "";
     Object.assign(cfg, { ...emptyConn("odbc"), host: "", name: cfg.name, folder: cfg.folder, user: cfg.user, production: cfg.production, environment: cfg.environment, readOnly: cfg.readOnly, odbcConnStr: dsn ? `DSN=${dsn}` : "" });
     return "odbc";
+  }
+  // MongoDB keeps a mongodb:// URI (or host/port/database fields), not a JDBC URL: the URI goes as it is, without a password.
+  if (isMongoUri(rawUrl) || hint === "mongo") {
+    Object.assign(cfg, { ...emptyConn("mongo"), name: cfg.name, folder: cfg.folder, user: cfg.user, production: cfg.production, environment: cfg.environment, readOnly: cfg.readOnly });
+    if (isMongoUri(rawUrl)) {
+      if (mongoUriPassword(rawUrl) !== null) notes.push("La URI traía una contraseña: no se copia.");
+      cfg.odbcConnStr = withoutMongoUriPassword(rawUrl);
+      if (fields.database && fieldsWin) cfg.database = fields.database;
+    } else {
+      if (fields.host) cfg.host = fields.host;
+      if (fields.port && /^\d+$/.test(fields.port)) cfg.port = Number(fields.port);
+      if (fields.database) cfg.database = fields.database;
+    }
+    return "mongo";
   }
   const parsedUrl = rawUrl.trim() ? parseJdbc(rawUrl) : null;
   const kind = parsedUrl?.kind ?? hint;

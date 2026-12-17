@@ -10,6 +10,7 @@ import {
   type CompletionResult,
 } from "@codemirror/autocomplete";
 import { copyLineDown, defaultKeymap, deleteLine, history, historyKeymap, indentWithTab, moveLineDown, moveLineUp, toggleComment } from "@codemirror/commands";
+import { mongoCompletion, mongoLanguage } from "../mongoLang";
 import { MariaSQL, MSSQL, MySQL, PostgreSQL, sql, SQLite, StandardSQL } from "@codemirror/lang-sql";
 import { bracketMatching, foldGutter, foldKeymap, indentOnInput, indentUnit, syntaxHighlighting, syntaxTree } from "@codemirror/language";
 import { highlightSelectionMatches, searchKeymap } from "@codemirror/search";
@@ -433,7 +434,8 @@ export function SqlEditor(props: {
   }
 
   // Keywords and functions come from lang-sql; tables and columns from catalogCompletion (always current).
-  function languageExtension() {
+  function languageExtension(): Extension {
+    if (props.kind === "mongo") return mongoLanguage;
     return sql({ dialect: dialectOf(props.kind), upperCaseKeywords: prefs().keywordCase !== "lower" });
   }
 
@@ -469,7 +471,10 @@ export function SqlEditor(props: {
     return true;
   }
 
-  const [completionSource, catalogRest] = catalogCompletion(() => ({ tables: props.tables, defaultSchema: props.defaultSchema, dialect: props.kind }));
+  const [sqlCatalog, catalogRest] = catalogCompletion(() => ({ tables: props.kind === "mongo" ? [] : props.tables, defaultSchema: props.defaultSchema, dialect: props.kind }));
+  // MongoDB: db., collections, methods, operators and fields instead of the SQL catalog (one stable source for both).
+  const mongoSource = mongoCompletion(() => ({ tables: props.tables }));
+  const completionSource = (ctx: CompletionContext) => (props.kind === "mongo" ? mongoSource(ctx) : sqlCatalog(ctx));
   const templates = snippetSource(() => ({ snippets: props.snippets ?? [], dialect: props.kind }));
   const variableCompletion = variableSource(() => ({ vars: props.variables ?? new Map(), dialect: props.kind }));
   const variableTips = variableHover(() => ({ vars: props.variables ?? new Map(), dialect: props.kind, scopeOf: (v) => props.variableScope?.(v) ?? SCOPE_LABELS[v.scope].toLowerCase() }));
@@ -733,7 +738,7 @@ export function CodeView(props: { doc: string; kind: DbKind }) {
           highlightSelectionMatches(),
           syntaxHighlighting(sqlHighlight),
           sqlFunctionCalls,
-          sql({ dialect: dialectOf(props.kind) }),
+          props.kind === "mongo" ? mongoLanguage : sql({ dialect: dialectOf(props.kind) }),
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),
           spanishPhrases,

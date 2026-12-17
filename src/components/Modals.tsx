@@ -53,7 +53,11 @@ export function Modals() {
       <Show when={report.open}><ReportDialog /></Show>
       <Show when={state.previewSql}>
         <Dialog title="Revisar cambios antes de guardar" wide onClose={() => setState({ previewSql: "", previewRun: null })}>
-          <p class="dialog-lead">Se ejecutarán estas sentencias en una sola operación.</p>
+          <p class="dialog-lead">
+            {kindOf(state.tabs.find((tab) => tab.id === state.activeTabId)?.connId) === "mongo"
+              ? "Se ejecutarán estas sentencias una a una: MongoDB no tiene transacciones aquí, así que si una falla, las anteriores ya se habrán aplicado."
+              : "Se ejecutarán estas sentencias en una sola operación."}
+          </p>
           <div class="preview-code"><CodeView doc={state.previewSql} kind={kindOf(state.tabs.find((tab) => tab.id === state.activeTabId)?.connId)} /></div>
           <footer>
             <button type="button" class="btn" onClick={() => setState({ previewSql: "", previewRun: null })}>Cancelar</button>

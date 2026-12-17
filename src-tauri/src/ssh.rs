@@ -124,6 +124,7 @@ fn default_port(kind: DbKind, informix_mode: &str) -> u16 {
         DbKind::Postgres => 5432,
         DbKind::Mysql => 3306,
         DbKind::Mssql => 1433,
+        DbKind::Mongo => crate::mongo::DEFAULT_PORT,
         DbKind::Informix if informix_mode == "drda" => 9089,
         _ => 9088,
     }

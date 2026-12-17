@@ -11,6 +11,7 @@ import { leaveAnimation } from "../motion";
 import { withShortcut } from "../commands";
 import { prettyXml } from "../prettyXml";
 import { cellText, isNullCell, prettyJson } from "../sql";
+import { rowJson } from "../mongo";
 import { activeTab, clearHistory, connectionById, copyText, formatMs, openInspector, openQuery, refreshHistory, setState, state, useHistory, type InspectorMode } from "../state";
 import { Dynamic } from "solid-js/web";
 import { isTauri } from "../api";
@@ -64,6 +65,26 @@ export function Inspector() {
   );
 }
 
+/**
+ * Text in a `pre` that, wrapped, keeps each line's indentation: a long line goes on under its own start (a hanging
+ * indent) instead of at column 0, so nested JSON stays readable in a narrow panel. Very long texts wrap plainly.
+ */
+function IndentedText(props: { class: string; text: string; wrap: boolean }) {
+  const lines = createMemo(() => (props.wrap && props.text.length < 200_000 ? props.text.split("\n") : null));
+  return (
+    <pre class={props.class} classList={{ nowrap: !props.wrap, "hang-lines": Boolean(lines()) }}>
+      <Show when={lines()} fallback={props.text}>
+        <For each={lines()}>
+          {(line) => {
+            const pad = `${(/^\s*/.exec(line)?.[0].length ?? 0) + 2}ch`;
+            return <span style={{ "padding-left": pad, "text-indent": `-${pad}` }}>{line || " "}</span>;
+          }}
+        </For>
+      </Show>
+    </pre>
+  );
+}
+
 function ValueView() {
   const [wrap, setWrap] = createSignal(true);
   const [formatJson, setFormatJson] = createSignal(true);
@@ -97,7 +118,7 @@ function ValueView() {
         <button type="button" class="icon-btn" title="Copiar valor" onClick={() => void copyText(isNullCell(value()!.value) ? "NULL" : cellText(value()!.value))}><Copy size={14} /></button>
       </div>
       <Show when={!isNullCell(value()!.value)} fallback={<div class="value-null">NULL</div>}>
-        <pre class="value-text" classList={{ nowrap: !wrap() }}>{text()}</pre>
+        <IndentedText class="value-text" text={text()} wrap={wrap()} />
         <div class="value-foot muted">{cellText(value()!.value).length.toLocaleString()} caracteres</div>
       </Show>
     </Show>
@@ -107,6 +128,14 @@ function ValueView() {
 function RecordView() {
   const [filter, setFilter] = createSignal("");
   const record = () => state.record;
+  // MongoDB: the row can also be read as the document it is (nested values parsed back, ids in Extended JSON).
+  const [asDocument, setAsDocument] = createSignal(true);
+  const [docWrap, setDocWrap] = createSignal(true);
+  const mongo = () => connectionById(activeTab()?.connId ?? null)?.kind === "mongo";
+  const documentText = createMemo(() => {
+    const r = record();
+    return r ? rowJson(r.columns, r.row.map((cell) => (isNullCell(cell) ? null : cellText(cell)))) : "";
+  });
   const fields = createMemo(() => {
     const r = record();
     if (!r) return [];
@@ -116,13 +145,28 @@ function RecordView() {
   return (
     <Show when={record()} fallback={<p class="inspector-empty">Selecciona una fila para verla como formulario.</p>}>
       <div class="record-head">
-        <span class="muted">Fila {(record()!.index + 1).toLocaleString()}</span>
-        <div class="mini-search">
+        <span class="muted record-title">{mongo() ? "Documento" : "Fila"} {(record()!.index + 1).toLocaleString()}</span>
+        <Show when={mongo()}>
+          <div class="seg small">
+            <button type="button" classList={{ on: !asDocument() }} onClick={() => setAsDocument(false)}>Campos</button>
+            <button type="button" classList={{ on: asDocument() }} onClick={() => setAsDocument(true)}>JSON</button>
+          </div>
+          <Show when={asDocument()}>
+            <span class="record-tools">
+              <button type="button" class="icon-btn" classList={{ on: docWrap() }} title="Ajuste de línea" onClick={() => setDocWrap(!docWrap())}><WrapText size={14} /></button>
+              <button type="button" class="icon-btn" title="Copiar el documento como JSON" onClick={() => void copyText(documentText())}><Copy size={14} /></button>
+            </span>
+          </Show>
+        </Show>
+        <div class="mini-search" style={{ display: mongo() && asDocument() ? "none" : undefined }}>
           <Search size={12} />
           <input placeholder="Filtrar campos" value={filter()} onInput={(event) => setFilter(event.currentTarget.value)} />
         </div>
       </div>
-      <div class="record">
+      <Show when={mongo() && asDocument()}>
+        <IndentedText class="value-text record-document" text={documentText()} wrap={docWrap()} />
+      </Show>
+      <div class="record" style={{ display: mongo() && asDocument() ? "none" : undefined }}>
         <For each={fields()}>
           {(item) => (
             <div class="record-field" onClick={() => setState("inspect", { column: item.col.name, typeName: item.col.typeName, value: item.value ?? null })} onDblClick={() => openInspector("value")}>

@@ -173,12 +173,15 @@ pub fn export(
 ) -> Result<u64> {
     // Whole binary values, not the grid's 4 KB preview.
     crate::model::set_full_binary(true);
+    let documents = engine == DbKind::Mongo && o.format == "json";
+    crate::model::set_whole_documents(documents);
     // Written next to the destination and moved over it at the end: a failed or cancelled export leaves the old
     // file as it was and no half file.
     let partial = format!("{}.partial", o.path);
     let written = export_rows(d, sql, o, engine, progress, cancelled, &partial)
         .and_then(|n| Ok(std::fs::rename(&partial, &o.path).map(|_| n)?));
     crate::model::set_full_binary(false);
+    crate::model::set_whole_documents(false);
     if written.is_err() {
         let _ = d.close_cursor();
         let _ = std::fs::remove_file(&partial);
@@ -513,6 +516,14 @@ fn write_row(
                     .join(delim);
                 w.write_all(line.as_bytes())?;
                 w.write_all(b"\r\n")?;
+            }
+            "json" if engine == DbKind::Mongo && crate::model::whole_documents() => {
+                // A whole MongoDB document, already Extended JSON (model::set_whole_documents).
+                w.write_all(if *first { b"\n  " } else { b",\n  " })?;
+                if let Some(Cell::Text(doc)) = r.first() {
+                    w.write_all(doc.as_bytes())?;
+                }
+                *first = false;
             }
             "json" => {
                 // Written by hand so the keys keep the result's column order (a serde_json Map sorts them).

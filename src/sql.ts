@@ -71,6 +71,7 @@ function scan(sql: string, dialect: string | undefined, onCode: (index: number, 
 }
 
 export function splitSql(sql: string, dialect?: string): StmtSpan[] {
+  if (dialect === "mongo") return splitMongo(sql);
   const out: StmtSpan[] = [];
   let start = 0;
   scan(sql, dialect, (index, char) => {
@@ -80,6 +81,88 @@ export function splitSql(sql: string, dialect?: string): StmtSpan[] {
     }
   });
   push(sql, start, sql.length, out);
+  return out;
+}
+
+/**
+ * MongoDB statements as the core splits them (src-tauri/src/mongo.rs `split`): `;` or a line break at nesting level
+ * 0, unless the next line goes on with `.method(…)` or the line ends in `.`, `,`, `(` or `=`. Strings, comments and
+ * /regex/ literals inside arguments are skipped.
+ */
+export function splitMongo(text: string): StmtSpan[] {
+  const out: StmtSpan[] = [];
+  const n = text.length;
+  let start = 0;
+  let depth = 0;
+  let last = " ";
+  let i = 0;
+  const cut = (end: number, next: number) => {
+    // Only comments so far: they go with the statement that follows (the core skips them).
+    const code = text.slice(start, end).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, "");
+    if (code.trim()) {
+      push(text, start, end, out);
+      start = next;
+    }
+    depth = 0;
+    last = " ";
+  };
+  while (i < n) {
+    const c = text[i];
+    if (c === '"' || c === "'" || c === "`") {
+      i++;
+      while (i < n && text[i] !== c) i += text[i] === "\\" ? 2 : 1;
+      last = c;
+      i++;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "/") {
+      while (i < n && text[i] !== "\n") i++;
+      continue;
+    }
+    if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end < 0 ? n : end + 2;
+      continue;
+    }
+    if (c === "/" && depth > 0 && "(,:[{= ".includes(last)) {
+      i++;
+      let cls = false;
+      while (i < n && (text[i] !== "/" || cls) && text[i] !== "\n") {
+        if (text[i] === "\\") i++;
+        else if (text[i] === "[") cls = true;
+        else if (text[i] === "]") cls = false;
+        i++;
+      }
+      last = "/";
+      i++;
+      continue;
+    }
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === ";" && depth <= 0) {
+      cut(i, i + 1);
+      i++;
+      continue;
+    } else if (c === "\n" && depth <= 0) {
+      let j = i + 1;
+      for (;;) {
+        while (j < n && /\s/.test(text[j])) j++;
+        if (text[j] === "/" && text[j + 1] === "/") {
+          while (j < n && text[j] !== "\n") j++;
+          continue;
+        }
+        break;
+      }
+      if (!(text[j] === "." || ".,(=".includes(last))) {
+        cut(i, i + 1);
+        i++;
+        continue;
+      }
+    }
+    if (!/\s/.test(c)) last = c;
+    i++;
+  }
+  push(text, start, n, out);
   return out;
 }
 
@@ -120,6 +203,7 @@ export function firstKeyword(sql: string, dialect?: string): string {
 const MUTATING = ["INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE", "CREATE", "ALTER", "DROP", "GRANT", "REVOKE", "REPLACE", "UPSERT", "RENAME", "CALL", "EXEC", "EXECUTE"];
 
 export function isMutating(sql: string, dialect?: string): boolean {
+  if (dialect === "mongo") return mongoWrites(sql);
   return splitSql(sql, dialect).some((s) => {
     const kw = firstKeyword(s.sql, dialect);
     if (MUTATING.includes(kw)) return true;
@@ -130,6 +214,7 @@ export function isMutating(sql: string, dialect?: string): boolean {
 
 /** Statements that deserve a confirmation on production connections. */
 export function needsProductionConfirm(sql: string, dialect?: string): boolean {
+  if (dialect === "mongo") return mongoNeedsConfirm(sql);
   return splitSql(sql, dialect).some((s) => {
     let code = codeOnly(s.sql, dialect);
     let kw = firstKeyword(s.sql, dialect);
@@ -141,6 +226,34 @@ export function needsProductionConfirm(sql: string, dialect?: string): boolean {
     if (kw === "WITH") return /\b(delete|update)\b/i.test(code) && !/\bwhere\b/i.test(code);
     return false;
   });
+}
+
+// MongoDB connections run mongosh-style statements (src-tauri/src/mongo.rs, whose `writes` is what the core enforces
+// on read-only connections); these mirror it for the interface's warnings.
+const MONGO_WRITES = /\.\s*(insertOne|insertMany|insert|updateOne|updateMany|update|replaceOne|deleteOne|deleteMany|remove|createIndex|createIndexes|dropIndex|dropIndexes|drop|dropDatabase|renameCollection|findOneAndUpdate|findOneAndReplace|findOneAndDelete|bulkWrite|createCollection|createView)\s*\(|\$(out|merge)\b/;
+const MONGO_READ_COMMANDS = /\.\s*(runCommand|adminCommand)\s*\(\s*\{\s*["'`]?(find|aggregate|count|distinct|listCollections|listIndexes|listDatabases|dbStats|collStats|buildInfo|serverStatus|ping|hello|isMaster|explain|connectionStatus|hostInfo|getParameter|currentOp|usersInfo|rolesInfo)["'`]?\s*:/;
+
+/** A MongoDB statement's code without comments and with its strings emptied. */
+function mongoCode(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ").replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+}
+
+/** The MongoDB script changes data or structure. */
+export function mongoWrites(text: string): boolean {
+  const code = mongoCode(text);
+  if (MONGO_WRITES.test(code)) return true;
+  const commands = text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ").match(/\.\s*(runCommand|adminCommand)\s*\([^]*?$/gm) ?? [];
+  return commands.some((c) => !MONGO_READ_COMMANDS.test(c));
+}
+
+/** MongoDB statements that deserve a confirmation on production connections: dropping, renaming, raw commands that
+ * write, and updates or deletes of every document (no filter or an empty one). */
+export function mongoNeedsConfirm(text: string): boolean {
+  const code = mongoCode(text);
+  if (/\.\s*(drop|dropDatabase|dropIndex|dropIndexes|renameCollection)\s*\(/.test(code)) return true;
+  if (/\.\s*(deleteMany|updateMany|remove|update)\s*\(\s*(\{\s*\}\s*)?[,)]/.test(code)) return true;
+  const commands = text.match(/\.\s*(runCommand|adminCommand)\s*\([^]*?$/gm) ?? [];
+  return commands.some((c) => !MONGO_READ_COMMANDS.test(c));
 }
 
 /**

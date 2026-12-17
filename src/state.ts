@@ -29,6 +29,7 @@ import type {
 import { defaultSettings, emptyConn, engineOf } from "./types";
 import { odbcNeedsPassword } from "./connTree";
 import { entraNeedsSecret, isEntra } from "./connForm";
+import { checkObjectText, mongoChangeStatements, mongoUriPassword, sortFor, templateFor, viewCount, viewFilter, viewFind } from "./mongo";
 import { binaryKeysWritable, changeStatements, explainPrefix, paramNamesFor, selectLimit, upsertSql, whereOf } from "./sqlgen";
 import { bindParams, findParams, hasUnfilteredWrite, literalDialect, paramNames } from "./snippets";
 import { erNeighbourhood, erNeighbours, type ErEdge, type ErTable } from "./erLayout";
@@ -159,6 +160,8 @@ export interface TableTab {
   quoted: string[];
   section: "data" | "columns" | "indexes" | "keys" | "ddl";
   columnsMeta: TableColumn[];
+  /** MongoDB: the collection's fields from a sample (the Campos tab), steady while columnsMeta follows the documents shown. */
+  fieldsMeta: TableColumn[];
   gridCols: ColumnInfo[];
   rows: Cell[][];
   hasMore: boolean;
@@ -790,6 +793,7 @@ function blankTable(id: string, connId: string, obj: ObjectRef, sessionId: strin
     quoted: [],
     section,
     columnsMeta: [],
+    fieldsMeta: [],
     gridCols: [],
     rows: [],
     hasMore: false,
@@ -1321,7 +1325,9 @@ export function answerPassword(value: string | null) {
 }
 
 function needsPassword(conn: ConnSummary) {
-  const network = conn.kind !== "sqlite" && (conn.kind !== "odbc" || odbcNeedsPassword(conn));
+  // MongoDB may have no authentication: a password only with a user (in the field or in the URI without its password).
+  const mongoAuth = conn.user.trim() !== "" || (/^mongodb(\+srv)?:\/\/[^@/?#]+@/i.test(conn.odbcConnStr.trim()) && mongoUriPassword(conn.odbcConnStr) === null);
+  const network = conn.kind !== "sqlite" && (conn.kind !== "odbc" || odbcNeedsPassword(conn)) && (conn.kind !== "mongo" || mongoAuth);
   // Microsoft Entra ID signs in on its own (browser, refresh token, Azure CLI): only some methods keep a secret.
   if (isEntra(conn) && !entraNeedsSecret(conn.authMethod)) return false;
   return !conn.integratedAuth && network && !conn.hasPassword && !state.passwords[conn.id];
@@ -2054,10 +2060,18 @@ export async function runActive(mode: "statement" | "script" | "explain" | "anal
     return true;
   }
   // hasUnfilteredWrite also sees the DELETE / UPDATE inside a CTE (WITH d AS (DELETE …) SELECT … WHERE …).
-  if (conn?.production && state.settings.confirmMutations && (needsProductionConfirm(sql, conn.kind) || hasUnfilteredWrite(sql, conn.kind))) {
+  // A read-only connection refuses the write in the core anyway: no confirmation first for a statement that will not run.
+  const mongo = conn?.kind === "mongo";
+  if (conn?.readOnly) {
+    // nothing to confirm
+  } else if (conn?.production && state.settings.confirmMutations && (needsProductionConfirm(sql, conn.kind) || hasUnfilteredWrite(sql, conn.kind))) {
     const ok = await confirmDialog(
       `Ejecutar en ${conn.name} (producción)`,
-      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}La sentencia modifica datos sin WHERE o cambia la estructura (DROP, TRUNCATE, ALTER). Revisa antes de continuar.`,
+      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}${
+        mongo
+          ? "La sentencia modifica documentos sin filtro o cambia la estructura (drop, dropIndex, renameCollection…)."
+          : "La sentencia modifica datos sin WHERE o cambia la estructura (DROP, TRUNCATE, ALTER)."
+      } Revisa antes de continuar.`,
       "Ejecutar de todos modos",
       true,
       fromAi ? AI_CONFIRM_MS : 0,
@@ -2065,8 +2079,10 @@ export async function runActive(mode: "statement" | "script" | "explain" | "anal
     if (!ok) return false;
   } else if (state.settings.confirmNoWhere && hasUnfilteredWrite(sql, conn?.kind)) {
     const ok = await confirmDialog(
-      "DELETE / UPDATE sin WHERE",
-      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}La sentencia no tiene WHERE: afectará a todas las filas de la tabla.`,
+      mongo ? "updateMany / deleteMany sin filtro" : "DELETE / UPDATE sin WHERE",
+      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}${
+        mongo ? "La sentencia no tiene filtro: afectará a todos los documentos de la colección." : "La sentencia no tiene WHERE: afectará a todas las filas de la tabla."
+      }`,
       "Ejecutar de todos modos",
       true,
       fromAi ? AI_CONFIRM_MS : 0,
@@ -2438,7 +2454,7 @@ export async function fetchAll(tabId: string) {
         "info",
         tab?.kind === "table"
           ? "Ordenar y filtrar se hacen en el servidor; para análisis más grandes, exporta."
-          : "Ordenar por columna se hace en local y puede tardar un momento; para más, añade ORDER BY o exporta.",
+          : `Ordenar por columna se hace en local y puede tardar un momento; para más, añade ${tab && kindOf(tab.connId) === "mongo" ? ".sort()" : "ORDER BY"} o exporta.`,
       );
     }
   }
@@ -2791,19 +2807,28 @@ export async function reloadTable(tabId: string, full = false) {
       const quoted = await api().quoteIdents(sid, columnsMeta.map((col) => col.name));
       const schema = tab.obj.schema || "main";
       const folder = tab.obj.kind === "view" ? "views" : "tables";
-      const base = [tab.obj.database || tab.database || "main", schema, folder, tab.obj.name];
+      // MongoDB: [db, collections|views, name], indexes on collections only and no foreign keys.
+      const mongo = kindOf(tab.connId) === "mongo";
+      const base = mongo ? [tab.obj.database || tab.database, tab.obj.kind === "view" ? "views" : "collections", tab.obj.name] : [tab.obj.database || tab.database || "main", schema, folder, tab.obj.name];
       const [indexes, keys] = await Promise.all([
-        api().metaChildren(sid, [...base, "indexes"]).catch(() => [] as MetaNode[]),
-        api().metaChildren(sid, [...base, "fks"]).catch(() => [] as MetaNode[]),
+        mongo && tab.obj.kind === "view" ? ([] as MetaNode[]) : api().metaChildren(sid, [...base, "indexes"]).catch(() => [] as MetaNode[]),
+        mongo ? ([] as MetaNode[]) : api().metaChildren(sid, [...base, "fks"]).catch(() => [] as MetaNode[]),
       ]);
-      patchTab(tabId, { columnsMeta, quoted, qualified: sqlInfo.qualified, baseSelect: sqlInfo.select, ddl, indexes, keys });
+      patchTab(tabId, { columnsMeta, fieldsMeta: columnsMeta, quoted, qualified: sqlInfo.qualified, baseSelect: sqlInfo.select, ddl, indexes, keys });
       current = state.tabs[tabIndex(tabId)] as TableTab;
     }
     select = current.baseSelect;
     const where = tableWhere(current);
-    if (where) select += ` WHERE ${where}`;
     const order = tableOrderBy(current);
-    if (order) select += ` ORDER BY ${order}`;
+    if (kindOf(current.connId) === "mongo") {
+      // The filter and the sort are documents ({ estado: "A" }, { creado: -1 }), checked before they reach the server.
+      const wrong = checkObjectText(current.where) ?? checkObjectText(current.orderBy);
+      if (wrong) throw new Error(wrong);
+      select = viewFind(current.qualified, where, order);
+    } else {
+      if (where) select += ` WHERE ${where}`;
+      if (order) select += ` ORDER BY ${order}`;
+    }
     if (current.totalCount !== null) patchTab(tabId, { totalCount: null });
     // Slow filters or sorts on big tables: the overlay (after a short delay) offers to cancel on the server.
     let cancelled = false;
@@ -2817,6 +2842,14 @@ export async function reloadTable(tabId: string, full = false) {
     if (tokenOf(tabId) !== token) return;
     const result = output.results.find((item) => item.columns.length) ?? { columns: [], rows: [], hasMore: false, rowsAffected: null };
     if (tabIndex(tabId) < 0) return;
+    // MongoDB: the fields are those of the documents shown (not the sample), so edits and new rows index the grid's columns.
+    if (kindOf(current.connId) === "mongo" && result.columns.length) {
+      patchTab(tabId, {
+        columnsMeta: result.columns.map((col) => ({ name: col.name, typeName: col.typeName, kind: col.kind, nullable: col.name !== "_id", primaryKey: col.name === "_id", identity: false, default: null })),
+        quoted: result.columns.map((col) => JSON.stringify(col.name)),
+      });
+      current = state.tabs[tabIndex(tabId)] as TableTab;
+    }
     patchTab(tabId, {
       loading: false,
       error: "",
@@ -2877,11 +2910,19 @@ export function filterLabel(filter: ColumnFilter) {
 }
 
 export function tableWhere(tab: TableTab) {
+  if (kindOf(tab.connId) === "mongo") {
+    const filter = viewFilter(tab.where, tab.filters, tab.gridCols.length ? tab.gridCols : tab.columnsMeta);
+    return filter === "{}" ? "" : filter;
+  }
   return whereOf(tab, kindOf(tab.connId));
 }
 
 function tableOrderBy(tab: TableTab) {
   if (tab.orderBy.trim()) return tab.orderBy.trim();
+  if (tab.sort && kindOf(tab.connId) === "mongo") {
+    const name = tab.gridCols[tab.sort.col]?.name;
+    return name ? sortFor(name, tab.sort.dir !== 1) : "";
+  }
   if (tab.sort) {
     const ident = tab.quoted[tab.sort.col] ?? tab.gridCols[tab.sort.col]?.name;
     if (ident) return `${ident} ${tab.sort.dir === 1 ? "ASC" : "DESC"}`;
@@ -2937,7 +2978,8 @@ export async function countTable(tabId: string) {
   try {
     if (tab.obj.database) await api().useDatabase(opened.sessionId, tab.obj.database).catch(() => {});
     const where = tableWhere(tab);
-    const output = await api().execute(opened.sessionId, `SELECT COUNT(*) FROM ${tab.qualified}${where ? ` WHERE ${where}` : ""}`, 1);
+    const count = kindOf(tab.connId) === "mongo" ? viewCount(tab.qualified, where) : `SELECT COUNT(*) FROM ${tab.qualified}${where ? ` WHERE ${where}` : ""}`;
+    const output = await api().execute(opened.sessionId, count, 1);
     const value = output.results.find((result) => result.columns.length)?.rows[0]?.[0];
     const now = state.tabs[tabIndex(tabId)];
     // Filters changed while counting: the number would describe another query.
@@ -3070,6 +3112,7 @@ export function revertTable(tabId: string) {
 }
 
 export function buildChanges(tab: TableTab): string {
+  if (kindOf(tab.connId) === "mongo") return mongoChangeStatements(tab).join("\n");
   return changeStatements(tab, kindOf(tab.connId)).join("\n");
 }
 
@@ -3082,6 +3125,7 @@ export async function saveTable(tabId: string) {
     return;
   }
   const kind = kindOf(tab.connId);
+  if (kind === "mongo") return saveMongoTable(tabId);
   const statements = changeStatements(tab, kind);
   const sql = statements.join("\n");
   setState({
@@ -3115,6 +3159,43 @@ export async function saveTable(tabId: string) {
       const affected = output.results.reduce((sum, result) => sum + (result.rowsAffected ?? 0), 0);
       notify(`Cambios guardados · ${rowsLabel(affected)} ${affected === 1 ? "afectada" : "afectadas"}`, "success");
       gib("saved");
+      await reloadTable(tabId);
+    },
+  });
+}
+
+/**
+ * MongoDB has no transactions here: the statements (by `_id`) run one by one, and a failure or a document that is no
+ * longer there stops the rest and says which ones were already applied, instead of claiming a rollback.
+ */
+function saveMongoTable(tabId: string) {
+  const tab = state.tabs[tabIndex(tabId)];
+  if (!tab || tab.kind !== "table") return;
+  const statements = mongoChangeStatements(tab);
+  setState({
+    // The review dialog's lead says they run one by one (Modals.tsx).
+    previewSql: statements.join("\n"),
+    previewRun: async () => {
+      const current = state.tabs[tabIndex(tabId)];
+      if (!current || current.kind !== "table") return;
+      const session = current.sessionId || (await reopenTableSession(tabId));
+      await api().closeCursor(session).catch(() => {});
+      setState({ previewSql: "", previewRun: null });
+      let done = 0;
+      let affected = 0;
+      try {
+        for (const statement of statements) {
+          const ran = await api().execute(session, statement, 1);
+          const n = ran.results[0]?.rowsAffected ?? null;
+          if (n === 0 && /\.(updateOne|deleteOne)\(/.test(statement)) throw new Error(`El documento ya no está en la colección:\n${statement}`);
+          affected += n ?? 0;
+          done++;
+        }
+        notify(`Cambios guardados · ${affected} ${affected === 1 ? "documento afectado" : "documentos afectados"}`, "success");
+        gib("saved");
+      } catch (err) {
+        notify(done ? `Se aplicaron ${done} de ${statements.length} cambios; el resto no` : "No se guardó nada", "error", errorText(err));
+      }
       await reloadTable(tabId);
     },
   });
@@ -3583,6 +3664,8 @@ const EXT: Record<ExportFormat, string> = { csv: "csv", tsv: "tsv", json: "json"
 
 function openExport(source: ExportSource) {
   setState({ exportOpen: true, exportSource: source, exportRows: 0, exportRunning: false, exportPath: "" });
+  // MongoDB has no SQL INSERT export (the dialog leaves it out): a remembered SQL choice becomes JSON documents.
+  if (kindOf(source.connId) === "mongo" && state.exportFormat === "sql") setState("exportFormat", "json");
   setState("exportOpts", "tableName", source.tableName);
 }
 
@@ -3660,6 +3743,55 @@ export function startSelectionExport(tabId: string, data: { columns: ColumnInfo[
 }
 
 /** Export a whole table or view from the explorer. */
+/** A MongoDB console on a collection with a statement (`$coll` in templates is the collection). */
+export function openMongoConsole(connId: string, obj: ObjectRef, body: string) {
+  openQuery(connId, templateFor(body, obj.name), `${obj.name}.js`, { database: obj.database });
+}
+
+/**
+ * «Contar documentos» and «Eliminar colección…» of the explorer on a MongoDB collection. Dropping asks first (and
+ * says so louder on a production connection); it then refreshes the database's folder.
+ */
+export async function mongoCollectionAction(connId: string, obj: ObjectRef, action: "count" | "drop", folderPath: string[] = []) {
+  const conn = connectionById(connId);
+  if (action === "drop") {
+    if (conn?.readOnly) {
+      notify("La conexión es de solo lectura", "warning");
+      return;
+    }
+    const prod = Boolean(conn?.production);
+    const ok = await confirmDialog(
+      `¿Eliminar ${obj.kind === "view" ? "la vista" : "la colección"} «${obj.name}»?`,
+      `${prod ? "Conexión de PRODUCCIÓN. " : ""}Se borran ${obj.kind === "view" ? "la definición de la vista" : "todos sus documentos e índices"} de ${obj.database || "la base de datos"}. No se puede deshacer.`,
+      "Eliminar",
+      true,
+    );
+    if (!ok) return;
+  }
+  const opened = await openSessionFor(connId, obj.database).catch((err) => {
+    notify(errorText(err), "error");
+    return null;
+  });
+  if (!opened) return;
+  try {
+    if (obj.database) await api().useDatabase(opened.sessionId, obj.database).catch(() => {});
+    const ref = (await api().objectSql(opened.sessionId, obj)).qualified;
+    if (action === "count") {
+      const out = await api().execute(opened.sessionId, `${ref}.countDocuments({})`, 1);
+      const value = out.results.find((r) => r.columns.length)?.rows[0]?.[0];
+      notify(`${obj.name}: ${Number(value ?? 0).toLocaleString()} documentos`, "info");
+    } else {
+      await api().execute(opened.sessionId, `${ref}.drop()`, 1);
+      notify(`${obj.kind === "view" ? "Vista" : "Colección"} «${obj.name}» eliminada`, "success");
+      if (folderPath.length) void refreshNode(connId, folderPath);
+    }
+  } catch (err) {
+    notify(errorText(err), "error");
+  } finally {
+    void api().closeSession(opened.sessionId).catch(() => {});
+  }
+}
+
 export async function startObjectExport(connId: string, obj: ObjectRef) {
   const opened = await openSessionFor(connId).catch((err) => {
     notify(errorText(err), "error");
@@ -3668,7 +3800,9 @@ export async function startObjectExport(connId: string, obj: ObjectRef) {
   if (!opened) return;
   try {
     const info = await api().objectSql(opened.sessionId, obj);
-    openExport({ connId, database: obj.database, sql: info.select, label: obj.name, tableName: info.qualified });
+    // MongoDB: every document of the collection, flattened to its top-level fields as the grid shows them.
+    const sql = kindOf(connId) === "mongo" ? `${info.qualified}.find({})` : info.select;
+    openExport({ connId, database: obj.database, sql, label: obj.name, tableName: info.qualified });
   } catch (err) {
     notify(errorText(err), "error");
   } finally {
@@ -3764,14 +3898,26 @@ export async function copySchemaForAi(connId: string, obj?: ObjectRef) {
     if (obj) {
       const [columns, ddl] = await Promise.all([api().tableColumns(opened.sessionId, obj), api().objectDdl(opened.sessionId, obj).catch(() => "")]);
       const name = [obj.schema, obj.name].filter((part) => part && part !== "main").join(".");
-      text = [
-        `## ${obj.kind === "view" ? "Vista" : "Tabla"} \`${name}\` (${engine})`,
-        "",
-        "| Columna | Tipo | Nulos | Clave | Por defecto |",
-        "| --- | --- | --- | --- | --- |",
-        ...columns.map((col) => `| ${col.name} | ${col.typeName} | ${col.nullable ? "sí" : "no"} | ${col.primaryKey ? "PK" : ""} | ${col.default ?? ""} |`),
-        ...(ddl ? ["", "```sql", ddl.trim(), "```"] : []),
-      ].join("\n");
+      // A "|" inside a cell would split it into another column.
+      const md = (value: string) => value.replace(/\|/g, "\\|");
+      text =
+        conn?.kind === "mongo"
+          ? [
+              `## ${obj.kind === "view" ? "Vista" : "Colección"} \`${name}\` (${engine}, campos de una muestra de documentos)`,
+              "",
+              "| Campo | Tipo | Puede faltar o ser null |",
+              "| --- | --- | --- |",
+              ...columns.map((col) => `| ${md(col.name)} | ${md(col.typeName)} | ${col.nullable ? "sí" : "no"} |`),
+              ...(ddl ? ["", "```javascript", ddl.trim(), "```"] : []),
+            ].join("\n")
+          : [
+              `## ${obj.kind === "view" ? "Vista" : "Tabla"} \`${name}\` (${engine})`,
+              "",
+              "| Columna | Tipo | Nulos | Clave | Por defecto |",
+              "| --- | --- | --- | --- | --- |",
+              ...columns.map((col) => `| ${md(col.name)} | ${md(col.typeName)} | ${col.nullable ? "sí" : "no"} | ${col.primaryKey ? "PK" : ""} | ${md(col.default ?? "")} |`),
+              ...(ddl ? ["", "```sql", ddl.trim(), "```"] : []),
+            ].join("\n");
     } else {
       const schema = await api().completion(opened.sessionId, opened.database);
       const lines = schema.tables.map((table) => `- \`${table.schema && table.schema !== "main" ? `${table.schema}.` : ""}${table.name}\`(${table.columns.join(", ")})`);

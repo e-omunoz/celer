@@ -79,6 +79,18 @@ pub fn run(cfg: &ConnConfig, connector: Connector, route: &str, tunnel: Option<&
                 return r;
             }
         }
+        // A mongodb:// or mongodb+srv:// string may name several hosts or a DNS seed list: the driver resolves them.
+        DbKind::Mongo if tunnel.is_none() && crate::mongo::uses_uri(cfg) => {}
+        DbKind::Mongo => {
+            let ready = match tunnel {
+                Some(plan) => ssh_steps(plan, &mut r),
+                None => network_steps(cfg, &mut r),
+            };
+            if !ready {
+                r.total_ms = ms(start);
+                return r;
+            }
+        }
         DbKind::Sqlite => file_step(cfg, &mut r),
         DbKind::Odbc => {}
     }
@@ -152,6 +164,7 @@ fn probe_sql(cfg: &ConnConfig) -> Option<&'static str> {
         DbKind::Informix if cfg.database.trim().is_empty() => Some("SELECT 1 FROM sysmaster:systables WHERE tabid = 1"),
         DbKind::Informix => Some("SELECT 1 FROM systables WHERE tabid = 1"),
         DbKind::Odbc => None,
+        DbKind::Mongo => Some("db.runCommand({ ping: 1 })"),
     }
 }
 
@@ -160,6 +173,7 @@ fn default_port(cfg: &ConnConfig) -> u16 {
         DbKind::Postgres => 5432,
         DbKind::Mysql => 3306,
         DbKind::Mssql => 1433,
+        DbKind::Mongo => crate::mongo::DEFAULT_PORT,
         DbKind::Informix if cfg.informix_mode == "drda" => 9089,
         _ => 9088,
     }
@@ -183,6 +197,7 @@ fn login_detail(cfg: &ConnConfig, route: &str) -> String {
             DbKind::Sqlite => "SQLite embebido".into(),
             DbKind::Odbc => "ODBC".into(),
             DbKind::Informix => String::new(),
+            DbKind::Mongo => "MongoDB nativo".into(),
         }
     };
     [who, how].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ")

@@ -754,7 +754,7 @@ impl Guarded {
             self.settings |= e.settings;
         }
         // Los drivers que siguen la transacción en modo automático lo dicen mejor que el texto.
-        if matches!(self.kind, DbKind::Mssql | DbKind::Postgres | DbKind::Mysql | DbKind::Sqlite) {
+        if matches!(self.kind, DbKind::Mssql | DbKind::Postgres | DbKind::Mysql | DbKind::Sqlite | DbKind::Mongo) {
             self.tx_maybe = false;
         }
         self.in_tx = in_tx;

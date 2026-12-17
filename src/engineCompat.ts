@@ -8,7 +8,7 @@ import type { EngineTag } from "./libraryModel";
 import type { DbKind } from "./types";
 
 /** Engines in the order badges show them. */
-const ORDER: DbKind[] = ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc"];
+const ORDER: DbKind[] = ["postgres", "mysql", "mssql", "sqlite", "informix", "mongo", "odbc"];
 
 const KIND_LABELS: Record<DbKind, string> = {
   postgres: "PostgreSQL",
@@ -16,6 +16,7 @@ const KIND_LABELS: Record<DbKind, string> = {
   mssql: "SQL Server",
   sqlite: "SQLite",
   informix: "Informix",
+  mongo: "MongoDB",
   odbc: "ODBC",
 };
 
@@ -217,7 +218,7 @@ export function guessText(guess: EngineGuess, kind?: DbKind): string {
 
 // ---------------------------------------------------------------- features per engine
 
-export type Feature = "plan" | "analyze" | "er" | "activity" | "schemaCompare" | "dataCompare" | "mcp";
+export type Feature = "plan" | "analyze" | "er" | "activity" | "schemaCompare" | "dataCompare" | "mcp" | "sqlGen" | "testData" | "transactions";
 
 /**
  * Where each feature works. One table: menus, toolbar buttons and the palette grey out what is not here, with
@@ -226,6 +227,8 @@ export type Feature = "plan" | "analyze" | "er" | "activity" | "schemaCompare" |
  * - analyze: the real plan, only PostgreSQL and MariaDB (checked again per server, see canAnalyze in state.ts).
  * - er, schemaCompare: need the catalog's tables and foreign keys in the explorer (generic ODBC lists tables only).
  * - activity: the server's sessions (SQLite has no server; generic ODBC no common view of them).
+ * - sqlGen, testData, transactions: SQL engines only. MongoDB has no SQL to generate, no typed columns to fill and
+ *   no manual transactions in its sessions (the console's Auto/Manual switch is hidden there).
  */
 export const FEATURE_SUPPORT: Record<Feature, { label: string; engines: DbKind[] }> = {
   plan: { label: "Plan de ejecución", engines: ["postgres", "mysql", "mssql", "sqlite"] },
@@ -234,7 +237,10 @@ export const FEATURE_SUPPORT: Record<Feature, { label: string; engines: DbKind[]
   activity: { label: "Actividad del servidor", engines: ["postgres", "mysql", "mssql", "informix"] },
   schemaCompare: { label: "Comparar esquemas", engines: ["postgres", "mysql", "mssql", "sqlite", "informix"] },
   dataCompare: { label: "Comparar datos", engines: ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc"] },
-  mcp: { label: "Herramientas MCP", engines: ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc"] },
+  mcp: { label: "Herramientas MCP", engines: ["postgres", "mysql", "mssql", "sqlite", "informix", "mongo", "odbc"] },
+  sqlGen: { label: "Generar SQL", engines: ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc"] },
+  testData: { label: "Datos de prueba", engines: ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc"] },
+  transactions: { label: "Transacciones manuales", engines: ["postgres", "mysql", "mssql", "sqlite", "informix", "odbc"] },
 };
 
 /** null when `feature` works on `kind` (or there is no connection to judge by), else «No disponible en <motor>». */
@@ -245,4 +251,9 @@ export function unsupportedReason(feature: Feature, kind: DbKind | undefined, se
   // MySQL proper reads no analyzed plan; MariaDB does (same connection kind).
   if (feature === "analyze" && kind === "mysql" && serverInfo && !/mariadb/i.test(serverInfo)) return "No disponible en MySQL (sí en MariaDB)";
   return null;
+}
+
+/** A document database (MongoDB): statements are mongosh-style, not SQL. */
+export function isDocumentEngine(kind: DbKind | undefined): boolean {
+  return kind === "mongo";
 }

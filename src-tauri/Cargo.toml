@@ -66,6 +66,7 @@ getrandom = "0.4"
 tauri-plugin-single-instance = "2"
 # Desktop notification when a long query ends while Celer is in the background (Ajustes › Avisos, src/lib.rs)
 tauri-plugin-notification = "2"
+mongodb = { version = "3", features = ["sync"] }
 
 # tiberius with the server's INFO messages (PRINT, low-severity RAISERROR) exposed: vendor/tiberius/PATCHES.md
 [patch.crates-io]

@@ -1906,6 +1906,11 @@ fn tunnelled_engines(s: &[(String, String)]) -> Vec<Tunnelled> {
     if let Some((cfg, _)) = informix_jdbc_cfg() {
         add("Informix JDBC", cfg, &format!("{}:9088", get(s, "ifx")), 9088, "SELECT 1 FROM systables WHERE tabid = 1");
     }
+    if mongo_cfg().is_some() && !get(s, "mongo").is_empty() {
+        // Through the tunnel the connection names host and port (a URI's hosts are not the bastion's view).
+        let cfg = ConnConfig { kind: DbKind::Mongo, user: "celer".into(), password: Some("celer".into()), database: "celer".into(), encryption: "disable".into(), ..Default::default() };
+        add("MongoDB", cfg, &get(s, "mongo"), 27017, "db.runCommand({ ping: 1 })");
+    }
     out.retain(|t| !t.cfg.host.is_empty());
     out
 }
@@ -4825,3 +4830,248 @@ fn testdata_odbc_mysql() {
     testdata_suite(d.as_mut(), &open, "odbc", TD_MY_DDL, &td_target(db, "", &[]), &cleanup);
 }
 
+
+// ───────────────────────────────────────────────────────────────── MongoDB
+//   CELER_MONGO_TEST="mongodb://celer:celer@localhost:27027/celer?authSource=admin" (dev/wsl/engines.sh), seeded by
+//   dev/seed-mongo.js: customers (3), events (200,000, nested fields and arrays), the view vip_customers, validated.
+
+fn mongo_cfg() -> Option<ConnConfig> {
+    let uri = std::env::var("CELER_MONGO_TEST").ok()?;
+    Some(ConnConfig { kind: DbKind::Mongo, name: "mongo-test".into(), odbc_conn_str: uri, encryption: "disable".into(), ..Default::default() })
+}
+
+fn mongo(read_only: bool) -> Option<crate::mongo::MongoDriver> {
+    let cfg = ConnConfig { read_only, ..mongo_cfg()? };
+    Some(crate::mongo::MongoDriver::connect(cfg).expect("conectar a MongoDB"))
+}
+
+fn names(nodes: &[crate::model::MetaNode]) -> Vec<String> {
+    nodes.iter().map(|n| n.name.clone()).collect()
+}
+
+/// Driver, statements, types, paging over 200k documents, metadata, DDL, completion, CRUD and edits by _id.
+#[test]
+fn mongo_engine() {
+    let Some(mut d) = mongo(false) else { return };
+    let _guard = watchdog("mongo_engine", 300);
+    let info = d.server_info().unwrap();
+    assert!(info.starts_with("MongoDB 8"), "{info}");
+    assert_eq!(d.current_database().unwrap(), "celer");
+    assert!(d.databases().unwrap().contains(&"celer".to_string()));
+
+    // Explorer: databases → folders → collections / views → fields and indexes.
+    assert!(names(&d.children(&[]).unwrap()).contains(&"celer".to_string()));
+    let folders = d.children(&["celer".into()]).unwrap();
+    assert_eq!(folders.iter().map(|n| n.path.last().unwrap().as_str()).collect::<Vec<_>>(), ["collections", "views"]);
+    let colls = d.children(&["celer".into(), "collections".into()]).unwrap();
+    let events = colls.iter().find(|n| n.name == "events").expect("events");
+    assert_eq!((events.kind.as_str(), events.detail.as_deref()), ("collection", Some("200.000")));
+    assert_eq!(events.obj.as_ref().unwrap().kind, "collection");
+    let views = d.children(&["celer".into(), "views".into()]).unwrap();
+    assert_eq!(names(&views), ["vip_customers"]);
+    let fields = d.children(&["celer".into(), "collections".into(), "customers".into()]).unwrap();
+    assert_eq!((fields[0].name.as_str(), fields[0].kind.as_str()), ("_id", "pkcolumn"));
+    let address = fields.iter().find(|n| n.name == "address").unwrap();
+    assert!(address.detail.as_deref().unwrap().starts_with("object"), "{address:?}");
+    let indexes_folder = fields.last().unwrap();
+    assert_eq!(indexes_folder.kind, "folder");
+    let indexes = d.children(&indexes_folder.path).unwrap();
+    let email = indexes.iter().find(|n| n.name == "email_1").expect("email_1");
+    assert!(email.detail.as_deref().unwrap().contains("único"), "{email:?}");
+    let ev_fields = d.children(&["celer".into(), "collections".into(), "events".into()]).unwrap();
+    assert!(ev_fields.iter().any(|n| n.name == "items" && n.detail.as_deref() == Some("array")), "{ev_fields:?}");
+
+    let customers = ObjectRef::new("celer", "", "customers", "collection");
+    let cols = d.table_columns(&customers).unwrap();
+    assert!(cols[0].primary_key && cols[0].name == "_id" && cols[0].type_name == "objectId");
+    let email_col = cols.iter().find(|c| c.name == "email").unwrap();
+    assert!(email_col.nullable && email_col.kind == ColKind::Text);
+    assert_eq!(cols.iter().find(|c| c.name == "since").unwrap().kind, ColKind::Date);
+    assert_eq!(d.qualified_name(&customers), "db.customers");
+    assert_eq!(d.qualified_name(&ObjectRef::new("other", "", "a b", "collection")), "db.getSiblingDB(\"other\").getCollection(\"a b\")");
+
+    // DDL as mongosh commands: indexes, validator, view pipeline.
+    let ddl = d.ddl(&customers).unwrap();
+    assert!(ddl.contains("db.createCollection(\"customers\")") && ddl.contains("db.customers.createIndex({\"email\":1}"), "{ddl}");
+    let ddl = d.ddl(&ObjectRef::new("celer", "", "validated", "collection")).unwrap();
+    assert!(ddl.contains("$jsonSchema"), "{ddl}");
+    let ddl = d.ddl(&ObjectRef::new("celer", "", "vip_customers", "view")).unwrap();
+    assert!(ddl.contains("db.createView(\"vip_customers\", \"customers\", [{\"$match\""), "{ddl}");
+    let comp = d.completion("celer").unwrap();
+    let c = comp.tables.iter().find(|t| t.name == "customers").unwrap();
+    assert!(c.columns.contains(&"email".to_string()) && c.columns[0] == "_id");
+
+    // Queries: filter, projection, sort; types; nested values as JSON.
+    let (cols, rows) = all_rows(&mut d, "db.customers.find({ age: { $gte: 30 } }, { name: 1 }).sort({ name: 1 })");
+    assert_eq!(cols.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["_id", "name"]);
+    assert_eq!(rows.iter().map(|r| txt(&r[1])).collect::<Vec<_>>(), ["Ana", "Luis"]);
+    let rs = result_set(&mut d, "db.customers.findOne({ name: 'Ana' })");
+    let at = |name: &str| rs.columns.iter().position(|c| c.name == name).unwrap();
+    assert_eq!(txt(&rs.rows[0][at("_id")]), "65a1b2c3d4e5f60718293a01");
+    assert_eq!(txt(&rs.rows[0][at("since")]), "2024-01-31 10:00:00");
+    assert_eq!(rs.columns[at("since")].kind, ColKind::Date);
+    assert_eq!(txt(&rs.rows[0][at("address")]), r#"{"city":"Madrid","zip":"28001"}"#);
+    assert_eq!(rs.columns[at("tags")].kind, ColKind::Other);
+    assert!(matches!(rs.rows[0][at("vip")], Cell::Bool(true)) && matches!(rs.rows[0][at("age")], Cell::Int(31)));
+    let rs = result_set(&mut d, "db.customers.find({ _id: ObjectId('65a1b2c3d4e5f60718293a02') })");
+    assert_eq!(txt(&rs.rows[0][rs.columns.iter().position(|c| c.name == "balance").unwrap()]), "10.50");
+    assert_eq!(scalar(&mut d, "db.events.countDocuments({ kind: 'buy' })"), "50000");
+    assert_eq!(scalar(&mut d, "db.events.find({ 'user.country': 'PT' }).count()"), "66667");
+    assert_eq!(all_rows(&mut d, "db.events.distinct('kind')").1.len(), 4);
+    let (_, groups) = all_rows(&mut d, "db.events.aggregate([{ $group: { _id: '$kind', n: { $sum: 1 } } }, { $sort: { _id: 1 } }])");
+    assert_eq!(groups.iter().map(|r| format!("{}={}", txt(&r[0]), txt(&r[1]))).collect::<Vec<_>>(), ["buy=50000", "click=50000", "login=50000", "view=50000"]);
+
+    // Paging: 200,000 documents through fetch, in order, none lost or repeated.
+    let t0 = Instant::now();
+    let out = d.execute("db.events.find({}, { kind: 1 }).sort({ _id: 1 })", 1000).unwrap();
+    assert!(out.results[0].has_more && out.results[0].rows.len() == 1000);
+    let mut n = out.results[0].rows.len() as i64;
+    let mut last = txt(&out.results[0].rows[999][0]);
+    loop {
+        let f = d.fetch(5000).unwrap();
+        if let Some(r) = f.rows.last() {
+            assert_eq!(txt(&f.rows[0][0]).parse::<i64>().unwrap(), last.parse::<i64>().unwrap() + 1);
+            last = txt(&r[0]);
+        }
+        n += f.rows.len() as i64;
+        if !f.has_more {
+            break;
+        }
+    }
+    println!("mongo: 200.000 documentos en {:?}", t0.elapsed());
+    assert_eq!((n, last.as_str()), (200_000, "199999"));
+    assert!(d.fetch(10).is_err(), "the cursor is closed at its end");
+    // A second open result in one script is cut, the first stays open; a new statement closes it.
+    let out = d.execute("db.events.find().sort({ _id: 1 }); db.events.countDocuments({}); db.events.find()", 10).unwrap();
+    assert_eq!(out.results.len(), 3);
+    assert!(out.results[0].has_more && !out.results[2].has_more && out.messages.iter().any(|m| m.contains("cortado")), "{:?}", out.messages);
+    assert_eq!(txt(&d.fetch(5).unwrap().rows[0][0]), "10");
+    d.execute("db.customers.find()", 10).unwrap();
+    assert!(d.fetch(10).is_err());
+
+    // use, show.
+    d.execute("use admin", 10).unwrap();
+    assert_eq!(d.current_database().unwrap(), "admin");
+    d.use_database("celer").unwrap();
+    assert!(all_rows(&mut d, "show collections").1.iter().any(|r| txt(&r[0]) == "events"));
+    assert!(d.execute("db.customers.find({ name: }", 10).is_err());
+    assert!(d.execute("db.customers.mapReduce()", 10).is_err());
+
+    // CRUD and the grid's edits by _id.
+    let _ = d.execute("db.celer_tmp.drop()", 1);
+    let out = d.execute("db.celer_tmp.insertOne({ _id: ObjectId('65a1b2c3d4e5f60718293aff'), name: 'x', n: 1 })", 1).unwrap();
+    assert_eq!(out.results[0].rows_affected, Some(1));
+    let out = d.execute("db.celer_tmp.insertMany([{ name: 'a', n: 2 }, { name: 'b', n: 3 }, { name: 'c', n: 4, sub: { k: [1, 2] } }])", 1).unwrap();
+    assert_eq!(out.results[0].rows_affected, Some(3));
+    let out = d.execute("db.celer_tmp.updateOne({ _id: ObjectId('65a1b2c3d4e5f60718293aff') }, { $set: { name: 'edited', when: ISODate('2026-12-01T00:00:00Z') } })", 1).unwrap();
+    assert_eq!(out.results[0].rows_affected, Some(1));
+    assert_eq!(scalar(&mut d, "db.celer_tmp.find({ name: 'edited' }, { _id: 0, when: 1 })"), "2026-12-01 00:00:00");
+    assert_eq!(d.execute("db.celer_tmp.updateMany({ n: { $gte: 2 } }, { $inc: { n: 10 } })", 1).unwrap().results[0].rows_affected, Some(3));
+    assert_eq!(d.execute("db.celer_tmp.replaceOne({ name: 'a' }, { name: 'A', n: 0 })", 1).unwrap().results[0].rows_affected, Some(1));
+    assert!(d.execute("db.celer_tmp.updateOne({}, { name: 'no operators' })", 1).is_err());
+    d.execute("db.celer_tmp.createIndex({ name: 1, n: -1 }, { unique: true })", 1).unwrap();
+    assert!(all_rows(&mut d, "db.celer_tmp.getIndexes()").1.len() == 2);
+    assert!(d.execute("db.celer_tmp.insertOne({ name: 'A', n: 0 })", 1).unwrap_err().to_string().contains("E11000"));
+    d.execute("db.celer_tmp.dropIndex('name_1_n_-1')", 1).unwrap();
+    assert_eq!(d.execute("db.celer_tmp.deleteOne({ _id: ObjectId('65a1b2c3d4e5f60718293aff') })", 1).unwrap().results[0].rows_affected, Some(1));
+    assert_eq!(d.execute("db.celer_tmp.deleteMany({})", 1).unwrap().results[0].rows_affected, Some(3));
+    d.execute("db.celer_tmp.drop()", 1).unwrap();
+    assert!(!d.collection_names_for_test("celer").contains(&"celer_tmp".to_string()));
+    assert!(d.ping().is_ok());
+}
+
+/// A JSON export writes whole documents in Extended JSON (nested values, ObjectId, dates, Decimal128 kept); a column
+/// of int and long values is a long column, so the viewer's edit keeps a NumberLong a long; the structure lists every
+/// field but _id as optional, with a mixed number type as its widest type.
+#[test]
+fn mongo_export_and_types() {
+    let Some(mut d) = mongo(false) else { return };
+    let _guard = watchdog("mongo_export_and_types", 300);
+    // Eva as seed-mongo.js has her (an edit made by hand in the viewer may have changed her).
+    d.execute("db.customers.updateOne({ _id: ObjectId('65a1b2c3d4e5f60718293a03') }, { $set: { name: 'Eva', age: NumberLong(28) } })", 1).unwrap();
+    let path = std::env::temp_dir().join(format!("celer-mongo-export-{}.json", std::process::id()));
+    let o = crate::export::ExportOptions { format: "json".into(), path: path.to_string_lossy().into(), ..Default::default() };
+    let n = crate::export::export(&mut d, "db.customers.find({}).sort({ _id: 1 })", &o, DbKind::Mongo, &|_| {}, &|| false).unwrap();
+    assert_eq!(n, 3);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let docs: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+    assert_eq!(docs[0]["address"]["city"], "Madrid", "{text}");
+    assert_eq!(docs[0]["tags"], serde_json::json!(["a", "b"]));
+    assert_eq!(docs[0]["_id"]["$oid"], "65a1b2c3d4e5f60718293a01");
+    assert_eq!(docs[0]["since"]["$date"], "2024-01-31T10:00:00Z");
+    assert_eq!(docs[1]["balance"]["$numberDecimal"], "10.50");
+    assert!(docs[2].get("email").is_none(), "a missing field stays missing: {text}");
+    // The flag is the export's only: a later query is a grid again.
+    assert!(all_rows(&mut d, "db.customers.find({})").0.len() > 1);
+
+    let (cols, _) = all_rows(&mut d, "db.customers.find({})");
+    assert_eq!(cols.iter().find(|c| c.name == "age").unwrap().type_name, "long");
+    d.execute("db.celer_tmp_types.insertOne({ _id: 1, age: NumberLong(28) })", 1).unwrap();
+    d.execute("db.celer_tmp_types.updateOne({ _id: 1 }, { $set: { age: NumberLong(\"29\") } })", 1).unwrap();
+    let (_, rows) = all_rows(&mut d, "db.celer_tmp_types.aggregate([{ $project: { t: { $type: '$age' } } }])");
+    assert!(matches!(&rows[0][1], Cell::Text(t) if t == "long"), "{rows:?}");
+    d.execute("db.celer_tmp_types.drop()", 1).unwrap();
+
+    let obj = crate::model::ObjectRef::new("celer", "", "events", "collection");
+    let fields = d.table_columns(&obj).unwrap();
+    let score = fields.iter().find(|c| c.name == "score").unwrap();
+    assert_eq!((score.type_name.as_str(), score.nullable), ("double", true), "{score:?}");
+    assert!(!fields.iter().find(|c| c.name == "_id").unwrap().nullable);
+}
+
+/// A read-only connection refuses every write (driver and the core's check) and still reads; the MCP filter only
+/// lets single reads through.
+#[test]
+fn mongo_read_only() {
+    let Some(mut d) = mongo(true) else { return };
+    let cfg = ConnConfig { read_only: true, ..mongo_cfg().unwrap() };
+    for sql in [
+        "db.customers.insertOne({ x: 1 })",
+        "db.customers.find(); db.customers.deleteMany({})",
+        "db.customers.aggregate([{ $out: 'copy' }])",
+        "db.runCommand({ drop: 'customers' })",
+        "db.customers.createIndex({ x: 1 })",
+        "db.dropDatabase()",
+    ] {
+        let e = d.execute(sql, 10).unwrap_err().to_string();
+        assert!(e.contains("solo lectura"), "{sql}: {e}");
+        assert!(crate::check_read_only(&cfg, sql).is_err(), "{sql}");
+    }
+    assert_eq!(scalar(&mut d, "db.customers.countDocuments({})"), "3");
+    assert!(crate::check_read_only(&cfg, "db.customers.find({ name: 'Ana' })").is_ok());
+    assert!(crate::mcp::check_read_query("db.customers.find()", DbKind::Mongo).is_ok());
+    assert!(crate::mcp::check_read_query("db.customers.updateOne({}, { $set: { a: 1 } })", DbKind::Mongo).is_err());
+    assert!(crate::mcp::check_write_statement("db.customers.deleteOne({})", DbKind::Mongo).is_err());
+}
+
+/// Cancel and the core's deadline stop a slow query on the server (killOp by the session's comment), and the
+/// session answers again.
+#[test]
+fn mongo_cancel() {
+    let Some(mut d) = mongo(false) else { return };
+    let _guard = watchdog("mongo_cancel", 120);
+    let slow = "db.events.find({ $where: 'sleep(10) || false' })";
+    let cancel = d.canceller();
+    let t = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(800));
+        cancel();
+    });
+    let t0 = Instant::now();
+    let r = d.execute(slow, 10);
+    t.join().unwrap();
+    let e = r.err().map(|e| e.to_string()).unwrap_or_default();
+    assert_eq!(e, "Consulta cancelada");
+    assert!(t0.elapsed() < Duration::from_secs(15), "cancelar tardó {:?}", t0.elapsed());
+    assert_eq!(scalar(&mut d, "db.customers.countDocuments({})"), "3");
+    let t0 = Instant::now();
+    let cancel = d.canceller();
+    let r = crate::session::with_deadline(cancel, 2, || d.execute(slow, 10));
+    assert_eq!(r.err().as_deref(), Some(crate::session::timeout_error(2).as_str()));
+    assert!(t0.elapsed() < Duration::from_secs(17), "el tiempo máximo tardó {:?}", t0.elapsed());
+    assert_eq!(scalar(&mut d, "db.customers.countDocuments({})"), "3");
+    // No operation of the session is left running on the server.
+    std::thread::sleep(Duration::from_millis(500));
+    let left = d.execute("db.getSiblingDB('admin').aggregate([{ $currentOp: {} }, { $match: { 'command.filter.$where': { $exists: true } } }])", 10).unwrap();
+    assert!(left.results[0].rows.is_empty(), "{:?}", left.results[0].rows);
+}

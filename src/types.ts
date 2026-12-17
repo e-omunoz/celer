@@ -33,7 +33,7 @@ export interface FetchOutput {
   messages?: string[];
 }
 
-export type DbKind = "postgres" | "mysql" | "mssql" | "sqlite" | "informix" | "odbc";
+export type DbKind = "postgres" | "mysql" | "mssql" | "sqlite" | "informix" | "mongo" | "odbc";
 
 export const ENGINES: { kind: DbKind; label: string; hint: string; port: number | null; user: string; color: string }[] = [
   { kind: "postgres", label: "PostgreSQL", hint: "Nativo · también CockroachDB, Timescale, Supabase", port: 5432, user: "postgres", color: "#336791" },
@@ -41,6 +41,7 @@ export const ENGINES: { kind: DbKind; label: string; hint: string; port: number 
   { kind: "mssql", label: "SQL Server", hint: "TDS nativo · autenticación SQL y Windows", port: 1433, user: "sa", color: "#CC2927" },
   { kind: "sqlite", label: "SQLite", hint: "Embebido · un fichero o en memoria", port: null, user: "", color: "#4F8FBF" },
   { kind: "informix", label: "Informix", hint: "JDBC o Client SDK (SQLI), IBM CLI (DRDA)", port: 9088, user: "informix", color: "#4B6EAF" },
+  { kind: "mongo", label: "MongoDB", hint: "Nativo · documentos, URI mongodb:// o mongodb+srv://", port: 27017, user: "", color: "#47A248" },
   { kind: "odbc", label: "ODBC", hint: "Cualquier origen de datos ODBC", port: null, user: "", color: "#7C8796" },
 ];
 
@@ -481,7 +482,7 @@ export function emptyConn(kind: DbKind = "sqlite"): ConnConfig {
     password: "",
     savePassword: true,
     integratedAuth: false,
-    encryption: kind === "mssql" ? "required" : "login",
+    encryption: kind === "mssql" ? "required" : kind === "mongo" ? "disable" : "login",
     trustCert: true,
     informixMode: "auto",
     odbcConnStr: "",

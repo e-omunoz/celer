@@ -8,6 +8,7 @@
 #   MariaDB 11.4    localhost:33307  root/celer, celer/celer
 #   SQL Server 2022 localhost:1433   sa/Celer_Test_2026!
 #   Informix        localhost:9088 (SQLI/JDBC), 9089 (DRDA)  informix/in4mix, server informix
+#   MongoDB 8       localhost:27027  celer/celer (authSource admin), database celer
 #   SSH bastion     localhost:2222   celer/celer, or the key ~/celer-drivers/ssh/id_ed25519 (engines.sh up makes it)
 #
 # The bastion (sshd) is the way to test SSH tunnels: from it the engines are celer-pg:5432, celer-mysql:3306,
@@ -59,6 +60,14 @@ services:
     volumes: [ifx-data:/opt/ibm/data]
     restart: unless-stopped
 
+  mongo:
+    image: mongo:8
+    container_name: celer-mongo
+    environment: { MONGO_INITDB_ROOT_USERNAME: celer, MONGO_INITDB_ROOT_PASSWORD: celer }
+    ports: ["27027:27017"]
+    volumes: [mongo-data:/data/db]
+    restart: unless-stopped
+
   sshd:
     build:
       context: .
@@ -82,3 +91,4 @@ volumes:
   mariadb-data:
   mssql-data:
   ifx-data:
+  mongo-data:

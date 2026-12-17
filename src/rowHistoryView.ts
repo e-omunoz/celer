@@ -9,6 +9,7 @@ const ENGINES: Record<DbKind, string> = {
   sqlite: "SQLite",
   odbc: "ODBC",
   informix: "Informix",
+  mongo: "MongoDB",
 };
 
 /**

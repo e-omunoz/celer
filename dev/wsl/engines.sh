@@ -24,6 +24,7 @@ wait_all() {
     for i in $(seq 1 60); do docker exec $c sh -c 'mysqladmin ping -uroot -pceler 2>/dev/null || mariadb-admin ping -uroot -pceler' >/dev/null 2>&1 && break; sleep 2; done
   done
   for i in $(seq 1 60); do docker exec celer-mssql /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 5; done
+  for i in $(seq 1 60); do docker exec celer-mongo mongosh --quiet -u celer -p celer --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1 && break; sleep 2; done
   for i in $(seq 1 90); do docker exec celer-ifx bash -lc "echo 'SELECT COUNT(*) FROM systables' | dbaccess sysmaster -" >/dev/null 2>&1 && break; sleep 5; done
 }
 
@@ -42,12 +43,14 @@ seed() {
   # The CDC API's database (row history, src-tauri/src/rowhistory.rs), as a DBA creates it once.
   docker exec celer-ifx bash -lc "echo 'SELECT 1 FROM sysmaster:sysdatabases WHERE name = \"syscdcv1\"' | dbaccess sysmaster - 2>&1 | grep -q '1 row' || dbaccess - \$INFORMIXDIR/etc/syscdcv1.sql >/dev/null 2>&1"
   docker exec -i celer-ifx bash -lc "dbaccess - -" < dev/seed-informix.sql
+  docker exec -i celer-mongo mongosh --quiet -u celer -p celer --authenticationDatabase admin < dev/seed-mongo.js
 }
 
 engine_env() {
   local ifx_ip; ifx_ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' celer-ifx)
   export CELER_PG_TEST="host=localhost port=15432 user=celer password=celer dbname=celer"
   export CELER_MSSQL_TEST="host=localhost port=1433 user=sa password=$MSSQL_PASSWORD"
+  export CELER_MONGO_TEST="mongodb://celer:celer@localhost:27027/celer?authSource=admin"
   export CELER_INFORMIX_TEST="host=localhost port=9089 user=informix password=in4mix database=celer"
   export CELER_INFORMIX_JDBC_TEST="host=$ifx_ip port=9088 user=informix password=in4mix database=celer server=informix proxied=localhost"
   # IBM's CLI driver links libxml2.so.2; Ubuntu 26.04 ships only libxml2.so.16 (a different ABI). $D/compat gets the
@@ -75,7 +78,7 @@ engine_env() {
   # a stuck CDC reader is moved on with log switches instead (#216).
   export CELER_REQUIRE_BRIDGE=1 CELER_NODE=node CELER_INFORMIX_CONTAINER=celer-ifx
   # SSH tunnels (engine_tests.rs ssh_tunnel_*): the bastion, and each engine as only the bastion sees it.
-  export CELER_SSH_TEST="host=localhost port=2222 user=celer password=celer key=$D/ssh/id_ed25519 container=celer-sshd pg=celer-pg:5432 mysql=celer-mysql:3306 mariadb=celer-mariadb:3306 mssql=celer-mssql:1433 ifx=celer-ifx"
+  export CELER_SSH_TEST="host=localhost port=2222 user=celer password=celer key=$D/ssh/id_ed25519 container=celer-sshd pg=celer-pg:5432 mysql=celer-mysql:3306 mariadb=celer-mariadb:3306 mssql=celer-mssql:1433 ifx=celer-ifx mongo=celer-mongo:27017"
 }
 
 case "${1:-status}" in

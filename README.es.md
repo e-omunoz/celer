@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>SQL veloz para cualquier base de datos.</b><br/>
-  Un cliente SQL de escritorio rápido y nativo para PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, Informix y ODBC,<br/>
+  Un cliente SQL de escritorio rápido y nativo para PostgreSQL, MySQL/MariaDB, SQL Server, SQLite, Informix, MongoDB y ODBC,<br/>
   con un editor que conoce tu esquema, un asistente de IA con permisos y una mascota que te hace compañía.
 </p>
 
@@ -215,6 +215,7 @@ pasar a Celer Setup, desinstala la copia MSI (tus datos se conservan) e instala 
 | SQL Server | nativo (TDS), autenticación de Windows | ✅ |
 | SQLite | embebido | ✅ |
 | Informix | JDBC (puente de Celer; Java y driver encontrados o descargados bajo demanda), Client SDK o IBM CLI | ✅ |
+| MongoDB | nativo (driver oficial): `mongodb://` / `mongodb+srv://` o campos, sentencias al estilo mongosh (sin JavaScript), documentos en rejilla | ✅ |
 | Cualquier origen ODBC | gestor de drivers ODBC | ✅ |
 | Oracle, Db2, DuckDB, ClickHouse, Snowflake… | — | previsto |
 
