@@ -1,4 +1,5 @@
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js";
+import { busy } from "../busy";
 import { shortcutLabel } from "../commands";
 import { saveToLibrary } from "../library";
 import { activeSql, activeTab, formatMs, gibEvent, gibName, gibShows, notify, openPalette, reducedMotion, runActive, saveGib, splashDone, state, type GibEvent } from "../state";
@@ -100,6 +101,44 @@ export function Companion() {
   const shown = () => gibShows("companion");
   createEffect(() => setBubbleOpen(shown() && bubble() !== null));
   onCleanup(() => setBubbleOpen(false));
+  /*
+   * A tip bubble never lies over your work: while one is open the window's main area gives up a strip at the bottom
+   * (--gib-reserve, App.css) as tall as the bubble stands above the status bar, so the grid, the results toolbar and the
+   * busy card move up instead of hiding under it. Quick reactions («¡Bien!») are small and brief: they do not shift
+   * the layout.
+   */
+  let tipEl: HTMLDivElement | undefined;
+  let reserveObserver: ResizeObserver | undefined;
+  const setReserve = (px: number) => document.documentElement.style.setProperty("--gib-reserve", `${Math.max(0, Math.round(px))}px`);
+  const measureReserve = () => {
+    const companion = tipEl?.parentElement;
+    if (!tipEl || !companion) return setReserve(0);
+    // offsetTop ignores the pop-in transform: the companion's top in the status bar plus the bubble's top in it.
+    setReserve(-(companion.offsetTop + tipEl.offsetTop) + 8);
+  };
+  createEffect(() => {
+    const open = bubble();
+    reserveObserver?.disconnect();
+    if (!open || open.kind === "ok" || !tipEl) return setReserve(0);
+    reserveObserver = new ResizeObserver(measureReserve);
+    reserveObserver.observe(tipEl);
+    measureReserve();
+  });
+  onCleanup(() => {
+    reserveObserver?.disconnect();
+    setReserve(0);
+  });
+  // A long operation on the active tab (Cargar todo, a reload) has its own card with Cancelar: a bubble he opened on
+  // his own steps aside, and a tip such as «pulsa Cargar todo» is out of date once the load is running anyway.
+  const activeBusy = () => {
+    const id = state.activeTabId;
+    return Boolean(id && busy[id]);
+  };
+  createEffect(on(activeBusy, (isBusy) => {
+    if (!isBusy || !bubble() || bubble()!.sticky) return;
+    window.clearTimeout(bubbleTimer);
+    setBubble(null);
+  }));
   // Anything at work: a query, a table loading, or the AI answering (he thinks along).
   const running = () => state.ai.running || state.tabs.some((tab) => (tab.kind === "sql" && tab.running) || (tab.kind === "table" && tab.loading));
 
@@ -137,6 +176,7 @@ export function Companion() {
     if (!shown()) return false;
     if (next.kind === "tip" && !prefs().tips) return false;
     if (bubble()?.sticky) return false;
+    if (activeBusy()) return false;
     const now = Date.now();
     if (budgeted && !budgetAllows(spent, now, prefs().frequency)) return false;
     if (budgeted) spent = spend(spent, now);
@@ -524,6 +564,7 @@ export function Companion() {
         <Show when={bubble()}>
           {(b) => (
             <div
+              ref={tipEl}
               class={`tip ${b().kind}`}
               role="status"
               // Reading it: it stays while the pointer is on it, and gives a moment after.

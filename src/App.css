@@ -869,7 +869,7 @@ kbd {
 .search-trigger:hover { border-color: var(--border-strong); color: var(--text-muted); }
 .search-trigger span { flex: 1; text-align: left; }
 
-.main { flex: 1; min-height: 0; display: flex; }
+.main { flex: 1; min-height: 0; display: flex; padding-bottom: var(--gib-reserve, 0px); transition: padding-bottom var(--motion-fast) var(--ease-out); }
 .stripe { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; background: var(--bg); border-right: 1px solid var(--border); }
 .stripe-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--text-faint); transition: background var(--motion-fast), color var(--motion-fast); }
 .stripe-btn:hover { background: var(--hover); color: var(--text); }
@@ -1143,9 +1143,10 @@ kbd {
 
 /* Busy overlay: Gib at work over the grid while a long operation runs; always cancellable when possible */
 .busy-overlay {
-  /* The column is at most the card's width and never wider than the pane: the card shrinks with a narrow results pane
+  /* The column is at most the card's width (in rem, so it grows with Tamaño de la interfaz) and never wider than the
+     pane: the card shrinks with a narrow results pane
      (a 100% width in an auto track would resolve against the card itself and keep it at full width). */
-  position: absolute; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 520px); place-content: center; padding: clamp(8px, 4%, 24px);
+  position: absolute; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 40rem); place-content: center; padding: clamp(8px, 4%, 24px);
   background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(2px);
   animation: busy-in var(--motion-slow) var(--ease-out);
 }
@@ -2212,7 +2213,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
    of him (64px of companion from the edge, plus the bar's own 12px), so «Revisar y guardar» stays whole and clickable. */
 .app:has(> .statusbar .companion) .changes-bar { padding-right: 76px; }
 .tip {
-  position: absolute; right: 8px; bottom: 46px; width: 290px; text-align: left; white-space: normal;
+  position: absolute; right: 8px; bottom: 46px; width: min(22.3rem, calc(100vw - 96px)); text-align: left; white-space: normal;
   background: var(--popover); color: var(--text); border: 1px solid var(--border);
   border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); padding: 12px 14px 10px; z-index: 45;
   animation: pop-in var(--motion-normal) var(--ease-out); transform-origin: bottom right;
