@@ -1063,6 +1063,9 @@ kbd {
 .tx-toggle button { height: 22px; padding: 0 8px; border-radius: var(--radius-xs); font-size: 0.8846rem; font-weight: 500; color: var(--text-muted); }
 .tx-toggle button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); }
 .ctx-pickers { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* A long connection name gives way before the database: «main» stays whole instead of «m…». */
+.ctx-pickers > .picker:first-child { flex: 0 6 auto; }
+.ctx-pickers > .picker + .picker { flex: none; }
 .picker {
   display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: var(--radius-sm);
   color: var(--text); font-size: 0.9615rem; font-weight: 500; max-width: 240px; min-width: 0; border: 1px solid transparent; overflow: hidden;
