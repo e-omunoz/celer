@@ -1671,6 +1671,8 @@ export function DataGrid(props: GridProps) {
       case "End":
         return move(ctrl ? { row: lastRow, col: lastCol } : { row: f.row, col: lastCol });
       case "Tab":
+        // Past the last cell (or before the first) Tab leaves the grid: a keyboard user is never trapped in it.
+        if (event.shiftKey ? f.row === 0 && f.col === 0 : f.row >= lastRow && f.col === lastCol) return;
         event.preventDefault();
         setCursor(event.shiftKey ? { row: f.col === 0 ? f.row - 1 : f.row, col: f.col === 0 ? lastCol : f.col - 1 } : { row: f.col === lastCol ? f.row + 1 : f.row, col: f.col === lastCol ? 0 : f.col + 1 });
         return;

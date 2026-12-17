@@ -1131,7 +1131,9 @@ kbd {
 .grid-canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
 .grid-scroll { position: absolute; inset: 0; overflow: auto; }
 .grid-sizer { pointer-events: none; }
+/* Focused from the keyboard the grid shows a ring (drawn over its canvas) until, and while, its cell cursor shows. */
 .grid:focus-visible { outline: none; }
+.grid:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 3; box-shadow: inset 0 0 0 2px var(--focus-ring); pointer-events: none; }
 .grid-empty { position: absolute; left: 0; right: 0; top: 52px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; color: var(--text-faint); pointer-events: none; }
 
 /* Busy overlay: Gib at work over the grid while a long operation runs; always cancellable when possible */
