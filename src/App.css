@@ -1545,12 +1545,16 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
   width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 48px); display: flex; flex-direction: column;
   background: var(--popover); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-lg);
   padding: 18px 20px 18px; animation: dialog-in var(--motion-slow) var(--ease-out);
+  /* Taller than the window (a small window, a large Tamaño de la interfaz): the dialog scrolls and its footer stays
+     pinned to the bottom, so the buttons are always reachable. Dialogs with their own scrolling body are unaffected. */
+  overflow-y: auto; overscroll-behavior: contain;
 }
 .dialog.wide { width: min(860px, calc(100vw - 32px)); }
 .dialog.small { width: min(420px, calc(100vw - 32px)); }
 .dialog > header { display: flex; align-items: center; gap: 8px; margin: -4px -6px 12px 0; }
 .dialog h2 { margin: 0; flex: 1; font-size: 1.1538rem; font-weight: 600; letter-spacing: -0.005em; }
 .dialog footer { display: flex; align-items: center; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.dialog > footer { position: sticky; bottom: -18px; z-index: 2; margin: 8px 0 -18px; padding: 10px 0 18px; background: var(--popover); }
 .dialog-lead { margin: 0 0 12px; color: var(--text-muted); line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 /* Reportar / Sugerir */
 .report { height: min(700px, calc(100vh - 48px)); }
