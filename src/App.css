@@ -2305,7 +2305,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 }
 .tip::after { content: ""; position: absolute; right: 22px; bottom: -6px; width: 10px; height: 10px; background: var(--popover); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); transform: rotate(45deg); }
 .tip.warn { border-color: color-mix(in srgb, var(--warning) 45%, var(--border)); }
-.tip.ok { width: auto; min-width: 140px; }
+/* Short words size to their text, up to the width of a tip: the greeting is two lines, not a 140 px column five lines tall
+   (inside the narrow companion «auto» shrank it to its minimum), so it moves the results up less. */
+.tip.ok { width: max-content; min-width: 140px; max-width: min(22.3rem, calc(100vw - 96px)); }
 .tip.ok .tip-actions { display: none; }
 .tip p { margin: 0 0 10px; font-size: 0.9615rem; line-height: 1.5; }
 .tip.ok p { margin: 0; }
