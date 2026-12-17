@@ -3161,7 +3161,8 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-loader="orbit"] .splash-mover { position: relative; }
 :root[data-loader="orbit"] .splash-mover::before,
 :root[data-loader="orbit"] .splash-mover::after { content: ""; position: absolute; inset: -26px; border-radius: 50%; pointer-events: none; transition: opacity var(--motion-fast); }
-:root[data-loader="orbit"] .splash-mover::before { border: 1px dashed color-mix(in srgb, var(--fx-1) 35%, transparent); animation: spin calc(14s * var(--motion-scale)) linear infinite; }
+/* The ring is drawn in the effect colour pulled towards the text colour, so it reads on white as well as on black. */
+:root[data-loader="orbit"] .splash-mover::before { border: 2px dashed color-mix(in srgb, color-mix(in srgb, var(--fx-1) 55%, var(--text)) 80%, transparent); animation: spin calc(14s * var(--motion-scale)) linear infinite; }
 :root[data-loader="orbit"] .splash-mover::after { background: radial-gradient(circle at 50% 0, var(--fx-1) 0 4px, transparent 5px), radial-gradient(circle at 50% 100%, var(--fx-2) 0 3px, transparent 4px); animation: spin calc(2.6s * var(--motion-scale) * var(--fx-loader-speed, 1)) linear infinite; }
 :root[data-loader="orbit"] .splash.leaving .splash-mover::before,
 :root[data-loader="orbit"] .splash.leaving .splash-mover::after { opacity: 0; }
