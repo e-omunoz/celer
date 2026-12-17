@@ -1975,10 +1975,12 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-s-state.err { color: var(--danger); }
 
 .format-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 14px; }
-.format-card { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--radius-lg); border: 1px solid var(--border); text-align: left; transition: border-color var(--motion-fast); }
-.format-card:hover:not(:disabled) { border-color: var(--border-strong); }
+/* A card reads as one on every theme: its fill and border are mixed from the text colour over the dialog, not the
+   theme's border token (on some dark themes that is barely different from the dialog). */
+.format-card { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--radius-lg); border: 1px solid color-mix(in srgb, var(--text) 20%, var(--popover)); background: color-mix(in srgb, var(--text) 4%, var(--popover)); text-align: left; transition: border-color var(--motion-fast); }
+.format-card:hover:not(:disabled) { border-color: color-mix(in srgb, var(--text) 38%, var(--popover)); }
 .format-card.on { border-color: var(--accent); background: var(--accent-soft); }
-.format-card:disabled { opacity: 0.4; }
+.format-card:disabled { opacity: 0.4; border-style: dashed; background: transparent; }
 .format-card small { color: var(--text-faint); font-size: 0.8462rem; line-height: 1.3; }
 .export-progress { display: flex; align-items: center; gap: 8px; color: var(--text-muted); margin-top: 10px; font-variant-numeric: tabular-nums; }
 .about { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 8px 0 4px; }
