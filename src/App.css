@@ -1115,16 +1115,23 @@ kbd {
 
 /* Busy overlay: Gib at work over the grid while a long operation runs; always cancellable when possible */
 .busy-overlay {
-  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
+  /* The column is at most the card's width and never wider than the pane: the card shrinks with a narrow results pane
+     (a 100% width in an auto track would resolve against the card itself and keep it at full width). */
+  position: absolute; inset: 0; z-index: 30; display: grid; grid-template-columns: minmax(0, 520px); place-content: center; padding: clamp(8px, 4%, 24px);
   background: color-mix(in srgb, var(--surface) 72%, transparent); backdrop-filter: blur(2px);
   animation: busy-in var(--motion-slow) var(--ease-out);
 }
 .busy-card {
-  display: flex; align-items: center; gap: 16px; width: min(520px, 100%); padding: 16px 20px 16px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px 16px; min-width: 0; padding: 16px 20px 16px 14px;
   background: var(--popover); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
 }
 .busy-card .gib { flex: none; }
-.busy-body { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+/* A narrow results pane keeps the text, the bar and Cancelar: Gib steps out rather than pushing them off. */
+.busy-overlay { container-type: size; }
+@container (max-width: 380px) { .busy-card .gib { display: none; } }
+@container (max-height: 150px) { .busy-card .gib { display: none; } }
+.busy-body { display: flex; flex-direction: column; gap: 6px; flex: 1 1 160px; min-width: 0; }
+.busy-body b, .busy-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .busy-body b { font-size: 14px; font-weight: 600; }
 .busy-detail { font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .busy-track { position: relative; height: 5px; border-radius: var(--radius-xs); background: color-mix(in srgb, var(--text) 10%, transparent); overflow: hidden; margin-top: 2px; }
