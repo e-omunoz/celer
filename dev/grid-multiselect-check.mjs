@@ -42,12 +42,12 @@ async function press(key, mods = 0) {
   await app.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, modifiers: mods });
   await sleep(120);
 }
-/** Geometry of the active grid: its box, the row height (from the sizer: header 30 px + rows) and the scroll. */
+/** Geometry of the active grid: its box, the row height (the sizer's data-row-h, since the sizer also keeps room for Gib) and the scroll. */
 const grid = () =>
   js(`
     const g = pane().querySelector('.grid'); const sc = g.querySelector('.grid-scroll'); const sizer = g.querySelector('.grid-sizer');
     const r = g.getBoundingClientRect();
-    return { x: r.left, y: r.top, w: r.width, h: r.height, sizerH: sizer.getBoundingClientRect().height, top: sc.scrollTop };
+    return { x: r.left, y: r.top, w: r.width, h: r.height, rowH: Number(sizer.dataset.rowH), top: sc.scrollTop };
   `);
 let rowH = 24;
 /** Where screen row `row` (0-based) is: in the gutter (`col` -1) or in data column `col` (by x offset). */
@@ -95,7 +95,7 @@ for (const [index, name] of ENGINES.entries()) {
     check("console opens", await js(`return await newConsole(${JSON.stringify(name)});`));
     await js(`await runSql("SELECT id, name, n FROM ${table} ORDER BY id");`);
     const g = await grid();
-    rowH = Math.round((g.sizerH - 30) / 12);
+    rowH = g.rowH;
 
     // ------------------------------------------------ Ctrl+click rows 2, 5 and 9 (one on the row number)
     await clickRow(1, { col: 1 });
@@ -195,7 +195,7 @@ for (const [index, name] of ENGINES.entries()) {
     if (opened) {
       await js(`await until(() => pane().querySelector('.grid-canvas'), 5000); await sleep(800);`);
       const tg = await grid();
-      rowH = Math.round((tg.sizerH - 30) / 12) || rowH;
+      rowH = tg.rowH || rowH;
       await clickRow(1, { col: 1 });
       await clickRow(4, { col: 1, mods: CTRL });
       await clickRow(8, { col: -1, mods: CTRL });
@@ -222,7 +222,7 @@ for (const [index, name] of ENGINES.entries()) {
       app = await connect(port, { window: /^(?!main$)/, timeout: 15000 });
       await js(`await until(() => pane()?.querySelector('.grid-canvas'), 10000); await sleep(800);`);
       const wg = await grid();
-      rowH = Math.round((wg.sizerH - 30) / 9) || rowH;
+      rowH = wg.rowH || rowH;
       await clickRow(0, { col: 1 });
       await clickRow(2, { col: 1, mods: CTRL });
       check("torn-off window: Ctrl+click and copy", JSON.stringify(ids(await copied())) === '["1","4"]');

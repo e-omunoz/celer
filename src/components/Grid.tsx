@@ -1995,7 +1995,7 @@ export function DataGrid(props: GridProps) {
         onMouseLeave={onLeave}
         onDblClick={onDoubleClick}
       >
-        <div class="grid-sizer" style={{ width: `${contentW()}px`, height: `${contentH()}px` }} />
+        <div class="grid-sizer" data-row-h={rowH()} style={{ width: `${contentW()}px`, height: `${contentH()}px` }} />
       </div>
       <Show when={editorBox()}>
         {(box) => (
