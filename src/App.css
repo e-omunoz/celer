@@ -1833,6 +1833,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 @container (max-width: 820px) {
   /* One scroller: the whole column scrolls; the token list and the side show all they have instead of nested scrollers
      a few rows high (the side measured 0 px tall in a grid row it overflowed). */
+/* The note gives way (cut, whole in its tooltip) before a button label wraps onto a second line. */
+.te-foot > .muted { flex: 1 1 0; min-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.te-foot > .btn { white-space: nowrap; }
   .te-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; overflow-y: auto; }
   .te-controls { overflow: visible; min-height: auto; }
   .te-fields { flex: none; overflow: visible; }

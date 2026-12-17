@@ -783,7 +783,10 @@ export function ThemeEditor() {
       </div>
 
       <footer class="te-foot">
-        <span class="muted small">{dirty() ? "Cambios sin guardar: lo que ves es una vista previa." : saved() ? "Guardado." : "Tema nuevo: guárdalo para conservarlo."}</span>
+        {(() => {
+          const note = () => (dirty() ? "Cambios sin guardar: lo que ves es una vista previa." : saved() ? "Guardado." : "Tema nuevo: guárdalo para conservarlo.");
+          return <span class="muted small" title={note()}>{note()}</span>;
+        })()}
         <span class="spacer" />
         <button type="button" class="btn" disabled={!dirty()} onClick={() => commit(plainClone(pristine()))}>Descartar cambios</button>
         <button type="button" class="btn" disabled={!dirty() && !!saved()} onClick={() => void save(false)}>Guardar</button>
