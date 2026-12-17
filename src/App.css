@@ -817,7 +817,8 @@ kbd {
 .gib-acc-tile[data-gib-slot="head"] .gib-acc-pic .gib { transform: translateY(1px) scale(1.12); }
 .gib-acc-tile:is([data-gib-slot="eyes"], [data-gib-slot="face"]) .gib-acc-pic .gib { transform: translateY(-8px) scale(1.4); }
 .gib-acc-tile[data-gib-slot="neck"] .gib-acc-pic .gib { transform: translateY(-26px) scale(1.3); }
-.gib-acc-tile[data-gib-slot="hand"] .gib-acc-pic .gib { transform-origin: 0 0; transform: translate(-46px, -58px) scale(1.9); }
+/* The hand's items sit between his tie and the balloon's right edge, from the balloon's top (above his chin) down. */
+.gib-acc-tile[data-gib-slot="hand"] .gib-acc-pic .gib { transform-origin: 0 0; transform: translate(-36px, -53px) scale(1.9); }
 .gib-acc-tile[data-gib-slot="back"] .gib-acc-pic .gib { transform: translateY(2px); }
 .gib-acc-tile:hover { color: var(--text); background: var(--hover); border-color: var(--border-strong); }
 .gib-acc-tile.on { color: var(--text); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: color-mix(in srgb, var(--accent) 9%, var(--surface)); }
