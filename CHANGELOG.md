@@ -6,6 +6,8 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-17
+
 ### Added
 - **MongoDB, the first non-relational engine (core).** A native driver (official `mongodb` crate) that connects by
   `mongodb://` / `mongodb+srv://` string or host, port, user and options, with TLS and SSH tunnels; runs mongosh-style
@@ -1289,7 +1291,8 @@ All notable changes to Celer are documented here. The format follows
 - Phase 1 client: SQL Server, Informix, SQLite and ODBC drivers, CodeMirror editor, canvas grid, table viewer,
   export, history and themes.
 
-[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.9.1...HEAD
+[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.10.0...HEAD
+[2.10.0]: https://github.com/e-omunoz/celer/compare/v2.9.1...v2.10.0
 [2.9.1]: https://github.com/e-omunoz/celer/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/e-omunoz/celer/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/e-omunoz/celer/compare/v2.7.0...v2.8.0
