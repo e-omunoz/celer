@@ -824,13 +824,18 @@ exportar e importar, solo lectura, producción, túnel SSH, servidor MCP), pero 
   documentos y arrays anidados se ven como JSON, y el panel *Valor* los muestra formateados. En el panel *Registro*,
   *JSON* enseña el documento entero (los anidados como JSON y los `_id` y fechas en Extended JSON), con su botón de
   copiar; *Copiar como › JSON* de la rejilla también conserva los anidados. Las fechas se muestran en UTC.
-- **Abrir colección**: como una tabla, pero *Filtro* y *Orden* son documentos (`{ estado: "A", total: { $gt: 100 } }`,
-  `{ alta: -1 }`); los filtros por columna y el clic en la cabecera también funcionan. Se editan los valores de primer
+- **Abrir colección**: como una tabla, pero el filtro (`find`) y el orden (`sort`) son documentos (`{ estado: "A", total: { $gt: 100 } }`,
+  `{ alta: -1 }`); las pestañas son *Datos*, *Campos* (los de una muestra de documentos), *Índices* y *Script*
+  (`createCollection`/`createIndex`). Los filtros por columna y el clic en la cabecera también funcionan. Se editan los valores de primer
   nivel, se añaden, clonan y borran documentos, y *Guardar* envía `updateOne`/`insertOne`/`deleteOne` por `_id`. Como no
   hay transacciones, cada cambio se aplica por separado y, si uno falla, el aviso dice cuántos se aplicaron.
 - **Importar**: JSON, CSV o Excel a una colección con `insertMany`; las columnas del fichero se asignan a los campos
   que tiene la colección (en una colección vacía, añade antes un documento de ejemplo). Lo importado antes de un
   fallo se queda.
+- **Exportar**: en JSON, cada documento sale entero en Extended JSON (anidados, `$oid`, `$date`, `$numberDecimal`),
+  así que el fichero se puede volver a importar como documentos; CSV, Excel y los demás formatos salen como la
+  rejilla. No hay exportación a sentencias SQL. Los números de tipos mezclados se muestran con el más amplio (int y
+  long dan una columna long), y al editar se guardan con ese tipo.
 
 ## Drivers de Informix
 

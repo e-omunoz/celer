@@ -22,7 +22,12 @@ All notable changes to Celer are documented here. The format follows
   operators and fields, with live templates; the AI assistant writes MongoDB statements; the transaction switch is
   hidden. The «Registro» panel shows the selected document as JSON and «Copiar como JSON» keeps nested values. A
   collection opens like a table with a JSON filter and sort, editing of top-level values and new, cloned or deleted
-  documents saved by `_id`; export and import (JSON/CSV/Excel into a collection) work.
+  documents saved by `_id`; export and import (JSON/CSV/Excel into a collection) work. A JSON export of a collection
+  or query writes whole documents in Extended JSON (nested objects and arrays, `$oid`, `$date`, `$numberDecimal`), so
+  the file can be imported back; there is no SQL INSERT export for MongoDB. Numbers of mixed types read as the widest
+  one (int and long make a long column), so an edited NumberLong stays a long. The collection viewer says
+  «colección», shows Datos / Campos / Índices / Script with a field count that does not follow the filter, and the
+  document panel wraps nested JSON under its own indentation.
 
 ## [2.9.1] - 2026-12-17
 
