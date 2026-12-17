@@ -192,8 +192,22 @@ export function ThemeEditor() {
       setValues(readTokens());
     });
   });
+  // The draft repaints the editor itself: while its secondary or faint text is unreadable on the panels, the editor's
+  // own labels (settings nav, header, tokens, contrast list, footer; not the preview) use a mix of the main text colour
+  // instead (App.css, data-te-guard), so you can still find your way back to fix it.
+  createEffect(() => {
+    const v = values();
+    const low = (fg: string, min: number) => ["--panel", "--surface"].some((bg) => {
+      const ratio = v[fg] && v[bg] ? contrastOf(v[fg], v[bg], v["--bg"] || "#ffffff") : null;
+      return ratio !== null && ratio < min;
+    });
+    const guard = low("--text-muted", 4.5) || low("--text-faint", 3);
+    if (guard) document.documentElement.dataset.teGuard = "";
+    else delete document.documentElement.dataset.teGuard;
+  });
   setThemeLeaveGuard(leaveChanges);
   onCleanup(() => {
+    delete document.documentElement.dataset.teGuard;
     setThemeLeaveGuard(null);
     setThemeEditorTarget("");
     endThemePreview();
@@ -563,8 +577,10 @@ export function ThemeEditor() {
           <For each={state.settings.customThemes}>{(theme) => <option value={theme.id}>{theme.name}</option>}</For>
         </select>
         <input class="te-name" aria-label="Nombre del tema" value={draft().name} maxLength={60} onInput={(event) => update({ name: event.currentTarget.value }, "name")} />
-        <button type="button" class="icon-btn" title="Deshacer (Ctrl+Z)" disabled={!undoStack().length} onClick={undo}><Undo2 size={15} /></button>
-        <button type="button" class="icon-btn" title="Rehacer (Ctrl+Y)" disabled={!redoStack().length} onClick={redo}><Redo2 size={15} /></button>
+        <span class="te-history">
+          <button type="button" class="icon-btn" title="Deshacer (Ctrl+Z)" disabled={!undoStack().length} onClick={undo}><Undo2 size={15} /></button>
+          <button type="button" class="icon-btn" title="Rehacer (Ctrl+Y)" disabled={!redoStack().length} onClick={redo}><Redo2 size={15} /></button>
+        </span>
         <span class="spacer" />
         <button type="button" class="btn tiny te-propose" title="Proponer este tema al proyecto (GitHub)" onClick={() => void propose()}><Send size={13} /> Proponer al proyecto</button>
         <button type="button" class="icon-btn" title="Tema nuevo" onClick={() => void switchTo(fresh(draft().base), false)}><Plus size={15} /></button>
@@ -787,10 +803,11 @@ export function ThemeEditor() {
           const note = () => (dirty() ? "Cambios sin guardar: lo que ves es una vista previa." : saved() ? "Guardado." : "Tema nuevo: guárdalo para conservarlo.");
           return <span class="muted small" title={note()}>{note()}</span>;
         })()}
-        <span class="spacer" />
-        <button type="button" class="btn" disabled={!dirty()} onClick={() => commit(plainClone(pristine()))}>Descartar cambios</button>
-        <button type="button" class="btn" disabled={!dirty() && !!saved()} onClick={() => void save(false)}>Guardar</button>
-        <button type="button" class="btn primary" disabled={!dirty() && state.settings.theme === choiceOf(draft())} onClick={() => void save(true)}>Guardar y usar</button>
+        <span class="te-foot-actions">
+          <button type="button" class="btn" disabled={!dirty()} onClick={() => commit(plainClone(pristine()))}>Descartar cambios</button>
+          <button type="button" class="btn" disabled={!dirty() && !!saved()} onClick={() => void save(false)}>Guardar</button>
+          <button type="button" class="btn primary" disabled={!dirty() && state.settings.theme === choiceOf(draft())} onClick={() => void save(true)}>Guardar y usar</button>
+        </span>
       </footer>
     </div>
   );

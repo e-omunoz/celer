@@ -1791,7 +1791,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 .te-propose { gap: 5px; }
 .te-search { display: flex; align-items: center; gap: 6px; padding: 6px 8px 0; color: var(--text-faint); }
-.te-search input { flex: 1; min-width: 0; height: 26px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 0.9231rem; }
+.te-search input { flex: 1; min-width: 0; text-overflow: ellipsis; height: 26px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 0.9231rem; }
 .te-search input:focus { border-color: var(--accent); box-shadow: var(--focus-shadow); outline: none; }
 .te-scope { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .te-scope .btn { gap: 5px; }
@@ -1801,8 +1801,11 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-metrics .field-hint { grid-column: 1 / -1; }
 .te-metrics legend { padding: 0 4px; margin-bottom: 0; }
 .te-pick, .te-name { height: 28px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); }
-.te-pick { max-width: 220px; }
-.te-name { width: 220px; }
+/* The picker and the name share the row and shrink before anything wraps; the picker's name ends in an ellipsis. */
+.te-pick { flex: 0 1 auto; min-width: 7rem; max-width: 17rem; text-overflow: ellipsis; }
+.te-name { flex: 0 1 17rem; min-width: 7rem; width: auto; }
+/* Undo and redo wrap together, never one of them alone on a row. */
+.te-history { display: inline-flex; flex: none; gap: 2px; }
 .te-name:focus, .te-pick:focus, .te-value:focus { border-color: var(--accent); box-shadow: var(--focus-shadow); }
 .icon-btn.danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .te-layout { display: grid; grid-template-columns: minmax(330px, 1fr) minmax(360px, 1.1fr); gap: 14px; min-height: 0; flex: 1; }
@@ -1839,7 +1842,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-label { display: flex; flex-direction: column; min-width: 0; font-size: 0.9615rem; color: var(--text-muted); }
 /* Labels wrap rather than cut: a narrow controls column (the preview takes the wider half) cut most syntax labels. */
 .te-label-text { overflow-wrap: anywhere; }
-.te-label code { font-size: 0.8077rem; color: var(--text-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The token's code name is what you search and copy: it wraps at any character rather than being cut. */
+.te-label code { font-size: 0.8077rem; color: var(--text-faint); overflow-wrap: anywhere; }
 .te-value { height: 24px; min-width: 0; padding: 0 6px; border-radius: var(--radius-xs); border: 1px solid var(--border); background: var(--surface); font-family: var(--mono); font-size: 0.8462rem; }
 .te-value::placeholder { color: var(--text-faint); }
 .te-token.invalid .te-value { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
@@ -1855,20 +1859,29 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-ok { color: var(--success); font-size: 0.9231rem; }
 .te-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); font-size: 0.9231rem; font-weight: 500; }
 .te-contrast ul { list-style: none; margin: 0; padding: 4px; }
-.te-contrast li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 64px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--radius-sm); font-size: 0.9231rem; }
+.te-contrast li { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto minmax(64px, max-content); align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--radius-sm); font-size: 0.9231rem; }
 .te-contrast li.low { background: color-mix(in srgb, var(--warning) 9%, transparent); }
 /* A failing pair's figures are drawn in the warning colour, not in --text: the text colour may be the broken one. */
 .te-contrast li.low :is(.te-pair, .te-ratio) { color: var(--warning); }
 .te-token.low .te-label, .te-token.low .te-label code { color: var(--warning); }
-.te-aa { display: grid; place-items: center; height: 20px; border-radius: var(--radius-xs); border: 1px solid var(--border); font-weight: 600; font-size: 0.8846rem; }
+.te-aa { display: grid; place-items: center; min-height: 1.54rem; line-height: 1.2; border-radius: var(--radius-xs); border: 1px solid var(--border); font-weight: 600; font-size: 0.8846rem; }
 .te-pair { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
 .te-ratio { font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: 0.8846rem; }
-.te-level { justify-self: end; font-size: 0.8077rem; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-xs); color: color-mix(in srgb, var(--success) 50%, var(--text)); background: color-mix(in srgb, var(--success) 13%, transparent); }
+.te-level { justify-self: end; white-space: nowrap; font-size: 0.8077rem; font-weight: 600; padding: 1px 6px; border-radius: var(--radius-xs); color: color-mix(in srgb, var(--success) 50%, var(--text)); background: color-mix(in srgb, var(--success) 13%, transparent); }
 .te-level.low { color: #000; background: var(--warning); }
-.te-foot { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap; }
-/* The note gives way (cut, whole in its tooltip) before a button label wraps onto a second line. */
-.te-foot > .muted { flex: 1 1 0; min-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.te-foot > .btn { white-space: nowrap; }
+/* The draft's secondary text is unreadable (ThemeEditor.tsx): the editor's own chrome mixes it from the main text. The
+   preview keeps the draft's real colours, so the problem stays visible where it belongs. */
+:root[data-te-guard] :is(.dialog.settings > header, .settings-nav, .te-head, .te-controls, .te-contrast, .te-foot) {
+  --text-muted: color-mix(in srgb, var(--text) 72%, var(--panel));
+  --text-faint: color-mix(in srgb, var(--text) 60%, var(--panel));
+  --grid-null: color-mix(in srgb, var(--text) 60%, var(--panel));
+}
+.te-foot { display: flex; align-items: center; gap: 6px 8px; padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+/* The note wraps rather than being cut to a few letters; when it and the buttons do not fit on one row the buttons
+   move together to a row of their own (right-aligned), never one label alone. */
+.te-foot > .muted { flex: 1 1 15em; min-width: 0; }
+.te-foot-actions { display: flex; flex: none; gap: 8px; margin-left: auto; }
+.te-foot-actions > .btn { white-space: nowrap; }
 /* Narrow (small window or the settings nav taking room): one column, the preview under the controls. */
 @container (max-width: 820px) {
   /* One scroller: the whole column scrolls; the token list and the side show all they have instead of nested scrollers
@@ -1877,6 +1890,11 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
   .te-controls { overflow: visible; min-height: auto; }
   .te-fields { flex: none; overflow: visible; }
   .te-side { overflow: visible; min-height: auto; }
+  /* The search and the group tabs stay at the top of the column while the tokens scroll under them, the tabs in one
+     row that scrolls sideways instead of three rows. */
+  .te-search { position: sticky; top: 0; z-index: 2; background: var(--panel); padding-bottom: 6px; }
+  .te-groups { position: sticky; top: calc(26px + 12px); z-index: 2; background: var(--panel); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .te-groups button { flex: none; }
   .te-name { width: 160px; }
 }
 @container (max-width: 520px) {
