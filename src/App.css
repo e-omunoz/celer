@@ -2801,12 +2801,13 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
    ========================================================================== */
 
 .er-view { position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column; background: var(--bg); animation: fade-in var(--motion-normal) var(--ease-out); }
-.er-head { display: flex; align-items: center; gap: 10px; height: 46px; flex: none; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border); background: var(--panel); }
+/* Wraps at small widths: the zoom, fit, SVG and close buttons go to a second row instead of past the right edge. */
+.er-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-height: 46px; flex: none; padding: 7px 12px 7px 16px; border-bottom: 1px solid var(--border); background: var(--panel); }
 .er-head > b { font-family: var(--serif); font-size: 1.2308rem; font-weight: 500; }
 .er-title { font-family: var(--mono); font-size: 0.9615rem; color: var(--text); }
 .er-search { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--text-muted); }
 .er-search:focus-within { border-color: var(--accent); }
-.er-search input { width: 200px; border: 0; background: transparent; padding: 0; color: var(--text); font-size: 0.9615rem; outline: none; box-shadow: none; }
+.er-search input { width: clamp(90px, 16vw, 200px); border: 0; background: transparent; padding: 0; color: var(--text); font-size: 0.9615rem; outline: none; box-shadow: none; }
 .er-zoom { min-width: 42px; text-align: center; font-size: 0.9231rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .er-progress { height: 2px; background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .er-progress i { display: block; height: 100%; background: var(--accent); transition: width var(--motion-normal) linear; }
@@ -2846,7 +2847,8 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 .er-edge.dim { opacity: 0.18; }
 .er-mark { fill: none; stroke: color-mix(in srgb, var(--text-muted) 75%, transparent); stroke-width: 1.4; }
 .er-head > .muted.small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.er-head > b, .er-title, .er-zoom { white-space: nowrap; flex: none; }
+.er-head > b, .er-zoom { white-space: nowrap; flex: none; }
+.er-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
 
 /* ============================================================================
    Execution plan
