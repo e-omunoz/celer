@@ -50,7 +50,9 @@ export const GIB_ITEMS = [
     id: "tophat",
     slot: "head",
     label: "Chistera",
-    art: `<path fill="#23242A" d="M74 2h52l-2 44H76z"/><path class="acc-fill" d="M75.6 33h48.8l-.6 11H76.2z"/><path d="M82 6v24" stroke="#fff" stroke-opacity=".12" stroke-width="5" stroke-linecap="round"/><path fill="#23242A" d="M46 50q54-11 108 0q4 6-2 9q-52-9-104 0q-6-3-2-9z"/><path d="M50 50q50-9 100 0" stroke="#fff" stroke-opacity=".14" stroke-width="1.4"/>`,
+    // The black hat gets a mid-grey rim behind it (the same shapes, stroked), the counterpart of the chef's hat: on a
+    // dark tile or background only its band showed.
+    art: `<g fill="#23242A" stroke="#7D838E" stroke-width="3.2" stroke-linejoin="round"><path d="M74 2h52l-2 44H76z"/><path d="M46 50q54-11 108 0q4 6-2 9q-52-9-104 0q-6-3-2-9z"/></g><path fill="#23242A" d="M74 2h52l-2 44H76z"/><path class="acc-fill" d="M75.6 33h48.8l-.6 11H76.2z"/><path d="M82 6v24" stroke="#fff" stroke-opacity=".12" stroke-width="5" stroke-linecap="round"/><path fill="#23242A" d="M46 50q54-11 108 0q4 6-2 9q-52-9-104 0q-6-3-2-9z"/><path d="M50 50q50-9 100 0" stroke="#fff" stroke-opacity=".14" stroke-width="1.4"/>`,
   },
   {
     id: "cowboy",
@@ -94,7 +96,8 @@ export const GIB_ITEMS = [
     id: "headphones",
     slot: "head",
     label: "Cascos",
-    art: `<path d="M27 96C25 44 58 17 100 17s75 27 73 79" stroke="#2E3138" stroke-width="7" stroke-linecap="round"/><rect class="acc-fill" x="15" y="76" width="25" height="40" rx="11"/><rect class="acc-fill" x="160" y="76" width="25" height="40" rx="11"/><path d="M24 84v24M176 84v24" stroke="#000" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"/>`,
+    // A mid-grey edge under the dark headband, so it does not vanish on a dark tile or background.
+    art: `<path d="M27 96C25 44 58 17 100 17s75 27 73 79" stroke="#7D838E" stroke-width="10" stroke-linecap="round"/><path d="M27 96C25 44 58 17 100 17s75 27 73 79" stroke="#2E3138" stroke-width="7" stroke-linecap="round"/><rect class="acc-fill" x="15" y="76" width="25" height="40" rx="11"/><rect class="acc-fill" x="160" y="76" width="25" height="40" rx="11"/><path d="M24 84v24M176 84v24" stroke="#000" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"/>`,
   },
   // ---------------------------------------------------------------- eyes
   {
