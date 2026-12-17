@@ -48,18 +48,10 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libdbus-1-dev libssl-dev
 
       - name: IBM Data Server Driver (CLI), as Celer downloads it
-        # IBM's server sometimes refuses GitHub's runners for hours. The ibm_db wheel on PyPI bundles the same
-        # complete clidriver, so it is the fallback.
+        # IBM's server sometimes refuses connections for a while: retry before failing.
         run: |
-          if curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 -o cli.tar.gz https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz; then
-            tar xzf cli.tar.gz
-          else
-            echo "IBM download refused; taking clidriver from the ibm_db wheel on PyPI"
-            url=$(curl -fsSL https://pypi.org/pypi/ibm_db/json | python3 -c 'import json,sys; print(next(u["url"] for u in json.load(sys.stdin)["urls"] if "manylinux" in u["filename"] and "x86_64" in u["filename"]))')
-            curl -fsSL -o ibm_db.whl "$url"
-            python3 -c 'import zipfile; z = zipfile.ZipFile("ibm_db.whl"); z.extractall(".", [n for n in z.namelist() if n.startswith("clidriver/")])'
-            chmod -R u+rwX clidriver
-          fi
+          curl -fsSL --retry 5 --retry-all-errors --retry-delay 30 -o cli.tar.gz https://public.dhe.ibm.com/ibmdl/export/pub/software/data/db2/drivers/odbc_cli/linuxx64_odbc_cli.tar.gz
+          tar xzf cli.tar.gz
           ls clidriver/lib | head
 
       - name: Informix JDBC driver, as Celer downloads it (same SHA-256)
