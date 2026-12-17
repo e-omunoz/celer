@@ -10,11 +10,14 @@
       // the default dark theme never flashes before a light one. A second at most, should start-up stall.
       (function () {
         var root = document.documentElement;
-        root.setAttribute("data-booting", "");
+        var bg = null;
         try {
-          var bg = localStorage.getItem("celer.paint");
-          if (bg) root.style.background = bg;
+          bg = localStorage.getItem("celer.paint");
         } catch (e) {}
+        // A first start has no theme to wait for: the default one is what boot applies.
+        if (!bg) return;
+        root.style.background = bg;
+        root.setAttribute("data-booting", "");
         setTimeout(function () { root.removeAttribute("data-booting"); }, 1000);
       })();
     </script>
