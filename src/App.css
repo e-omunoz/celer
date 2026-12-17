@@ -872,7 +872,9 @@ kbd {
 .search-trigger:hover { border-color: var(--border-strong); color: var(--text-muted); }
 .search-trigger span { flex: 1; text-align: left; }
 
-.main { flex: 1; min-height: 0; display: flex; padding-bottom: var(--gib-reserve, 0px); transition: padding-bottom var(--motion-fast) var(--ease-out); }
+.main { flex: 1; min-height: 0; display: flex; }
+/* Gib's bubble: the columns under it give up a strip (Companion.tsx sets --gib-reserve on each). */
+.main > :is(.center, .inspector) { padding-bottom: var(--gib-reserve, 0px); transition: padding-bottom var(--motion-fast) var(--ease-out); }
 .stripe { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0; background: var(--bg); border-right: 1px solid var(--border); }
 .stripe-btn { width: 30px; height: 30px; display: grid; place-items: center; border-radius: var(--radius-md); color: var(--text-faint); transition: background var(--motion-fast), color var(--motion-fast); }
 .stripe-btn:hover { background: var(--hover); color: var(--text); }

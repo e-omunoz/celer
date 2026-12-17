@@ -7,6 +7,7 @@ import { BusyOverlay } from "./BusyOverlay";
 import { cellText, isNullCell, quoteIdentFor, resultToText, sqlLiteral, uniqueNames } from "../sql";
 import { cellLabel } from "../cellFormat";
 import { Gib } from "../gib/Gib";
+import { gibOverhang } from "../gib/overhang";
 import { gibShows, copyText, openMenu, reducedMotion, rowHeight, setState, state, uiScale, type GridStats, type MenuItem } from "../state";
 import type { Cell, ColumnInfo } from "../types";
 import type { LookupItem, LookupSession } from "../fkLookup";
@@ -328,7 +329,8 @@ export function DataGrid(props: GridProps) {
   });
 
   const contentW = () => colX()[shownWidths().length] ?? gutter();
-  const contentH = () => headH() + ordered().length * rowH() + (props.hasMore ? rowH() : 0);
+  // Room under the last row for Gib's head (gib/overhang.ts), so it never hides the last row.
+  const contentH = () => headH() + ordered().length * rowH() + (props.hasMore ? rowH() : 0) + gibOverhang();
 
   /** The rectangle from the anchor to the focus. */
   const rect = () => {
