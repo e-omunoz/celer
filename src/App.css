@@ -1468,6 +1468,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .toasts { position: fixed; right: 16px; bottom: 40px; z-index: 130; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; transition: bottom var(--motion-normal) var(--ease-out), right var(--motion-normal) var(--ease-out); }
 /* Above a table's changes bar (38px), so Revertir and Revisar y guardar stay clickable. */
 .toasts.raised { bottom: 84px; }
+/* With a modal dialog open its buttons sit at the bottom right, where the toasts go: they move to the top centre,
+   over the dialog's title rather than its Guardar or Cancelar. */
+#root:has(.scrim) .toasts { top: 12px; bottom: auto; right: 50%; transform: translateX(50%); align-items: center; }
 /* Left of Gib's bubble (290px wide, 20px from the right edge) while it is open, so neither covers the other. */
 .toasts.beside-tip { right: 322px; }
 .toast {
