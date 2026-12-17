@@ -469,6 +469,8 @@ fn dialects(kind: DbKind) -> &'static [Lex] {
         DbKind::Sqlite => &[STD],
         DbKind::Mssql => &[STD, STD_NESTED],
         DbKind::Informix | DbKind::Odbc => &[PG, PG_BS, MY, MY_ANSI, STD, STD_NESTED],
+        // MongoDB statements are not SQL: mongo.rs reads them; the lexer only sees them where a caller asks.
+        DbKind::Mongo => &[STD],
     }
 }
 
@@ -884,6 +886,9 @@ fn check_write_tokens(t: &[Tok]) -> Result<(), String> {
 /// For read-only connections in the GUI: true when any statement of a batch (under any quoting variant of the
 /// dialect) writes. Unlike `run_query` it accepts several statements, and harmless ones such as SET or USE.
 pub fn batch_writes(sql: &str, kind: DbKind) -> bool {
+    if kind == DbKind::Mongo {
+        return crate::mongo::writes(sql);
+    }
     const WRITE_START: &[&str] = &[
         "INSERT", "UPDATE", "DELETE", "MERGE", "UPSERT", "REPLACE", "TRUNCATE", "CREATE", "ALTER",
         "DROP", "RENAME", "GRANT", "REVOKE", "DENY", "EXEC", "EXECUTE", "CALL", "COPY", "LOAD",
@@ -975,6 +980,9 @@ pub fn batch_writes(sql: &str, kind: DbKind) -> bool {
 
 /// Filtro de `run_query`: una sola sentencia y de solo lectura en todas las variantes del dialecto.
 pub fn check_read_query(sql: &str, kind: DbKind) -> Result<(), String> {
+    if kind == DbKind::Mongo {
+        return crate::mongo::check_read_query(sql);
+    }
     for t in single_statement(sql, kind)? {
         check_read_tokens(&t)?;
     }
@@ -983,6 +991,9 @@ pub fn check_read_query(sql: &str, kind: DbKind) -> Result<(), String> {
 
 /// Filtro de `execute_statement`: una sola sentencia, sin operaciones de administración.
 pub fn check_write_statement(sql: &str, kind: DbKind) -> Result<(), String> {
+    if kind == DbKind::Mongo {
+        return Err("En MongoDB los asistentes solo pueden leer: usa run_query con find, aggregate, countDocuments o distinct".into());
+    }
     for t in single_statement(sql, kind)? {
         check_write_tokens(&t)?;
     }
@@ -1376,6 +1387,15 @@ fn read_exec(
             let _ = d.set_autocommit(true);
             r
         }
+        DbKind::Mongo => {
+            // Only reads get here (check_read_query); the driver refuses writes once more on its own.
+            if crate::mongo::writes(sql) {
+                anyhow::bail!("En MongoDB los asistentes solo pueden leer");
+            }
+            let r = d.execute(sql, cap);
+            let _ = d.close_cursor();
+            r
+        }
         DbKind::Informix | DbKind::Odbc => {
             let _ = d.set_autocommit(false);
             let r = d.execute(sql, cap);
@@ -1489,6 +1509,7 @@ fn engine_name(k: DbKind) -> &'static str {
         DbKind::Sqlite => "sqlite",
         DbKind::Postgres => "postgresql",
         DbKind::Mysql => "mysql",
+        DbKind::Mongo => "mongodb",
     }
 }
 
@@ -1976,6 +1997,7 @@ impl McpServer {
                                 format!("SELECT * FROM {q} LIMIT {}", cap + 1)
                             }
                             DbKind::Mssql => format!("SELECT TOP ({}) * FROM {q}", cap + 1),
+                            DbKind::Mongo => format!("{q}.find({{}}).limit({})", cap + 1),
                             _ => format!("SELECT * FROM {q}"),
                         };
                         let out = read_exec(d, kind, &sql, cap, timeout)?;
@@ -2029,6 +2051,17 @@ impl McpServer {
         check_read_query(sql, kind)?;
         let red = Redactor::new(&cfg.redact_pattern);
         let mut sens = (*self.sensitive_columns(conn, cfg, db, None).await?).clone();
+        if kind == DbKind::Mongo {
+            // A protected field may not be filtered, grouped or projected on: its values would show through.
+            let mut hit: Vec<String> = crate::mongo::field_refs(sql).into_iter().filter(|f| sens.columns.contains(f)).collect();
+            hit.sort();
+            return match hit.first() {
+                Some(h) => Err(format!(
+                    "La consulta menciona el campo protegido «{h}». Sus valores están ocultos para los asistentes: no lo uses en filtros, proyecciones ni etapas. Con find() o sample_rows aparecerá como \"{REDACTED}\"."
+                )),
+                None => Ok(()),
+            };
+        }
         // MySQL and SQL Server read other databases by name (`otherdb.users`): their protected columns count.
         if red.active() && matches!(kind, DbKind::Mysql | DbKind::Mssql) {
             let quals = qualifiers(sql, kind);

@@ -13,12 +13,13 @@ lists each engine with ✅ / ❌ / ⚠️ not applicable (and why). "Not tested 
 | SQL Server 2022 | WSL `celer-mssql` | `localhost:1433` sa/`Celer_Test_2026!` db `celerdemo` | `CELER_MSSQL_TEST` |
 | Informix over DRDA (IBM CLI) | WSL `celer-ifx` | `localhost:9089` informix/in4mix db `celerdemo` | `CELER_INFORMIX_TEST` |
 | Informix over JDBC (bridge) | WSL `celer-ifx` | `localhost:9088` server `informix` | `CELER_INFORMIX_JDBC_TEST` |
+| MongoDB 8 (non-relational) | WSL `celer-mongo` | `localhost:27027` celer/celer (authSource `admin`) db `celer` | `CELER_MONGO_TEST` (a `mongodb://` URI) |
 | SQLite | embedded | any `.db` file; browser preview uses it (`src/demo.ts`) | unit tests |
 | Generic ODBC | Windows ODBC DSN to any engine above; in WSL, psqlODBC to `celer-pg` | e.g. a PostgreSQL/MySQL ODBC DSN | `CELER_ODBC_TEST` (connection string) + `CELER_ODBC_LIB` (driver manager), set by `engines.sh` |
 
 SSH tunnels: the WSL bastion `celer-sshd` (`localhost:2222`, celer/celer or the key `~/celer-drivers/ssh/id_ed25519`)
 reaches every server engine by its container name (`celer-pg:5432`, `celer-mysql:3306`, `celer-mariadb:3306`,
-`celer-mssql:1433`, `celer-ifx:9088/9089`), which only resolves inside Docker: through the tunnel is the only way.
+`celer-mssql:1433`, `celer-ifx:9088/9089`, `celer-mongo:27017`), which only resolves inside Docker: through the tunnel is the only way.
 `CELER_SSH_TEST` (engines.sh) runs the tunnel tests; `docker restart celer-sshd` drops every tunnel.
 
 Informix is shared: no test restarts or kills `celer-ifx`. `informix_jdbc_row_history` probes the server's CDC reader
@@ -31,7 +32,9 @@ container the run owns: `engines.yml` sets both for its own; `engines.sh` never 
 `CELER_INFORMIX_STALE_READER=1` leaves the reader at the current log's tail before the probe, to exercise that recovery.
 
 Seeds (`dev\wsl.ps1 db seed`): `dev/seed-postgres.sql`, `seed-mysql.sql` (MySQL and MariaDB), `seed-mssql.sql`,
-`seed-informix.sql`. Azure SQL / Synapse cannot be run locally: check the dialect branches in code and say so.
+`seed-informix.sql`, `seed-mongo.js` (mongosh: `customers`, the 200k-document `events` with nested fields and arrays,
+the view `vip_customers`, the validated `validated`). MongoDB speaks mongosh statements, not SQL: SQL-only features
+(generated SQL, foreign keys, row history, transactions) are ⚠️ not applicable there and the report says so. Azure SQL / Synapse cannot be run locally: check the dialect branches in code and say so.
 
 ## How to run it
 - Cargo tests on every engine: `powershell -ExecutionPolicy Bypass -File dev\wsl.ps1 test -Ref <branch>`

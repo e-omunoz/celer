@@ -149,6 +149,8 @@ pub enum DbKind {
     Sqlite,
     Postgres,
     Mysql,
+    /// MongoDB (src/mongo.rs): documents, mongosh-style statements instead of SQL.
+    Mongo,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

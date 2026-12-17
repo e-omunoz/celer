@@ -10,6 +10,7 @@ mod mcp;
 mod mcp_app;
 mod mcp_wsl;
 mod migrate;
+mod mongo;
 mod variables;
 mod model;
 mod mssql;
@@ -234,7 +235,7 @@ fn prepare(store: &Store, mut cfg: ConnConfig) -> CmdResult<Prepared> {
     let mut route = String::new();
     let mut jdbc_rt: Option<jdbc::Runtime> = None;
     let odbc_lib = match kind {
-        DbKind::Mssql | DbKind::Sqlite | DbKind::Postgres | DbKind::Mysql => None,
+        DbKind::Mssql | DbKind::Sqlite | DbKind::Postgres | DbKind::Mysql | DbKind::Mongo => None,
         DbKind::Informix => {
             let prefix = if cfg.informix_mode == "auto" { "Automático → " } else { "" };
             let mode = informix_mode(&cfg);
@@ -299,6 +300,7 @@ fn prepare(store: &Store, mut cfg: ConnConfig) -> CmdResult<Prepared> {
                 (DbKind::Mssql, _) => Box::new(mssql::MssqlDriver::connect(cfg)?),
                 (DbKind::Postgres, _) => Box::new(postgres::PostgresDriver::connect(cfg)?),
                 (DbKind::Mysql, _) => Box::new(mysql::MysqlDriver::connect(cfg)?),
+                (DbKind::Mongo, _) => Box::new(mongo::MongoDriver::connect(cfg)?),
                 (DbKind::Informix, Some(rt)) => Box::new(jdbc::connect(cfg, rt)?),
                 (DbKind::Informix | DbKind::Odbc, _) => {
                     let path = odbc_lib.clone().unwrap_or_else(|| odbc::system_manager().to_string());
@@ -639,6 +641,7 @@ fn driver_label(cfg: &ConnConfig) -> String {
         DbKind::Postgres | DbKind::Mysql => "nativo".into(),
         DbKind::Mssql => "TDS nativo".into(),
         DbKind::Sqlite => "embebido".into(),
+        DbKind::Mongo => "nativo (mongodb)".into(),
         DbKind::Informix => match informix_mode(cfg) {
             "jdbc" => "JDBC (puente de Celer)".into(),
             "sqli" => "Client SDK (ODBC, SQLI)".into(),
@@ -786,7 +789,11 @@ async fn execute(
 /// A read-only connection refuses user SQL that modifies data. Every command that runs user SQL calls this.
 /// Every statement of the batch is checked (a leading SELECT must not hide a later DELETE).
 fn check_read_only(cfg: &ConnConfig, sql: &str) -> CmdResult<()> {
-    if cfg.read_only && (session::is_mutating(sql) || mcp::batch_writes(sql, cfg.kind)) {
+    let writes = match cfg.kind {
+        DbKind::Mongo => mongo::writes(sql),
+        _ => session::is_mutating(sql) || mcp::batch_writes(sql, cfg.kind),
+    };
+    if cfg.read_only && writes {
         return Err(
             "La conexión es de solo lectura: no se permiten sentencias que modifiquen datos".into(),
         );

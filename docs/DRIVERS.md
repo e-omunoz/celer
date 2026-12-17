@@ -58,7 +58,7 @@ Legend: ✅ done · 🟡 planned · ⚪ via generic layer only
 
 | Engine | Strategy | Crate | UI | Status |
 |---|---|---|---|---|
-| MongoDB | Native | `mongodb` | Document (JSON) viewer, collection browser, aggregation editor | 🟡 |
+| MongoDB | Native | `mongodb` (sync API) | Document (JSON) viewer, collection browser, aggregation editor | 🟢 core (2.10) |
 | Redis / Valkey | Native | `redis` | Key browser by type (string, hash, list, set, zset, stream), TTL | 🟡 |
 | Cassandra / ScyllaDB | Native (CQL) | `scylla` | Tabular, keyspaces and tables | 🟡 |
 | Elasticsearch / OpenSearch | HTTP (SQL API + DSL) | `reqwest` | Indices, mappings, JSON query console | 🟡 |
@@ -131,6 +131,46 @@ warnings appear in the Output area, in order, as in SSMS: `PRINT` text as it is,
 `SET LANGUAGE`. A message that arrives while the rows of a result are read in pages comes with that page
 (`FetchOutput.messages`). Errors (severity 11 and up) still fail the batch with their `Msg` number. What changed and
 how to move to a newer `tiberius` is in `vendor/tiberius/PATCHES.md`; the engine test `mssql_engine` checks it.
+
+## MongoDB (`src-tauri/src/mongo.rs`)
+
+The official `mongodb` crate's sync API, on the session thread like every driver (it runs its own Tokio runtime
+inside; the canceller therefore talks to the server from a thread of its own, never from an async one).
+
+- **Connection.** A `mongodb://` or `mongodb+srv://` string in the connection-string field (`odbcConnStr`) or in the
+  host field wins; otherwise host, port (27017), database and `extra` as URI options (`replicaSet=rs0&authSource=x`,
+  separated by `&`, `;` or lines). User and password (from the credential store, like the others) become the
+  credential; without `authSource` in `extra` it is `admin`. `encryption` = `required` turns TLS on (the URI's own
+  `tls=` rules otherwise), `trustCert` allows invalid certificates. Through an SSH tunnel the driver connects to the
+  tunnel's local port with `directConnection=true` (host/port mode only). The database opened is the database field,
+  else the URI's, else `test`.
+- **Statements.** A subset of mongosh, split on `;` or line ends at nesting level 0 (a line starting with `.method`
+  continues the previous one): `db.<coll>.find(filter, projection)` with `.sort .skip .limit .projection .hint
+  .collation .maxTimeMS .count`, `findOne`, `aggregate([…], options)`, `countDocuments`, `estimatedDocumentCount`,
+  `distinct`, `getIndexes`, `insertOne/insertMany`, `updateOne/updateMany`, `replaceOne`, `deleteOne/deleteMany`,
+  `createIndex/createIndexes`, `dropIndex/dropIndexes`, `drop`, `renameCollection`; `db.getCollectionNames()`,
+  `getCollectionInfos`, `runCommand`, `adminCommand`, `createCollection`, `createView`, `dropDatabase`, `stats`;
+  `db.getCollection("a b")`, `db.getSiblingDB("x")`, `db["a b"]`; `use <db>`, `show dbs|collections`. Arguments are
+  JS object literals / relaxed Extended JSON parsed into BSON (unquoted keys, single quotes, `ObjectId`, `ISODate`,
+  `new Date`, `NumberLong`, `NumberInt`, `NumberDecimal`, `UUID`, `Timestamp`, `BinData`, `/re/i`, `{"$oid": …}`).
+  Nothing is evaluated as JavaScript: functions and variables are refused.
+- **Results.** Columns are the top-level fields of the first batch in first-seen order, `_id` first; `typeName` is the
+  BSON type (`objectId`, `string`, `int`, `long`, `double`, `decimal`, `date`, `bool`, `object`, `array`, or `mixed`).
+  Nested documents and arrays are compact relaxed Extended JSON text (`ColKind::Other`), ObjectId hex text, dates
+  `YYYY-MM-DD HH:MM:SS[.mmm]` in UTC. Fields that first appear after the first batch are not shown (a message says
+  so). Writes report `rowsAffected` (matched documents for updates) and a message. The first cursor of a script stays
+  open for `fetch`; later ones are cut at the fetch size. There are no manual transactions: `set_autocommit` is a no-op.
+- **Cancel.** Every command carries the session's `comment`; cancelling finds its operations with `$currentOp` and
+  `killOp`s them (users may kill their own operations), which also serves the core's deadline.
+- **Explorer.** databases → `Colecciones` / `Vistas` folders → collections (`kind` "collection", estimated count as
+  detail) and views ("view") → fields sampled from 100 documents (`column` / `pkcolumn` for `_id`, detail "types ·
+  presence%") and, for collections, an `Índices` folder of `index` leaves. `table_columns` samples the same way; DDL is
+  `db.createCollection(…, {validator…})` / `db.createView(…)` plus `createIndex` lines; completion lists the
+  collections with the fields of 20 documents each. No foreign keys.
+- **Safety.** `mongo::writes` classifies statements (write helpers, `$out`/`$merge`, `runCommand` outside a list of
+  read commands); read-only connections refuse writes in the core and again in the driver. The MCP server accepts one
+  read statement (no `runCommand`, no `$where`/`$function`/`$accumulator`), refuses `execute_statement`, and refuses a
+  query that names a protected field (keys and `$field` paths); results are masked like any other.
 
 ## SQL Server: known limits
 

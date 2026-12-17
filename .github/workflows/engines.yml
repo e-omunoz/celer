@@ -25,6 +25,7 @@ jobs:
           done
           docker run -d --name mssql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=$MSSQL_PASSWORD" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
           docker run -d --name ifx -h ifx --privileged -e LICENSE=accept -p 9088:9088 -p 9089:9089 icr.io/informix/informix-developer-database:latest
+          docker run -d --name mongo -e MONGO_INITDB_ROOT_USERNAME=celer -e MONGO_INITDB_ROOT_PASSWORD=celer -p 27027:27017 mongo:8
 
       - uses: actions/setup-node@v7
         with:
@@ -106,6 +107,11 @@ jobs:
           CELER_ENGINE_OUT: ${{ github.workspace }}
         run: cargo test --lib engine_tests::informix_speed -- --exact --nocapture --test-threads=1
 
+      - name: MongoDB test data (dev/seed-mongo.js)
+        run: |
+          for i in $(seq 1 60); do docker exec mongo mongosh --quiet -u celer -p celer --eval 'db.runCommand({ ping: 1 }).ok' >/dev/null 2>&1 && break; sleep 2; done
+          docker exec -i mongo mongosh --quiet -u celer -p celer --authenticationDatabase admin < dev/seed-mongo.js
+
       # A test that hangs prints the JDBC bridge's threads (jcmd) and fails before the step's timeout.
       - name: Integration tests
         working-directory: src-tauri
@@ -126,6 +132,7 @@ jobs:
           # log switches) and kill it (fast recovery, #123). Never set for the shared WSL engines (#216).
           CELER_INFORMIX_KILLABLE: "1"
           CELER_ENGINE_OUT: ${{ github.workspace }}
+          CELER_MONGO_TEST: "mongodb://celer:celer@localhost:27027/celer?authSource=admin"
         run: cargo test --lib engine_tests -- --skip informix_speed --nocapture --test-threads=1
 
       - name: Execution plans and server logs

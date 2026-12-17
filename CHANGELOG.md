@@ -6,6 +6,14 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **MongoDB, the first non-relational engine (core).** A native driver (official `mongodb` crate) that connects by
+  `mongodb://` / `mongodb+srv://` string or host, port, user and options, with TLS and SSH tunnels; runs mongosh-style
+  statements (`find` with `sort`/`skip`/`limit`, `aggregate`, `countDocuments`, `distinct`, inserts, updates, deletes,
+  indexes, `runCommand`, `use`, `show`) without ever running JavaScript; shows documents as a grid (nested values as
+  JSON), pages through large collections, cancels on the server, and lists databases, collections, views, sampled
+  fields and indexes. Read-only connections and the MCP server only let reads through.
+
 ## [2.9.1] - 2026-12-17
 
 ### Fixed

@@ -182,6 +182,7 @@ pub fn unavailable(kind: DbKind, informix_mode: &str) -> Option<String> {
         DbKind::Mssql => "SQL Server",
         DbKind::Sqlite => "SQLite",
         DbKind::Odbc => "ODBC",
+        DbKind::Mongo => "MongoDB",
     };
     Some(format!("No disponible en {engine}: por ahora el historial de una fila se lee solo de los logs de Informix."))
 }
