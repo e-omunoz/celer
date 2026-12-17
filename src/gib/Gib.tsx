@@ -1,4 +1,4 @@
-import { createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from "solid-js";
 import "./activities.css";
 import icon from "../../docs/brand/mascot/gib-icon.svg?raw";
 import laptop from "../../docs/brand/mascot/gib-laptop.svg?raw";
@@ -168,7 +168,27 @@ export function Gib(props: {
       root.style.setProperty("--look-y", `${Math.max(-6, Math.min(6, dy)).toFixed(2)}px`);
     };
     window.addEventListener("pointermove", look);
+    // The balloon floats above the hand: the hand item turns with the forearm, so whenever he raises or swings his arm
+    // (moods, activities, waves) it is turned back by the forearm's angle and stays upright, string down.
+    let floatFrame = 0;
+    let balloon: SVGGElement | null = null;
+    const float = () => {
+      floatFrame = window.requestAnimationFrame(float);
+      if (document.hidden) return;
+      if (!balloon?.isConnected) balloon = root?.querySelector<SVGGElement>(".acc-balloon") ?? null;
+      const m = (balloon?.parentNode as SVGGElement | null)?.getCTM();
+      if (!balloon || !m) return;
+      // At rest the forearm turns -6° (arm -14°, forearm 8°: App.css), the angle the balloon is drawn for.
+      const turn = -6 - (Math.atan2(m.b, m.a) * 180) / Math.PI;
+      balloon.setAttribute("transform", `rotate(${turn.toFixed(1)} 140 216)`);
+    };
+    createEffect(() => {
+      window.cancelAnimationFrame(floatFrame);
+      balloon = null;
+      if (worn().includes("balloon") && pose() === "poker") floatFrame = window.requestAnimationFrame(float);
+    });
     onCleanup(() => {
+      window.cancelAnimationFrame(floatFrame);
       window.clearTimeout(timer);
       window.clearTimeout(touchTimer);
       window.cancelAnimationFrame(frame);
