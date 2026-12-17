@@ -259,7 +259,9 @@ export const GIB_ITEMS = [
     id: "guitar",
     slot: "back",
     label: "Guitarra",
-    art: `<g transform="rotate(-50 100 182)"><rect x="96" y="84" width="8" height="78" fill="#6B4630"/><path d="M97 90v70M100 90v70M103 90v70" stroke="#E9E2D6" stroke-opacity=".7" stroke-width=".6"/><rect x="92.5" y="72" width="15" height="16" rx="2.5" fill="#3B2A20"/><path d="M92.5 76h-3M92.5 82h-3M107.5 76h3M107.5 82h3" stroke="#C9CDD4" stroke-width="2" stroke-linecap="round"/><ellipse class="acc-fill" cx="100" cy="180" rx="24" ry="20"/><circle cx="100" cy="176" r="5" fill="#2E2A26"/></g>`,
+    // Slung across his back with the body out at his left hip (the viewer's right) and the headstock over the other
+    // shoulder: centred on him, the body was hidden behind the torso and only a bare neck showed.
+    art: `<g transform="translate(58 4) rotate(-68 100 182)"><rect x="96" y="58" width="8" height="104" fill="#6B4630"/><path d="M97 62v98M100 62v98M103 62v98" stroke="#E9E2D6" stroke-opacity=".7" stroke-width=".6"/><rect x="92.5" y="44" width="15" height="17" rx="2.5" fill="#3B2A20"/><path d="M92.5 48h-3M92.5 55h-3M107.5 48h3M107.5 55h3" stroke="#C9CDD4" stroke-width="2" stroke-linecap="round"/><ellipse class="acc-fill" cx="100" cy="160" rx="17" ry="15"/><ellipse class="acc-fill" cx="100" cy="182" rx="24" ry="19"/><path d="M84 160q16-9 32 0M78 186q22 14 44 0" stroke="#000" stroke-opacity=".16" stroke-width="2" fill="none"/><circle cx="100" cy="168" r="5.5" fill="#2E2A26"/><rect x="91" y="186" width="18" height="4" rx="1.5" fill="#3B2A20"/></g>`,
   },
 ] as const;
 
