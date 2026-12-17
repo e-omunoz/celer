@@ -1094,6 +1094,7 @@ kbd {
 .obj-title { font-weight: 600; margin: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 0.9615rem; flex: 0 1 auto; min-width: 7ch; }
 /* The table viewer's connection name gives way first, on one line, before the table's name is cut. */
 .pane-toolbar > .muted.small { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1000 auto; overflow: hidden; white-space: nowrap; }
+.pane-toolbar > .muted.small > .conn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pane-toolbar > .seg, .pane-toolbar > .tag { flex: none; }
 
 .editor-wrap { position: relative; min-height: 60px; flex: none; display: flex; }
@@ -1220,7 +1221,9 @@ kbd {
 
 .filter-field { display: flex; align-items: center; height: 26px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); min-width: 0; flex: 1; max-width: 520px; padding-right: 3px; transition: border-color var(--motion-fast), box-shadow var(--motion-fast); }
 .filter-field.narrow { max-width: 220px; flex: 0.5; min-width: 130px; }
-.filter-field:not(.narrow) { min-width: 260px; }
+/* The WHERE field takes the toolbar's free room before the spacer does (up to its max-width), so its placeholder and
+   a typical condition show whole in a wide window. */
+.filter-field:not(.narrow) { min-width: 260px; flex: 6 1 0; max-width: 46rem; }
 .filter-field.warn { border-color: color-mix(in srgb, var(--warning) 60%, var(--border)); }
 .filter-field.err { border-color: color-mix(in srgb, var(--danger) 65%, var(--border)); }
 .where-hints { display: flex; flex-direction: column; gap: 4px; padding: 0 12px 8px; flex: none; }

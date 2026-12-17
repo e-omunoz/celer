@@ -889,7 +889,7 @@ function TablePane(props: { tab: TableTab }) {
         <span class="tag">{props.tab.obj.kind === "view" ? "vista" : "tabla"}</span>
         <Show when={conn()}>
           <span class="muted small">
-            <span class="picker-dot" style={{ background: connColor(conn()) }} /> {conn()!.name}
+            <span class="picker-dot" style={{ background: connColor(conn()) }} /> <span class="conn-name" title={conn()!.name}>{conn()!.name}</span>
           </span>
           <EnvChip conn={conn()} tiny />
         </Show>
