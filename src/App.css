@@ -983,6 +983,13 @@ kbd {
    tab bar scrolls), and only its title gives way. */
 .tab { overflow: hidden; }
 .tab:has(.tab-tx) { min-width: 164px; }
+/* With many tabs each keeps an icon and a few letters of its title, the active one more: the bar scrolls (the wheel
+   and the active tab bring the rest into view, Workspace.tsx) instead of crushing them to a letter or an icon. */
+.tab { min-width: 7.5em; flex-shrink: 1; }
+.tab.on { min-width: 11em; }
+/* «+» stays at the bar's right end while the tabs scroll under it. */
+.tabbar > .tab-new { position: sticky; right: 0; z-index: 1; background: var(--panel); }
+.tabbar { scroll-padding-inline-end: 34px; }
 .tab.on .tab-title { font-weight: 500; }
 .tab-rename { width: 140px; height: 22px; border: 1px solid var(--accent); border-radius: var(--radius-xs); background: var(--surface); padding: 0 6px; font-size: 0.9615rem; }
 .tab-close { width: 18px; height: 18px; display: grid; place-items: center; border-radius: var(--radius-xs); color: var(--text-faint); opacity: 0; flex: none; }

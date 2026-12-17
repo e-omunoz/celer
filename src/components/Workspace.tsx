@@ -263,12 +263,23 @@ function TabBar() {
     ]);
   }
 
+  // Tabs keep a readable width and the bar scrolls (App.css): the active tab is brought into view, and the wheel
+  // scrolls the bar sideways (its scrollbar is hidden).
+  createEffect(() => {
+    const id = state.activeTabId;
+    queueMicrotask(() => bar?.querySelector<HTMLElement>(`.tab[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  });
+
   return (
     <div
       class="tabbar"
       ref={bar}
       role="tablist"
       classList={{ "drop-in": Boolean(incomingDrag()) }}
+      onWheel={(event) => {
+        if (!bar || bar.scrollWidth <= bar.clientWidth || event.deltaX) return;
+        bar.scrollLeft += event.deltaY;
+      }}
       onDblClick={(event) => event.target === event.currentTarget && openQuery(activeSql()?.connId ?? null)}
       onDragOver={(event) => {
         // A tab of this bar being moved (another window's is handled by the window, above).
