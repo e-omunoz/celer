@@ -1058,7 +1058,10 @@ kbd {
 .picker:disabled { opacity: 0.5; }
 .picker svg:last-child { color: var(--text-faint); flex: none; }
 .picker-dot, .st-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
-.obj-title { font-weight: 600; margin: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 0.9615rem; }
+.obj-title { font-weight: 600; margin: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 0.9615rem; flex: 0 1 auto; min-width: 7ch; }
+/* The table viewer's connection name gives way first, on one line, before the table's name is cut. */
+.pane-toolbar > .muted.small { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: 0 1000 auto; overflow: hidden; white-space: nowrap; }
+.pane-toolbar > .seg, .pane-toolbar > .tag { flex: none; }
 
 .editor-wrap { position: relative; min-height: 60px; flex: none; display: flex; }
 .editor { flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--editor-bg); }
