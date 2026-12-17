@@ -1816,7 +1816,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .dialog.settings:has(.theme-editor) { width: min(1180px, calc(100vw - 32px)); height: min(760px, calc(100vh - 48px)); }
 .settings:has(.theme-editor) .settings-body { padding: 12px 16px 10px; gap: 10px; overflow: hidden; }
 .settings-body > .theme-editor { flex: 1 1 auto; min-height: 0; }
-.theme-editor { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; }
+/* It scrolls as a whole when its columns stack (narrow, below): the header goes up out of the way, the search and the
+   tabs stay at the top and the footer at the bottom. Side by side nothing overflows it (the columns scroll). */
+.theme-editor { display: flex; flex-direction: column; gap: 10px; min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
 .theme-editor { container-type: inline-size; }
 .te-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; row-gap: 6px; }
 .te-propose { gap: 5px; }
@@ -1916,7 +1918,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 @container (max-width: 820px) {
   /* One scroller: the whole column scrolls; the token list and the side show all they have instead of nested scrollers
      a few rows high (the side measured 0 px tall in a grid row it overflowed). */
-  .te-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; overflow-y: auto; }
+  .te-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; flex: none; min-height: auto; }
   .te-controls { overflow: visible; min-height: auto; }
   .te-fields { flex: none; overflow: visible; }
   .te-side { overflow: visible; min-height: auto; }
@@ -1925,6 +1927,10 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
   .te-search { position: sticky; top: 0; z-index: 2; background: var(--panel); padding-bottom: 6px; }
   .te-groups { position: sticky; top: calc(26px + 12px); z-index: 2; background: var(--panel); flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
   .te-groups button { flex: none; }
+  .te-groups.more-after { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .te-groups.more-before { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+  .te-groups.more-before.more-after { mask-image: linear-gradient(to right, transparent, #000 40px calc(100% - 40px), transparent); }
+  .te-foot { position: sticky; bottom: 0; z-index: 3; background: var(--popover); }
   .te-name { width: 160px; }
 }
 @container (max-width: 520px) {

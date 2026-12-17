@@ -615,7 +615,37 @@ export function ThemeEditor() {
               <button type="button" class="icon-btn tiny" title="Borrar la búsqueda" onClick={() => setQuery("")}><X size={12} /></button>
             </Show>
           </div>
-          <div class="te-groups" role="tablist">
+          <div
+            class="te-groups"
+            role="tablist"
+            ref={(el) => {
+              // One row that scrolls sideways in a narrow editor: the selected tab is brought into view, and a fade
+              // at either edge says there are more tabs that way.
+              const edges = () => {
+                el.classList.toggle("more-before", el.scrollLeft > 1);
+                el.classList.toggle("more-after", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+              };
+              el.addEventListener("scroll", edges, { passive: true });
+              const observer = new ResizeObserver(edges);
+              observer.observe(el);
+              onCleanup(() => observer.disconnect());
+              createEffect(() => {
+                group();
+                found();
+                queueMicrotask(() => {
+                  const on = el.querySelector<HTMLElement>("button.on");
+                  if (on && el.scrollWidth > el.clientWidth) {
+                    const strip = el.getBoundingClientRect();
+                    const tab = on.getBoundingClientRect();
+                    // Past the fade, so the whole name reads.
+                    if (tab.left < strip.left + 40) el.scrollLeft += tab.left - strip.left - 40;
+                    else if (tab.right > strip.right - 40) el.scrollLeft += tab.right - strip.right + 40;
+                  }
+                  edges();
+                });
+              });
+            }}
+          >
             <button type="button" role="tab" classList={{ on: !found() && group() === "general" }} onClick={() => { setQuery(""); setGroup("general"); }}>General</button>
             <button type="button" role="tab" classList={{ on: !found() && group() === "style" }} onClick={() => { setQuery(""); setGroup("style"); }}>
               Estilo
