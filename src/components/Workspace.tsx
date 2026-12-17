@@ -883,7 +883,7 @@ function TablePane(props: { tab: TableTab }) {
   return (
     <div class="pane" data-focus-region="results">
       <EnvStrip conn={conn()} />
-      <div class="pane-toolbar">
+      <div class="pane-toolbar table-head">
         <ObjIcon kind={props.tab.obj.kind === "view" ? "view" : "table"} size={16} />
         <strong class="obj-title">{props.tab.qualified}</strong>
         <span class="tag">{props.tab.obj.kind === "view" ? "vista" : "tabla"}</span>
@@ -897,7 +897,12 @@ function TablePane(props: { tab: TableTab }) {
         <div class="seg">
           <For each={[["data", "Datos"], ["columns", "Columnas"], ["indexes", "Índices"], ["keys", "Claves"], ["ddl", "DDL"]] as const}>
             {([id, label]) => (
-              <button type="button" classList={{ on: props.tab.section === id }} onClick={() => setTableSection(props.tab.id, id)}>
+              <button
+                type="button"
+                classList={{ on: props.tab.section === id }}
+                ref={(el) => createEffect(() => props.tab.section === id && el.scrollIntoView({ block: "nearest", inline: "nearest" }))}
+                onClick={() => setTableSection(props.tab.id, id)}
+              >
                 {label}
                 <Show when={id === "columns" && props.tab.columnsMeta.length}><small>{props.tab.columnsMeta.length}</small></Show>
                 <Show when={id === "indexes" && props.tab.indexes.length}><small>{props.tab.indexes.length}</small></Show>

@@ -2753,7 +2753,19 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 .filter-field:not(.narrow) { min-width: 180px; }
 /* Room for the ORDER BY label and its whole placeholder ("1 DESC"). */
 .filter-field.narrow { min-width: calc(9.5em + 24px); }
-.data-toolbar > .muted.small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The row count has no width of its own when the row is laid out (it takes what is left, flush right), so it never
+   pushes Contar and the icons onto a row of their own in a narrow pane. */
+.data-toolbar > .muted.small { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+/* The table viewer's header in a narrow pane (side panels open on a small window): the view tabs move to a line of
+   their own, so the table and connection names keep their room and every tab stays reachable (they scroll sideways,
+   the selected one brought into view, if even that line is too short). */
+@container (max-width: 600px) {
+  .pane .pane-toolbar.table-head { flex-wrap: wrap; height: auto; padding-top: 4px; padding-bottom: 4px; row-gap: 4px; min-height: calc(var(--bar-h) * var(--ui-scale, 1)); }
+  .pane .table-head > .spacer { flex-basis: 100%; height: 0; min-width: 0; }
+  .pane .table-head > .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .pane .table-head > .seg button { flex: none; padding: 0 7px; }
+  .pane .table-head > .muted.small { min-width: 5.5em; }
+}
 
 /* Settings content scrolls; its blocks must never be squeezed (overflow:hidden children shrink to 0 in a flex column) */
 .settings-body > * { flex-shrink: 0; }
