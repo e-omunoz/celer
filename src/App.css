@@ -1041,7 +1041,7 @@ kbd {
 @container (max-width: 440px) {
   .pane .pane-toolbar .tb-sep, .pane .pane-toolbar .tb-icon.secondary, .pane .pane-toolbar .tb-icon:disabled { display: none; }
   .pane .picker { max-width: 140px; }
-  /* The row count is in the status bar too: it goes rather than leaving a sliver of «8 fi…». */
+  /* So narrow, the row count goes rather than leaving a sliver of «8 fi…»: the buttons need the room. */
   .pane .results-head > .muted.small { display: none; }
 }
 
