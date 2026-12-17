@@ -479,6 +479,7 @@ impl Stmt {
                     }
                     _ => true,
                 },
+                "aggregate" => pipeline_writes(call.args.first()),
                 "getCollectionNames" | "getCollectionInfos" | "stats" | "getName" | "version" | "serverStatus" | "hostInfo" => false,
                 _ => true,
             },
@@ -1177,6 +1178,18 @@ impl MongoDriver {
                 self.cursor_result(c, fetch, out)?;
             }
             "getName" => self.values_result("name", vec![Bson::String(dbn)], out),
+            "aggregate" => {
+                // Database-level stages ($currentOp, $listLocalSessions, $documents).
+                let pipeline = match call.args.first() {
+                    Some(Bson::Array(a)) => a.clone(),
+                    _ => bail!("db.aggregate necesita un pipeline [ … ]"),
+                };
+                let target = if pipeline.first().and_then(Bson::as_document).is_some_and(|d| d.contains_key("$currentOp")) { "admin".to_string() } else { dbn };
+                let mut cmd = doc! { "aggregate": 1, "pipeline": pipeline, "cursor": { "batchSize": (fetch + 1) as i64 } };
+                cmd.extend(doc_arg(&call, 1)?);
+                let c = self.cursor(&target, cmd, fetch + 1)?;
+                self.cursor_result(c, fetch, out)?;
+            }
             "stats" => {
                 let r = self.command(&dbn, doc! { "dbStats": 1 })?;
                 self.docs_result(vec![r], out);
@@ -1249,8 +1262,8 @@ impl MongoDriver {
                 }
                 let mut count = false;
                 if name == "findOne" {
+                    // No singleBatch: on a view the server runs the find as an aggregation, which refuses it.
                     cmd.insert("limit", 1);
-                    cmd.insert("singleBatch", true);
                 }
                 for m in &chain {
                     let arg = m.args.first().cloned();
@@ -1266,9 +1279,6 @@ impl MongoDriver {
                         }
                         "limit" => {
                             let n = int_of(arg.as_ref());
-                            if n < 0 {
-                                cmd.insert("singleBatch", true);
-                            }
                             if n != 0 {
                                 cmd.insert("limit", n.abs());
                             }
@@ -1784,7 +1794,7 @@ impl Driver for MongoDriver {
             if name.starts_with("system.") {
                 continue;
             }
-            let mut c = self.cursor(&db, doc! { "find": name.clone(), "limit": 20, "batchSize": 20, "singleBatch": true }, 20)?;
+            let mut c = self.cursor(&db, doc! { "find": name.clone(), "limit": 20, "batchSize": 20 }, 20)?;
             let mut peek = None;
             let docs = self.read(&mut c, &mut peek, 20).map(|r| r.0).unwrap_or_default();
             let columns = columns_of(&docs).into_iter().map(|c| c.name).collect();
@@ -1946,6 +1956,8 @@ mod tests {
         assert!(writes("db.c.createIndex({ a: 1 })"));
         assert!(writes("db.c.drop()"));
         assert!(writes("db.dropDatabase()"));
+        assert!(!writes("db.aggregate([{ $currentOp: {} }])"));
+        assert!(writes("db.aggregate([{ $documents: [{ a: 1 }] }, { $out: 'x' }])"));
         assert!(!writes("db.runCommand({ ping: 1 })"));
         assert!(!writes("db.runCommand({ find: 'c', filter: {} })"));
         assert!(writes("db.runCommand({ delete: 'c', deletes: [] })"));
