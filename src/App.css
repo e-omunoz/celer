@@ -1214,6 +1214,8 @@ kbd {
 .filter-field > span { padding: 0 8px; font-family: var(--mono); font-size: 0.8462rem; font-weight: 600; color: var(--syntax-keyword); border-right: 1px solid var(--border); height: 100%; display: grid; place-items: center; flex: none; }
 .filter-field input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 8px; font-family: var(--mono); font-size: 0.9231rem; text-overflow: ellipsis; }
 
+/* Gib stands in the status bar's right corner with his head above it: the bar keeps its buttons clear of him. */
+#root:has(.companion.landed) .changes-bar { padding-right: 76px; }
 .changes-bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; flex: none; border-top: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border)); background: color-mix(in srgb, var(--warning) 9%, var(--surface)); font-size: 0.9615rem; font-weight: 500; animation: slide-up var(--motion-normal) var(--ease-out); }
 
 .banner { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 0.9615rem; flex: none; }
