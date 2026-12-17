@@ -3169,7 +3169,8 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-loader="elegant"] .splash-bg::after { content: ""; position: absolute; left: 50%; top: 42%; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax; background: conic-gradient(from 0deg,transparent 0deg, color-mix(in srgb, var(--accent) 9%, transparent) 60deg, transparent 120deg 180deg, color-mix(in srgb, var(--fx-2) 7%, transparent) 240deg, transparent 300deg); animation: spin calc(9s * var(--motion-scale)) linear infinite; }
 :root[data-loader="elegant"] .splash-mover { animation: fx-entrance calc(620ms * var(--motion-scale)) var(--ease-spring); }
 :root[data-loader="elegant"] .splash-brand span { background: linear-gradient(90deg, var(--text) 0 30%, var(--fx-1) 45%, var(--fx-2) 55%, var(--text) 70% 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: fx-shimmer calc(2.2s * var(--motion-scale)) linear infinite; }
-:root[data-loader="elegant"] .splash-text p { color: var(--accent-text); font-style: italic; }
+/* The captions are body text (4.5:1): the loader colour mixed with the text colour, so they pass on light themes too. */
+:root[data-loader="elegant"] .splash-text p { color: color-mix(in srgb, var(--accent-text) 55%, var(--text)); font-style: italic; }
 /* Reduced motion: a still, full bar, as with the classic loaders (the stripes stop too). */
 :root[data-loader="elegant"][data-motion="reduce"] .busy-track.indeterminate .busy-fill { animation: none; }
 
@@ -3242,7 +3243,7 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root[data-loader="terminal"] .ai-thinking i { width: 6px; height: 9px; border-radius: 0; background: var(--fx-1); animation-name: fx-blink; animation-timing-function: steps(1); }
 :root[data-loader="terminal"] .splash-bg { background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--fx-1) 4%, transparent) 0 1px, transparent 1px 3px), var(--bg); }
 :root[data-loader="terminal"] .splash-brand span { font-family: var(--mono); letter-spacing: 0; }
-:root[data-loader="terminal"] .splash-text p { font-family: var(--mono); color: var(--fx-1); clip-path: inset(0 100% 0 0); animation: fx-type calc(420ms * var(--motion-scale)) steps(24) forwards; }
+:root[data-loader="terminal"] .splash-text p { font-family: var(--mono); color: color-mix(in srgb, var(--fx-1) 45%, var(--text)); clip-path: inset(0 100% 0 0); animation: fx-type calc(420ms * var(--motion-scale)) steps(24) forwards; }
 :root[data-loader="terminal"] .splash-text p > span::before { content: "$ "; opacity: 0.7; }
 :root[data-loader="terminal"][data-motion="reduce"] .splash-text p { clip-path: none; animation: none; }
 
