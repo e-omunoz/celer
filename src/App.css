@@ -2591,7 +2591,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .td-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .td-tabs .btn.tiny { display: inline-flex; align-items: center; gap: 5px; }
 .td-map { flex: 1; min-height: 140px; }
-.td-row { display: grid; grid-template-columns: minmax(200px, 1.25fr) minmax(216px, 1fr) minmax(200px, 1.3fr) 58px minmax(110px, 0.8fr); gap: 10px; align-items: center; padding: 6px 12px; font-size: 0.9615rem; }
+/* Minima that fit a 900 px window: wider ones pushed the Ejemplo column past the dialog's edge, cut with no ellipsis. */
+.td-row { display: grid; grid-template-columns: minmax(140px, 1.25fr) minmax(150px, 1fr) minmax(140px, 1.3fr) 58px minmax(80px, 0.8fr); gap: 10px; align-items: center; padding: 6px 12px; font-size: 0.9615rem; }
 .td-head { position: sticky; top: 0; z-index: 1; background: var(--surface-alt); font-size: 0.8846rem; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); }
 .td-item { border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 .td-item.skipped .td-row { opacity: 0.55; }
