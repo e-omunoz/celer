@@ -903,6 +903,9 @@ kbd {
 .tree-row:hover { background: var(--hover); }
 .tree-row.selected { background: var(--active); }
 .tree:focus .tree-row.selected { background: var(--selection); }
+/* Keyboard focus on the tree is always visible: a ring round the list while no row is selected, else round the row. */
+.tree:focus-visible:not(:has(.tree-row.selected)) { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.tree:focus-visible .tree-row.selected { box-shadow: inset 0 0 0 1.5px var(--focus-ring); }
 /* Multi-selection (Ctrl/Shift+click, Shift+arrows, Ctrl+A): a tint and a bar on the left; the focused row also a ring */
 .tree-row.picked { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .tree:focus .tree-row.picked { background: var(--selection); }
