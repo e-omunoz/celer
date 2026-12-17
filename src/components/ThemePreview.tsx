@@ -8,7 +8,7 @@ import { highlightSelectionMatches } from "@codemirror/search";
 import { EditorSelection, EditorState, RangeSetBuilder } from "@codemirror/state";
 import { Decoration, drawSelection, EditorView, highlightActiveLine, highlightActiveLineGutter, lineNumbers } from "@codemirror/view";
 import { onCleanup, onMount } from "solid-js";
-import { editorTheme, sqlHighlight } from "../editorTheme";
+import { editorTheme, sqlFunctionCalls, sqlHighlight } from "../editorTheme";
 import { Gib } from "../gib/Gib";
 import { ObjIcon } from "../icons";
 
@@ -73,6 +73,7 @@ function PreviewEditor() {
           bracketMatching(),
           highlightSelectionMatches(),
           syntaxHighlighting(sqlHighlight),
+          sqlFunctionCalls,
           sql({ dialect: PostgreSQL }),
           EditorState.readOnly.of(true),
           EditorView.decorations.of(decorations.lines),

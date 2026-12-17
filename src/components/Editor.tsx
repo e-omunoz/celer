@@ -31,7 +31,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
-import { editorTheme, sqlHighlight } from "../editorTheme";
+import { editorTheme, sqlFunctionCalls, sqlHighlight } from "../editorTheme";
 import { createEffect, on, onCleanup, onMount, untrack } from "solid-js";
 import { chordsFor, codeMirrorKey } from "../keymap";
 import { splitSql } from "../sql";
@@ -506,6 +506,7 @@ export function SqlEditor(props: {
           crosshairCursor(),
           highlightSelectionMatches(),
           syntaxHighlighting(sqlHighlight),
+          sqlFunctionCalls,
           statementBand(() => props.kind),
           language.of(languageExtension()),
           // One stable source: CodeMirror matches results to sources by identity (a new function per call
@@ -731,6 +732,7 @@ export function CodeView(props: { doc: string; kind: DbKind }) {
           foldGutter({ openText: "⌄", closedText: "›" }),
           highlightSelectionMatches(),
           syntaxHighlighting(sqlHighlight),
+          sqlFunctionCalls,
           sql({ dialect: dialectOf(props.kind) }),
           EditorState.readOnly.of(true),
           EditorView.editable.of(false),

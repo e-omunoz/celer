@@ -2,9 +2,9 @@
 // (components/ThemePreview.tsx). Every colour, text style and metric is a custom property (App.css, src/themes.ts),
 // so a custom theme reaches all of it; the fallbacks are what the editor looked like before themes could change it.
 
-import { HighlightStyle } from "@codemirror/language";
-import { EditorView } from "@codemirror/view";
-import type { Extension } from "@codemirror/state";
+import { HighlightStyle, syntaxTree } from "@codemirror/language";
+import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
+import { RangeSetBuilder, type Extension } from "@codemirror/state";
 import { tags } from "@lezer/highlight";
 
 /** Colour plus the theme's bold/italic/underline for one syntax token (src/themes.ts, styleVars). */
@@ -33,6 +33,61 @@ export const sqlHighlight = HighlightStyle.define([
   { tag: tags.invalid, ...token("--syntax-error") },
   { tag: tags.name, ...token("--syntax-identifier") },
 ]);
+
+/** Words followed by "(" that are SQL syntax, not calls: they keep the keyword colour. */
+const NOT_CALLS = new Set(
+  ("all and any as array between by case check constraint create default delete distinct else end except exists filter " +
+    "foreign from group having if in index insert intersect into is join key lateral like limit not of offset on or order " +
+    "over partition primary procedure recursive references returning row rows select set some table then trigger union " +
+    "unique update using values view when where with within").split(" "),
+);
+const functionMark = Decoration.mark({ class: "cm-sql-call" });
+
+function callMarks(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const tree = syntaxTree(view.state);
+  for (const { from, to } of view.visibleRanges) {
+    tree.iterate({
+      from,
+      to,
+      enter: (node) => {
+        if (node.name !== "Identifier" && node.name !== "Keyword") return;
+        const after = view.state.doc.sliceString(node.to, Math.min(node.to + 40, view.state.doc.length));
+        if (!/^\s*\(/.test(after)) return;
+        if (node.name === "Keyword" && NOT_CALLS.has(view.state.doc.sliceString(node.from, node.to).toLowerCase())) return;
+        builder.add(node.from, node.to, functionMark);
+      },
+    });
+  }
+  return builder.finish();
+}
+
+/**
+ * Function calls (count(, upper(, coalesce(…) in --syntax-function. The SQL grammar tags a call's name as a keyword or
+ * a plain identifier, so without this the Funciones colour never showed anywhere.
+ */
+export const sqlFunctionCalls: Extension = [
+  ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = callMarks(view);
+      }
+      update(update: ViewUpdate) {
+        if (update.docChanged || update.viewportChanged || syntaxTree(update.startState) !== syntaxTree(update.state)) this.decorations = callMarks(update.view);
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  ),
+  EditorView.baseTheme({
+    ".cm-sql-call, .cm-sql-call *": {
+      color: "var(--syntax-function)",
+      fontWeight: "var(--syntax-function-weight, normal)",
+      fontStyle: "var(--syntax-function-style, normal)",
+      textDecoration: "var(--syntax-function-decoration, none)",
+    },
+  }),
+];
 
 /** The editor's chrome: background, gutter, cursor, selection, matches, tooltips, completion list, fold marks. */
 export function editorTheme(fontSize: number, fontFamily: string): Extension {
