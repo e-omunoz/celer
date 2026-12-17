@@ -399,6 +399,16 @@ export function ThemeEditor() {
     const ratio = pairRatio(pair, values());
     return ratio !== null && ratio < pair.min;
   }).length);
+  /** The pairs with those below their minimum first (worst first), so a failing pair is never out of sight. */
+  const contrastOrder = createMemo(() => {
+    const short = (pair: (typeof CONTRAST_PAIRS)[number]) => {
+      const ratio = pairRatio(pair, values());
+      return ratio !== null && ratio < pair.min ? ratio / pair.min : 1;
+    };
+    return CONTRAST_PAIRS.map((pair) => ({ pair, short: short(pair) }))
+      .sort((a, b) => a.short - b.short)
+      .map((item) => item.pair);
+  });
   /** The pairs below their minimum, by token (both sides): shown under the token's row. */
   const lowByToken = createMemo(() => {
     const out = new Map<string, { other: string; ratio: number; min: number }[]>();
@@ -753,7 +763,7 @@ export function ThemeEditor() {
               </Show>
             </div>
             <ul>
-              <For each={CONTRAST_PAIRS}>
+              <For each={contrastOrder()}>
                 {(pair) => {
                   const ratio = () => pairRatio(pair, values());
                   const low = () => ratio() !== null && ratio()! < pair.min;

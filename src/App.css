@@ -1814,11 +1814,11 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-range-value.own { color: var(--text); font-weight: 500; }
 .te-fields textarea { min-height: 44px; padding: 6px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong); background: var(--surface); resize: vertical; font: inherit; }
 .te-side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
-.te-contrast { flex: 1 1 0; min-height: 120px; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); overflow: hidden; }
+.te-contrast { flex: none; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel); overflow: hidden; }
 .te-contrast-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border); font-size: 0.9615rem; }
 .te-ok { color: var(--success); font-size: 0.9231rem; }
 .te-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); font-size: 0.9231rem; font-weight: 500; }
-.te-contrast ul { list-style: none; margin: 0; padding: 4px; overflow-y: auto; }
+.te-contrast ul { list-style: none; margin: 0; padding: 4px; }
 .te-contrast li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto 64px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--radius-sm); font-size: 0.9231rem; }
 .te-contrast li.low { background: color-mix(in srgb, var(--warning) 9%, transparent); }
 .te-aa { display: grid; place-items: center; height: 20px; border-radius: var(--radius-xs); border: 1px solid var(--border); font-weight: 600; font-size: 0.8846rem; }
@@ -1829,9 +1829,12 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-foot { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 /* Narrow (small window or the settings nav taking room): one column, the preview under the controls. */
 @container (max-width: 820px) {
-  .te-layout { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
-  .te-controls { min-height: 420px; }
-  .te-side { overflow: visible; }
+  /* One scroller: the whole column scrolls; the token list and the side show all they have instead of nested scrollers
+     a few rows high (the side measured 0 px tall in a grid row it overflowed). */
+  .te-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: start; overflow-y: auto; }
+  .te-controls { overflow: visible; min-height: auto; }
+  .te-fields { flex: none; overflow: visible; }
+  .te-side { overflow: visible; min-height: auto; }
   .te-name { width: 160px; }
 }
 @container (max-width: 520px) {
