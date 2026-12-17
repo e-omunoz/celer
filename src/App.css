@@ -1200,7 +1200,7 @@ kbd {
 .banner-hint.muted { color: var(--text-muted); }
 .filter-field:focus-within { border-color: var(--accent); box-shadow: var(--focus-shadow); }
 .filter-field > span { padding: 0 8px; font-family: var(--mono); font-size: 0.8462rem; font-weight: 600; color: var(--syntax-keyword); border-right: 1px solid var(--border); height: 100%; display: grid; place-items: center; flex: none; }
-.filter-field input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 8px; font-family: var(--mono); font-size: 0.9231rem; }
+.filter-field input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 8px; font-family: var(--mono); font-size: 0.9231rem; text-overflow: ellipsis; }
 
 .changes-bar { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; flex: none; border-top: 1px solid color-mix(in srgb, var(--warning) 35%, var(--border)); background: color-mix(in srgb, var(--warning) 9%, var(--surface)); font-size: 0.9615rem; font-weight: 500; animation: slide-up var(--motion-normal) var(--ease-out); }
 
@@ -2633,8 +2633,11 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 
 /* Data toolbar: wrap instead of crushing the WHERE / ORDER BY fields when space is tight */
 .data-toolbar { flex-wrap: wrap; height: auto; min-height: 36px; padding-top: 4px; padding-bottom: 4px; row-gap: 4px; }
-.filter-field { min-width: 180px; }
-.filter-field.narrow { min-width: 130px; }
+/* Same specificity as the rules above, or the WHERE field kept its 260 px and pushed the row's end onto a third row. */
+.filter-field:not(.narrow) { min-width: 180px; }
+/* Room for the ORDER BY label and its whole placeholder ("1 DESC"). */
+.filter-field.narrow { min-width: calc(9.5em + 24px); }
+.data-toolbar > .muted.small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Settings content scrolls; its blocks must never be squeezed (overflow:hidden children shrink to 0 in a flex column) */
 .settings-body > * { flex-shrink: 0; }
