@@ -1287,9 +1287,11 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .value-foot { padding: 6px 14px 10px; font-size: 0.8462rem; }
 .record-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; }
 .mini-search { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); color: var(--text-faint); margin-left: auto; width: 150px; }
-.mini-search.grow { flex: 1; width: auto; margin-left: 0; }
+/* A search that fills a panel's head gives way to the buttons after it in a narrow panel: the input has no intrinsic width. */
+.mini-search.grow { flex: 1; width: auto; min-width: 0; margin-left: 0; }
+.record-head > :not(.mini-search) { flex: none; }
 .mini-search:focus-within { border-color: var(--accent); }
-.mini-search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 0.9231rem; }
+.mini-search input { flex: 1; width: 0; min-width: 0; border: 0; background: transparent; font-size: 0.9231rem; }
 .record { flex: 1; overflow: auto; padding: 0 8px 16px; }
 .record-field { display: grid; grid-template-columns: minmax(80px, 38%) 1fr; gap: 8px; padding: 5px 6px; border-radius: var(--radius-sm); cursor: default; }
 .record-field:hover { background: var(--hover); }
@@ -1377,6 +1379,11 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .vars-section p { margin: 0; }
 .vars-row { display: grid; grid-template-columns: minmax(70px, 0.8fr) 1.2fr auto auto auto; gap: 4px; align-items: center; }
 .vars-row input:not([type="checkbox"]) { min-width: 0; padding: 3px 6px; font-family: var(--mono); font-size: 0.9231rem; }
+/* A narrow panel: the value, the part you edit, takes a line of its own at full width instead of a sliver beside the name. */
+@container inspector (max-width: 25em) {
+  .vars-row { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+  .vars-row .vars-value { grid-column: 1 / -1; grid-row: 2; }
+}
 .vars-row.shadowed .vars-name, .vars-row.shadowed .vars-value { text-decoration: line-through; color: var(--text-faint); }
 .vars-raw { font-size: 0.8462rem; }
 .vars-use { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: 0.9231rem; }
@@ -1450,7 +1457,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .welcome-hero h1 { font-family: var(--serif); font-weight: 400; font-size: 2.9231rem; letter-spacing: -0.015em; margin: 0 0 4px; line-height: 1.1; }
 .welcome-hero p { margin: 0; color: var(--text-muted); font-size: 1.1538rem; }
 .welcome h3 { font-size: 0.8462rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); margin: 26px 0 10px; }
-.welcome-conns { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.welcome-conns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
 .conn-card, .action-card {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; text-align: left; position: relative;
   border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--panel);
@@ -1461,7 +1468,11 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .conn-card b, .action-card b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conn-card small, .action-card small { color: var(--text-muted); font-size: 0.9231rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .conn-card .conn-dot { position: static; display: block; border: 0; }
-.welcome-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Two columns while each card has room, else one; a card never grows past its column (the name ends in an ellipsis), so
+   none is cut at the edge of the page when a side panel narrows it. */
+.welcome-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 8px; }
+.welcome-actions > *, .welcome-conns > * { min-width: 0; }
+.action-card kbd { flex: none; }
 .action-card > svg, .kbd-glyph { color: var(--accent-text); flex: none; width: 18px; text-align: center; font-size: 0.9231rem; font-weight: 600; }
 .action-card kbd { flex: none; }
 
@@ -2482,7 +2493,6 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
   .engine-list { width: 190px; }
   .engine-list small { display: none; }
   .format-grid { grid-template-columns: repeat(3, 1fr); }
-  .welcome-actions { grid-template-columns: 1fr; }
 }
 
 /* ============================================================================
