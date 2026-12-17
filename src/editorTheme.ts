@@ -149,6 +149,9 @@ export function editorTheme(fontSize: number | string, fontFamily: string): Exte
     ".cm-tooltip-autocomplete > ul > li": { padding: "3px 8px", borderRadius: "var(--radius-sm)", lineHeight: "1.5" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { background: "var(--editor-completion-sel)", color: "var(--editor-completion-sel-fg)" },
     ".cm-completionDetail": { color: "var(--editor-completion-detail)", fontStyle: "normal", marginLeft: "8px" },
+    // On the highlighted row the faint detail fell below 4.5:1 over the selection fill on most themes: it is mixed from
+    // that row's text colour instead, so it stays secondary but readable.
+    ".cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail": { color: "color-mix(in srgb, var(--editor-completion-sel-fg) 74%, var(--editor-completion-sel))" },
     ".cm-completionIcon": { opacity: "0.75", width: "1.2em" },
     ".cm-stmt": { background: "var(--editor-stmt)" },
     // The cursor's line inside the statement band: the active-line colour over the band, not hidden under it.

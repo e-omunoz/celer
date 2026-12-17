@@ -1949,6 +1949,7 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .te-s-tip-item { display: flex; align-items: baseline; gap: 8px; padding: 2px 8px; border-radius: var(--radius-sm); line-height: 1.5; }
 .te-s-tip-item small { margin-left: auto; color: var(--editor-completion-detail); font-size: 0.8077rem; }
 .te-s-tip-item.on { background: var(--editor-completion-sel); color: var(--editor-completion-sel-fg); }
+.te-s-tip-item.on small { color: color-mix(in srgb, var(--editor-completion-sel-fg) 74%, var(--editor-completion-sel)); }
 .te-s-grid { flex: none; background: var(--grid-bg); color: var(--grid-fg); font-family: var(--mono); font-size: 0.8846rem; border-bottom: 1px solid var(--border); }
 .te-s-row { display: grid; grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1fr); height: calc(var(--row-h) * var(--ui-scale, 1)); align-items: center; border-bottom: 1px solid var(--grid-line); }
 .te-s-row:last-child { border-bottom: 0; }
