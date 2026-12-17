@@ -191,7 +191,7 @@
   --border-strong: #4c566a;
   --text: #eceff4;
   --text-muted: #c0c7d4;
-  --text-faint: #a3adbf;
+  --text-faint: #aab4c5; /* 4.8:1 on its popover: #a3adbf was 4.45, under AA for the dialogs' field hints */
   --hover: rgb(236 239 244 / 0.06);
   --active: rgb(236 239 244 / 0.1);
   --success: #a3be8c;
