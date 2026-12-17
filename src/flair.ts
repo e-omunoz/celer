@@ -433,12 +433,25 @@ export function flairRoot(flair: ThemeFlair): { data: Record<string, string>; va
     data: { loader: flair.loader, rider: flair.rider, splashBg: flair.splashBg },
     vars: {
       "--fx-rider": riderMask(flair.rider),
+      ...riderShape(flair.rider),
       "--fx-rider-color": RIDER_COLORS.find((item) => item.id === flair.riderColor)?.css ?? "var(--fx-1)",
       "--fx-rider-scale": String(factor(RIDER_SIZES, flair.riderSize)),
       "--fx-ride-speed": String(factor(FLAIR_SPEEDS, flair.riderSpeed)),
       "--fx-loader-speed": String(factor(FLAIR_SPEEDS, flair.loaderSpeed)),
     },
   };
+}
+
+/**
+ * The rider's box: its drawing's aspect ratio (width over height) and a height factor that gives a square drawing about
+ * the area of a wide one. A fixed 3:1 box drew a cat or a ghost at a third of the size of the rocket or the mustache.
+ */
+export function riderShape(id: RiderId): { "--fx-rider-aspect": string; "--fx-rider-h": string } {
+  const rider = RIDERS.find((item) => item.id === id);
+  const [, , w, h] = (rider?.box ?? "").split(/\s+/).map(Number);
+  const aspect = w > 0 && h > 0 ? w / h : 3;
+  const height = Math.min(1.6, Math.max(1, Math.sqrt(3 / aspect)));
+  return { "--fx-rider-aspect": aspect.toFixed(3), "--fx-rider-h": height.toFixed(3) };
 }
 
 /** The CSS mask (a data: URL of the drawing) for a rider; "none" for none. */

@@ -406,7 +406,8 @@ export const [state, setState] = createStore({
   activity: null as ActivityState | null,
   paletteOpen: false,
   paletteMode: "all" as "all" | "actions" | "tables",
-  menu: null as { x: number; y: number; items: MenuItem[] } | null,
+  /** `above`: a button menu's flip point (the button's top), so a menu that opens upwards does not cover it. */
+  menu: null as { x: number; y: number; above?: number; items: MenuItem[] } | null,
   gridStats: null as GridStats | null,
   cursorPos: { line: 1, col: 1 },
   aboutOpen: false,
@@ -550,10 +551,15 @@ export function currentTheme(settings: Settings = state.settings, choice: string
   });
 }
 
-/** Rows of the explorer and the grid: the theme's row height, or the density's. */
+/** Tamaño de la interfaz as a factor of the default 13 px: what fixed pixel sizes drawn in code are multiplied by. */
+export function uiScale(): number {
+  return (state.settings.fontSize || 13) / 13;
+}
+
+/** Rows of the explorer and the grid: the theme's row height, or the density's, grown with the interface size. */
 export function rowHeight(): number {
   const custom = themeDraft() ?? currentTheme().custom;
-  return custom?.rowHeight ?? (state.settings.density === "comfortable" ? 28 : 24);
+  return Math.round((custom?.rowHeight ?? (state.settings.density === "comfortable" ? 28 : 24)) * uiScale());
 }
 
 /** A readable label on a fill written in any CSS colour the browser computes (white when it cannot tell). */
@@ -605,9 +611,21 @@ export function applyTheme(settings: Settings = state.settings, preview?: string
   root.dataset.gibEyes = look.eyes ? "on" : "off";
   // White on Clay, Ember, Teal or Green is below 4.5:1: those buttons get a black label.
   root.style.setProperty("--accent-fg", vars["--accent-fg"] ?? labelOn(accent));
+  // Every text size in App.css is in rem, so this one value scales the whole interface; sizes drawn in code (the
+  // grid's canvas, row heights) multiply by --ui-scale / uiScale().
   root.style.fontSize = `${settings.fontSize}px`;
+  root.style.setProperty("--ui-scale", String(settings.fontSize / 13));
   // The app icon follows the chosen theme, not a theme card under the pointer.
   if (preview === undefined) applyAppIcon(flair.appIcon);
+  // The background index.html paints on the next start, before the settings load: written whenever the chosen theme
+  // is applied (not a hovered card or an unsaved draft), so the first start after a change shows the new one at once.
+  if (preview === undefined && !themeDraft()) {
+    try {
+      localStorage.setItem("celer.paint", getComputedStyle(root).getPropertyValue("--bg").trim());
+    } catch {
+      // Storage unavailable: the next start shows the default background for a moment.
+    }
+  }
   if (isTauri()) {
     import("@tauri-apps/api/window")
       .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(LIGHT_THEMES.has(theme) ? "light" : "dark"))
@@ -628,6 +646,10 @@ export function isLightTheme() {
 
 // ---------------------------------------------------------------- boot
 
+let settingsApplied = () => {};
+/** Resolved once boot has applied the saved settings (theme, sizes): the window is revealed after it (App.tsx). */
+export const settingsReady = new Promise<void>((resolve) => (settingsApplied = resolve));
+
 export async function boot() {
   try {
     const loaded = await api().loadJson("settings");
@@ -642,6 +664,11 @@ export async function boot() {
     notify("No se pudieron leer los ajustes: se usan los de serie", "error", message);
   }
   applyTheme();
+  // The page can be painted now (index.html held it back; applyTheme stored this theme's background for the next start).
+  const root = document.documentElement;
+  root.style.removeProperty("background");
+  delete root.dataset.booting;
+  settingsApplied();
   // The desktop core applies the history retention itself at start; the browser demo keeps its history here.
   if (!isTauri()) void applyHistoryRetention();
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -3489,7 +3516,10 @@ export function dismissConfirm() {
 export function openMenu(event: MouseEvent, items: MenuItem[]) {
   event.preventDefault();
   event.stopPropagation();
-  setState("menu", { x: event.clientX, y: event.clientY, items });
+  // A button's menu (a click, by mouse or keyboard) opens under the button, not over it where the pointer is (or at
+  // 0, 0 for a keyboard click); a context menu opens at the pointer.
+  const button = event.type === "click" && event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
+  setState("menu", button ? { x: button.left, y: button.bottom + 4, above: button.top - 4, items } : { x: event.clientX, y: event.clientY, items });
 }
 
 export function closeMenu() {

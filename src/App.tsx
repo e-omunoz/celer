@@ -38,6 +38,7 @@ import {
   openQuery,
   saveSettings,
   setSplashDone,
+  settingsReady,
   setState,
   state,
   toggleInspector,
@@ -72,8 +73,9 @@ export default function App() {
       // The variables too: the editor completes them and a run substitutes them.
       void loadVariables();
     });
-    // Shown once it is where it was last time (and painted).
-    void prepareWindow().then(revealWindow);
+    // Shown once it is where it was last time and painted in the saved theme (boot applies it first), so the first
+    // frame on screen is never the default dark theme.
+    void Promise.all([prepareWindow(), settingsReady]).then(revealWindow);
     // Window in the background: Gib's idle loops pause (App.css, data-focus).
     const focus = () => (document.documentElement.dataset.focus = document.hasFocus() && !document.hidden ? "in" : "out");
     focus();

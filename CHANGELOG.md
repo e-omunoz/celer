@@ -6,6 +6,62 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **Tamaño de la interfaz scales the whole app.** Every text size is relative to it now, including tab titles, toolbars,
+  the status bar, dialog labels, the theme editor and the results grid (its text, header and row height), so 11 or
+  18 px no longer shows two text sizes side by side.
+- **Theme editor.** The Contraste list shows every pair with failing ones first, in readable colours even when the
+  text colour is the broken one; small windows get one scroller instead of nested ones; labels wrap instead of being
+  cut; colour-mix tokens show an rgb() value; a new theme's Acento tab is no longer marked as changed; the per-slot Gib
+  selects show their whole names; the Funciones colour now reaches function calls in the SQL editor and the preview.
+- **Layout at small windows.** The busy overlay shrinks with a narrow results pane; the ER diagram toolbar wraps; the
+  table viewer keeps the table name and fits its toolbar in two rows, with the ORDER BY placeholder whole; the import
+  dialog's drop zone fills the dialog; the test data Ejemplo column stays inside; the database picker keeps «main» whole
+  next to a long connection name; the AI model select is no longer cut; tabs keep a readable width and the bar scrolls.
+- **Menus and toasts.** A button's menu (+ Nuevo, Ayuda…) opens under its button; toasts move to the top while a dialog
+  is open instead of covering its buttons; Gib no longer covers the pending-changes buttons or a dialog opened during
+  his start-up hop.
+- **Start-up and loaders.** The window no longer flashes the default dark theme before a light one; the Minimalistas
+  spinner and splash line, and Gib's thought bubble, show on light and glowing backgrounds; square riders (Gato, Pato,
+  Fantasma…) are drawn as large as wide ones.
+- **Gib.** The balloon floats upright whenever he raises his arm; the guitar shows its body; the chef hat shows on light
+  tiles; the hand tiles frame the item; the Clásico swatch shows the theme's tie colour.
+- **Accessibility.** The focus ring passes 3:1 on light themes; the explorer tree and the results grid show keyboard
+  focus, and Tab leaves the grid after its last cell; a selected row's detail and Fjord's field hints pass 4.5:1; the
+  «Del color del texto» app icon shows on light themes.
+- **Gib's bubble no longer covers your work.** While a tip is open the window gives up a strip above the status bar for
+  it, so the grid, the results toolbar and the busy card move up instead of hiding under it; a tip he opened himself
+  steps aside while «Cargar todo» or a reload runs, and the bubble grows with Tamaño de la interfaz instead of wrapping
+  into a narrow column.
+- **SQL editor colours.** Table and schema names take the Tablas y esquemas colour; the active line shows inside the
+  current-statement band; the completion list follows the editor text size. In the theme editor's preview the
+  parameter colour, the active line, Gib's fur and tie and Tamaño de la interfaz now show too.
+- **Theme editor at large sizes and small windows.** Its own labels stay readable while the draft's secondary text is
+  not; token names, the theme picker, the footer note and the search placeholder are no longer cut mid-word; the
+  search and group tabs stay in view while the tokens scroll; the contrast samples and level chips fit their rows.
+- **More of the interface follows Tamaño de la interfaz.** The explorer's rows (and density), the busy card, context
+  menus and Gib's accessory tiles (whose labels now hyphenate instead of breaking at any letter).
+- **Small windows.** The side panels give way so the console keeps its connection name (with an ellipsis, never just
+  the icon), its database and the result actions; the footers of Reportar un fallo and Nueva conexión stay in view;
+  the table viewer's connection name ends in an ellipsis; the Gib preview in Ajustes stays in view while you scroll.
+- **Visual polish.** The start-up no longer paints the previous theme for a second after a theme change; the progress
+  bar's segment rides with its rider; the Órbitas ring, the top hat and the headphones show on light or dark
+  backgrounds; Gib puts the balloon away while thinking instead of holding it over his face; export format cards read
+  as cards on dark themes; toasts raised before a dialog wait instead of covering its title, and explanations in toasts
+  and the bug report use the interface font; the search palette's highlighted detail passes 4.5:1; the WHERE field
+  uses the room of a wide toolbar.
+- **Gib stays out of the data.** His bubble, the greeting included, moves up only the columns it stands over (the
+  workspace, and the right panel when it reaches it), so no empty band runs across the explorer and the stripe; short
+  words take two lines instead of a narrow column; the grid keeps room under its last row for his head.
+- **Readable everywhere.** The Terminal and Elegantes splash captions pass 4.5:1 on light themes, Alto contraste claro
+  included; the highlighted completion's detail passes 4.5:1 on every theme; in the theme editor the selected tab, the
+  nav, the heading, the picker and Guardar stay legible while the draft's main text is not.
+- **Small windows, round three.** Dialogs scroll with their footer pinned (Exportar at 900x600 and size 18); dialogs
+  opened over the ER diagram show on top of it; the theme editor scrolls as a whole with its search, tabs and footer in
+  view and brings the selected tab into the strip; result tabs end in an ellipsis and keep their row count; with a side
+  panel open the start page cards, the Historial and Biblioteca searches, the Variables value and the table viewer's
+  tabs (on a line of their own) fit instead of being cut.
+
 ## [2.9.0] - 2026-12-17
 
 ### Added

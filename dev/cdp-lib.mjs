@@ -2,7 +2,7 @@
 // Every Celer window (main and torn-off ones) is its own page target on the same DevTools port: `windows()` lists
 // them with their Tauri label, `connect(port, { window })` picks one and `connectAll(port)` opens them all.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -157,5 +157,33 @@ export async function headlessBrowser({ port = 9444, width = 1440, height = 900 
   if (!exe) throw new Error("Edge/Chrome not found (on Linux: npx playwright install chromium, or set CELER_CHROME)");
   const profile = mkdtempSync(join(tmpdir(), "celer-shot-"));
   const child = spawn(exe, [`--headless=new`, `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, `--window-size=${width},${height}`, "--hide-scrollbars", "--force-device-scale-factor=1", "about:blank"], { stdio: "ignore" });
-  return { port, kill: () => child.kill() };
+  // The throwaway profile goes with the browser (await it before process.exit): left behind, every capture run kept a
+  // few hundred MB in the temp folder.
+  // The browser is closed through DevTools: on Windows the spawned msedge.exe hands over to another process and exits,
+  // so killing it left the browser running (and holding the profile). The kill is only the fallback.
+  const kill = async () => {
+    try {
+      const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+      const ws = new WebSocket(webSocketDebuggerUrl);
+      await new Promise((resolve, reject) => ((ws.onopen = resolve), (ws.onerror = reject)));
+      ws.send(JSON.stringify({ id: 1, method: "Browser.close" }));
+    } catch {
+      child.kill();
+    }
+    // Closed once DevTools stops answering.
+    for (let i = 0; i < 30; i++) {
+      const up = await fetch(`http://127.0.0.1:${port}/json/version`).then(() => true, () => false);
+      if (!up) break;
+      await sleep(200);
+    }
+    for (let tries = 0; tries < 10; tries++) {
+      try {
+        rmSync(profile, { recursive: true, force: true });
+        return;
+      } catch {
+        await sleep(300);
+      }
+    }
+  };
+  return { port, kill };
 }

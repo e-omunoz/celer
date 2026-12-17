@@ -913,9 +913,15 @@ const CELER_ACCENT = "#D97757";
  * The colours a theme really changes. A new theme carries its base's accent (ThemeEditor, so that it travels with
  * the file): that one alone is not a change of the theme's own.
  */
+/** Whether a theme sets this colour token to something of its own: a new theme's accent equal to its base's is not. */
+export function isOwnColor(theme: CustomTheme, name: string): boolean {
+  const value = theme.colors[name];
+  if (!value) return false;
+  return name !== "--accent" || value.trim().toLowerCase() !== (builtinTheme(theme.base)?.accent ?? CELER_ACCENT).toLowerCase();
+}
+
 function ownColors(theme: CustomTheme): string[] {
-  const baseAccent = (builtinTheme(theme.base)?.accent ?? CELER_ACCENT).toLowerCase();
-  return Object.keys(theme.colors).filter((name) => name !== "--accent" || theme.colors[name].trim().toLowerCase() !== baseAccent);
+  return Object.keys(theme.colors).filter((name) => isOwnColor(theme, name));
 }
 
 /** How many things a theme changes against its base (colours, text styles, editor metrics, fonts, shape, flair). */

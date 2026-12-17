@@ -5,6 +5,7 @@ import { chordLabel, normalizeChord } from "../keymap";
 import { library, loadLibrary, openLibraryScript, openRunOn } from "../library";
 import { returnFocus } from "../focus";
 import { bubbleOpen } from "../gib/Companion";
+import { toastsBeforeDialog } from "./Modals";
 import { flipList, leaveOnCleanup } from "../motion";
 import { nextMenuItem, placeMenu } from "../menu";
 import { ObjIcon } from "../icons";
@@ -39,7 +40,7 @@ export function ContextMenu() {
 
   return (
     <Show when={state.menu} keyed>
-      {(menu) => <MenuPanel items={menu.items} anchor={{ x: menu.x, y: menu.y }} root />}
+      {(menu) => <MenuPanel items={menu.items} anchor={{ x: menu.x, y: menu.y, above: menu.above }} root />}
     </Show>
   );
 }
@@ -49,7 +50,7 @@ export function ContextMenu() {
  * Keyboard: arrows move, → or Intro open a submenu, ← or Esc close it and go back to its row, Esc on the root closes
  * the menu. The mouse opens a submenu by resting on its row.
  */
-function MenuPanel(props: { items: MenuItem[]; anchor: { x: number; y: number; row?: { left: number; right: number; top: number } }; root?: boolean; onBack?: () => void; onEnter?: () => void }) {
+function MenuPanel(props: { items: MenuItem[]; anchor: { x: number; y: number; above?: number; row?: { left: number; right: number; top: number } }; root?: boolean; onBack?: () => void; onEnter?: () => void }) {
   let el: HTMLDivElement | undefined;
   const [pos, setPos] = createSignal({ x: props.anchor.x, y: props.anchor.y });
   const [active, setActive] = createSignal(props.root ? -1 : nextMenuItem(props.items, -1, 1));
@@ -199,13 +200,13 @@ export function Toasts() {
     <div class="toasts" ref={box} classList={{ raised: raised(), "beside-tip": bubbleOpen() }} aria-live="polite">
       <For each={state.toasts}>
         {(toast) => (
-          <div class={`toast ${toast.kind}`} role="status" data-flip={toast.id} ref={leaveOnCleanup("toast")}>
+          <div class={`toast ${toast.kind}`} classList={{ earlier: toast.id <= (toastsBeforeDialog() ?? 0) }} role="status" data-flip={toast.id} ref={leaveOnCleanup("toast")}>
             <span class="toast-icon">
               {toast.kind === "success" ? <CircleCheck size={16} /> : toast.kind === "error" ? <CircleAlert size={16} /> : toast.kind === "warning" ? <TriangleAlert size={16} /> : <Info size={16} />}
             </span>
             <div class="toast-body">
               <b>{toast.text}</b>
-              <Show when={toast.detail}><span>{toast.detail}</span></Show>
+              <Show when={toast.detail}><span classList={{ prose: isProse(toast.detail!) }}>{toast.detail}</span></Show>
               <Show when={toast.action}>
                 <button type="button" class="link small toast-action" onClick={() => { toast.action!.run(); dismissToast(toast.id); }}>{toast.action!.label}</button>
               </Show>
@@ -216,6 +217,15 @@ export function Toasts() {
       </For>
     </div>
   );
+}
+
+/**
+ * A toast's detail written as a sentence (an explanation: «Fija este resultado y vuelve a ejecutar…») rather than a
+ * message from a driver or a path: it is set in the interface font; the rest stays monospaced.
+ */
+function isProse(detail: string) {
+  const text = detail.trim();
+  return !text.includes("\n") && /\s/.test(text) && /[.!?…»)]$/.test(text) && !/[{}<>;=`|\\]|\w[/\\]\w|^\w+:\s/.test(text);
 }
 
 // ---------------------------------------------------------------- palette

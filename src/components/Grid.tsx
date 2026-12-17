@@ -7,14 +7,18 @@ import { BusyOverlay } from "./BusyOverlay";
 import { cellText, isNullCell, quoteIdentFor, resultToText, sqlLiteral, uniqueNames } from "../sql";
 import { cellLabel } from "../cellFormat";
 import { Gib } from "../gib/Gib";
-import { gibShows, copyText, openMenu, reducedMotion, rowHeight, setState, state, type GridStats, type MenuItem } from "../state";
+import { gibOverhang } from "../gib/overhang";
+import { gibShows, copyText, openMenu, reducedMotion, rowHeight, setState, state, uiScale, type GridStats, type MenuItem } from "../state";
 import type { Cell, ColumnInfo } from "../types";
 import type { LookupItem, LookupSession } from "../fkLookup";
 import { parseCsv, pastedValue } from "../importFormats";
 import { clickRows, hasRow, rowCount, rowList, type RowRanges } from "../gridSelection";
 import { isToggleClick } from "../treeSelect";
 
-const HEAD_H = 30;
+// The header row and the canvas text follow Tamaño de la interfaz (13 px is 1:1), like the rest of the app.
+const headH = () => Math.round(30 * uiScale());
+/** A canvas font size scaled with the interface size. */
+const fpx = (n: number) => `${(n * uiScale()).toFixed(2)}px`;
 const MIN_W = 56;
 const MAX_AUTO_W = 420;
 /** Pixels a header is dragged before it moves the column (less is a click: select it). */
@@ -325,7 +329,8 @@ export function DataGrid(props: GridProps) {
   });
 
   const contentW = () => colX()[shownWidths().length] ?? gutter();
-  const contentH = () => HEAD_H + ordered().length * rowH() + (props.hasMore ? rowH() : 0);
+  // Room under the last row for Gib's head (gib/overhang.ts), so it never hides the last row.
+  const contentH = () => headH() + ordered().length * rowH() + (props.hasMore ? rowH() : 0) + gibOverhang();
 
   /** The rectangle from the anchor to the focus. */
   const rect = () => {
@@ -355,11 +360,11 @@ export function DataGrid(props: GridProps) {
   function measureWidths() {
     const ctx = canvas?.getContext("2d");
     if (!ctx) return props.columns.map(() => 120);
-    ctx.font = `600 12px ${palette?.sans ?? "sans-serif"}`;
+    ctx.font = `600 ${fpx(12)} ${palette?.sans ?? "sans-serif"}`;
     const names = props.columns.map((col) => ctx.measureText(col.name).width);
-    ctx.font = `11px ${palette?.sans ?? "sans-serif"}`;
+    ctx.font = `${fpx(11)} ${palette?.sans ?? "sans-serif"}`;
     const heads = props.columns.map((col, index) => names[index] + (col.typeName ? Math.min(150, ctx.measureText(col.typeName.toLowerCase()).width + 6) : 0) + 40 + ((props.pkCols ?? []).includes(index) ? 15 : 0));
-    ctx.font = `12.5px ${palette?.mono ?? "monospace"}`;
+    ctx.font = `${fpx(12.5)} ${palette?.mono ?? "monospace"}`;
     charW = ctx.measureText("M").width || 7.5;
     const sample = raw(props.rows).slice(0, 300);
     return props.columns.map((_, index) => {
@@ -434,7 +439,7 @@ export function DataGrid(props: GridProps) {
     const data = raw(props.rows);
     const view = scroll();
     const start = Math.max(0, Math.floor(view.y / RH));
-    const end = Math.min(rows.length, start + Math.ceil((height - HEAD_H) / RH) + 2);
+    const end = Math.min(rows.length, start + Math.ceil((height - headH()) / RH) + 2);
     const s = sel();
     const f = focus();
     const query = search()?.toLowerCase() || "";
@@ -442,8 +447,8 @@ export function DataGrid(props: GridProps) {
     const zebra = state.settings.zebra;
     // Ajustes › Resultados: how values read (display only; copies and edits keep the server's value).
     const display = { nullText: state.settings.nullText, dateFormat: state.settings.dateFormat, numberFormat: state.settings.numberFormat, maxCellChars: state.settings.maxCellChars };
-    const fontCell = `12.5px ${p.mono}`;
-    const fontItalic = `italic 12.5px ${p.mono}`;
+    const fontCell = `${fpx(12.5)} ${p.mono}`;
+    const fontItalic = `italic ${fpx(12.5)} ${p.mono}`;
     ctx.textBaseline = "middle";
 
     // Columns slide while one is dragged (and while it settles): each is drawn where the slide has it.
@@ -531,7 +536,7 @@ export function DataGrid(props: GridProps) {
 
     for (let vr = start; vr < end; vr++) {
       const source = rows[vr];
-      const y = HEAD_H + vr * RH - view.y;
+      const y = headH() + vr * RH - view.y;
       ctx.fillStyle = rowBgOf(vr, source);
       ctx.fillRect(G, y, width - G, RH);
       const rowIn = Boolean(s && hasRow(s.rows, vr));
@@ -542,24 +547,24 @@ export function DataGrid(props: GridProps) {
 
     // "more rows" row
     if (props.hasMore) {
-      const y = HEAD_H + rows.length * RH - view.y;
+      const y = headH() + rows.length * RH - view.y;
       if (y < height) {
         ctx.fillStyle = p.alt;
         ctx.fillRect(G, y, width - G, RH);
         ctx.fillStyle = p.muted;
-        ctx.font = `12px ${p.sans}`;
+        ctx.font = `${fpx(12)} ${p.sans}`;
         ctx.fillText(props.loading ? "Cargando más filas…" : "Hay más filas · desplázate o pulsa «Cargar todo»", G + 10, y + RH / 2);
       }
     }
 
     // active cell outline
     if (f && (order[f.col] ?? f.col) !== lifted) {
-      const y = HEAD_H + f.row * RH - view.y;
+      const y = headH() + f.row * RH - view.y;
       const x = f.col < cols.length ? at(f.col) : -view.x;
-      if (y + RH > HEAD_H && x + (cols[f.col] ?? 0) > G) {
+      if (y + RH > headH() && x + (cols[f.col] ?? 0) > G) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(G, HEAD_H, width - G, height - HEAD_H);
+        ctx.rect(G, headH(), width - G, height - headH());
         ctx.clip();
         ctx.strokeStyle = p.accent;
         ctx.lineWidth = 1.5;
@@ -578,51 +583,51 @@ export function DataGrid(props: GridProps) {
       const colSelected = s && col >= s.c1 && col <= s.c2;
       if (colSelected) {
         ctx.fillStyle = p.sel;
-        ctx.fillRect(x, 0, w, HEAD_H);
+        ctx.fillRect(x, 0, w, headH());
       }
       ctx.save();
       ctx.beginPath();
-      ctx.rect(x, 0, w - 1, HEAD_H);
+      ctx.rect(x, 0, w - 1, headH());
       ctx.clip();
       let tx = x + 8;
       if (pk.has(sc)) {
         ctx.strokeStyle = p.key;
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.arc(tx + 3.5, HEAD_H / 2, 2.8, 0, Math.PI * 2);
-        ctx.moveTo(tx + 6.3, HEAD_H / 2);
-        ctx.lineTo(tx + 11, HEAD_H / 2);
-        ctx.moveTo(tx + 9.5, HEAD_H / 2);
-        ctx.lineTo(tx + 9.5, HEAD_H / 2 + 2.4);
+        ctx.arc(tx + 3.5, headH() / 2, 2.8, 0, Math.PI * 2);
+        ctx.moveTo(tx + 6.3, headH() / 2);
+        ctx.lineTo(tx + 11, headH() / 2);
+        ctx.moveTo(tx + 9.5, headH() / 2);
+        ctx.lineTo(tx + 9.5, headH() / 2 + 2.4);
         ctx.stroke();
         tx += 15;
       }
-      ctx.font = `600 12px ${p.sans}`;
+      ctx.font = `600 ${fpx(12)} ${p.sans}`;
       ctx.fillStyle = p.headFg;
       const name = props.columns[sc].name;
-      ctx.fillText(name, tx, HEAD_H / 2 + 0.5);
+      ctx.fillText(name, tx, headH() / 2 + 0.5);
       let nameW = ctx.measureText(name).width;
       if (links.has(sc)) {
         // Foreign key: a small arrow after the name (Ctrl+click a value to follow it).
         ctx.fillStyle = p.key;
-        ctx.fillText("↗", tx + nameW + 4, HEAD_H / 2 + 0.5);
+        ctx.fillText("↗", tx + nameW + 4, headH() / 2 + 0.5);
         nameW += 14;
       }
       const type = props.columns[sc].typeName;
       if (type) {
-        ctx.font = `11px ${p.sans}`;
+        ctx.font = `${fpx(11)} ${p.sans}`;
         ctx.fillStyle = p.faint;
-        ctx.fillText(type.toLowerCase(), tx + nameW + 6, HEAD_H / 2 + 0.5);
+        ctx.fillText(type.toLowerCase(), tx + nameW + 6, headH() / 2 + 0.5);
       }
       const sorted = sort()?.col === sc;
       if (sorted || (hoverCol() === col && !slid)) {
         const ax = x + w - 16;
         ctx.fillStyle = colSelected ? p.sel : p.head;
-        ctx.fillRect(ax - 4, 0, 20, HEAD_H - 1);
+        ctx.fillRect(ax - 4, 0, 20, headH() - 1);
         ctx.fillStyle = sorted ? p.accent : p.faint;
         ctx.beginPath();
         const dir = sorted ? sort()!.dir : 1;
-        const cy = HEAD_H / 2;
+        const cy = headH() / 2;
         if (dir === 1) {
           ctx.moveTo(ax, cy + 2.5);
           ctx.lineTo(ax + 4, cy - 2.5);
@@ -636,21 +641,21 @@ export function DataGrid(props: GridProps) {
       }
       ctx.restore();
       ctx.fillStyle = p.line;
-      ctx.fillRect(x + w - 1, 6, 1, HEAD_H - 12);
+      ctx.fillRect(x + w - 1, 6, 1, headH() - 12);
     };
     ctx.fillStyle = p.head;
-    ctx.fillRect(0, 0, width, HEAD_H);
+    ctx.fillRect(0, 0, width, headH());
     for (const col of shown) drawHeader(col, at(col));
     ctx.fillStyle = p.line;
-    ctx.fillRect(0, HEAD_H - 1, width, 1);
+    ctx.fillRect(0, headH() - 1, width, 1);
 
     // gutter
     ctx.fillStyle = p.head;
-    ctx.fillRect(0, HEAD_H, G, height - HEAD_H);
-    ctx.font = `11px ${p.mono}`;
+    ctx.fillRect(0, headH(), G, height - headH());
+    ctx.font = `${fpx(11)} ${p.mono}`;
     for (let vr = start; vr < end; vr++) {
       const source = rows[vr];
-      const y = HEAD_H + vr * RH - view.y;
+      const y = headH() + vr * RH - view.y;
       const rowSelected = s && hasRow(s.rows, vr);
       if (rowSelected) {
         ctx.fillStyle = p.sel;
@@ -663,10 +668,10 @@ export function DataGrid(props: GridProps) {
       ctx.fillText(label, G - 8 - label.length * 6.6, y + RH / 2 + 0.5);
     }
     ctx.fillStyle = p.head;
-    ctx.fillRect(0, 0, G, HEAD_H);
+    ctx.fillRect(0, 0, G, headH());
     ctx.fillStyle = p.line;
     ctx.fillRect(G - 1, 0, 1, height);
-    ctx.fillRect(0, HEAD_H - 1, G, 1);
+    ctx.fillRect(0, headH() - 1, G, 1);
 
     // The column being moved (or settling into its place): header and visible cells lifted above the others, a
     // little transparent and with a shadow. Only the rows on screen are drawn, however long the result.
@@ -674,7 +679,7 @@ export function DataGrid(props: GridProps) {
     if (slid && liftedAt >= 0) {
       const w = cols[liftedAt];
       const gx = slid[lifted] - view.x;
-      const ghostH = Math.max(HEAD_H, Math.min(height, HEAD_H + end * RH - view.y));
+      const ghostH = Math.max(headH(), Math.min(height, headH() + end * RH - view.y));
       ctx.save();
       ctx.beginPath();
       ctx.rect(G, 0, width - G, height);
@@ -691,7 +696,7 @@ export function DataGrid(props: GridProps) {
       ctx.clip();
       for (let vr = start; vr < end; vr++) {
         const source = rows[vr];
-        const y = HEAD_H + vr * RH - view.y;
+        const y = headH() + vr * RH - view.y;
         ctx.fillStyle = rowBgOf(vr, source);
         ctx.fillRect(gx, y, w, RH);
         drawCell(liftedAt, gx, y, source, Boolean(s && hasRow(s.rows, vr)));
@@ -699,7 +704,7 @@ export function DataGrid(props: GridProps) {
         ctx.fillRect(gx, y + RH - 1, w, 1);
       }
       ctx.fillStyle = p.head;
-      ctx.fillRect(gx, 0, w, HEAD_H);
+      ctx.fillRect(gx, 0, w, headH());
       drawHeader(liftedAt, gx);
       ctx.globalAlpha = 1;
       ctx.strokeStyle = p.dnd;
@@ -730,7 +735,7 @@ export function DataGrid(props: GridProps) {
     const { x, y } = local(event);
     if (x > scroller!.clientWidth || y > scroller!.clientHeight) return { type: "scrollbar" as const };
     const xs = colX();
-    if (y < HEAD_H) {
+    if (y < headH()) {
       if (x < gutter()) return { type: "corner" as const };
       for (let col = 0; col < shownWidths().length; col++) {
         const edge = xs[col + 1] - scroll().x;
@@ -741,7 +746,7 @@ export function DataGrid(props: GridProps) {
       const right = xs[col + 1] - scroll().x;
       return { type: x > right - 22 ? ("sort" as const) : ("header" as const), col };
     }
-    const row = Math.floor((y - HEAD_H + scroll().y) / rowH());
+    const row = Math.floor((y - headH() + scroll().y) / rowH());
     if (row >= ordered().length) return { type: row === ordered().length && props.hasMore ? ("more" as const) : ("none" as const) };
     if (x < gutter()) return { type: "gutter" as const, row };
     const col = colAt(x);
@@ -753,7 +758,7 @@ export function DataGrid(props: GridProps) {
     if (!scroller) return;
     const RH = rowH();
     const top = pos.row * RH;
-    const viewH = scroller.clientHeight - HEAD_H;
+    const viewH = scroller.clientHeight - headH();
     if (top < scroller.scrollTop) scroller.scrollTop = top;
     else if (top + RH > scroller.scrollTop + viewH) scroller.scrollTop = top + RH - viewH;
     const xs = colX();
@@ -905,7 +910,7 @@ export function DataGrid(props: GridProps) {
       return;
     }
     const { y } = local(event);
-    if (y < HEAD_H) {
+    if (y < headH()) {
       const target = hit(event);
       scroller.style.cursor = target.type === "resize" ? "col-resize" : "default";
       setHoverCol(target.type === "header" || target.type === "sort" ? target.col : -1);
@@ -915,7 +920,7 @@ export function DataGrid(props: GridProps) {
     }
     // In a comparison, a changed cell tells its previous value.
     if (props.edits && props.editsAreBefore && !(event.buttons & 1)) {
-      const target = y >= HEAD_H ? hit(event) : null;
+      const target = y >= headH() ? hit(event) : null;
       const source = target?.type === "cell" ? ordered()[target.row] : undefined;
       const old = source !== undefined && target?.type === "cell" ? props.edits[`${source}:${src(target.col)}`] : undefined;
       const title = old === undefined ? "" : `Antes: ${old === null ? "NULL" : old.length > 300 ? `${old.slice(0, 300)}…` : old}`;
@@ -1580,7 +1585,7 @@ export function DataGrid(props: GridProps) {
     if (editor()) return;
     const ctrl = event.ctrlKey || event.metaKey;
     const f = focus();
-    const page = Math.max(1, Math.floor(((scroller?.clientHeight ?? 300) - HEAD_H) / rowH()) - 1);
+    const page = Math.max(1, Math.floor(((scroller?.clientHeight ?? 300) - headH()) / rowH()) - 1);
     const lastRow = ordered().length - 1;
     const lastCol = props.columns.length - 1;
     const move = (pos: Pos) => {
@@ -1668,6 +1673,8 @@ export function DataGrid(props: GridProps) {
       case "End":
         return move(ctrl ? { row: lastRow, col: lastCol } : { row: f.row, col: lastCol });
       case "Tab":
+        // Past the last cell (or before the first) Tab leaves the grid: a keyboard user is never trapped in it.
+        if (event.shiftKey ? f.row === 0 && f.col === 0 : f.row >= lastRow && f.col === lastCol) return;
         event.preventDefault();
         setCursor(event.shiftKey ? { row: f.col === 0 ? f.row - 1 : f.row, col: f.col === 0 ? lastCol : f.col - 1 } : { row: f.col === lastCol ? f.row + 1 : f.row, col: f.col === lastCol ? 0 : f.col + 1 });
         return;
@@ -1966,7 +1973,7 @@ export function DataGrid(props: GridProps) {
     const xs = colX();
     return {
       left: xs[current.col] - scroll().x,
-      top: HEAD_H + current.row * rowH() - scroll().y,
+      top: headH() + current.row * rowH() - scroll().y,
       width: shownWidths()[current.col],
       height: rowH(),
     };
@@ -1988,7 +1995,7 @@ export function DataGrid(props: GridProps) {
         onMouseLeave={onLeave}
         onDblClick={onDoubleClick}
       >
-        <div class="grid-sizer" style={{ width: `${contentW()}px`, height: `${contentH()}px` }} />
+        <div class="grid-sizer" data-row-h={rowH()} style={{ width: `${contentW()}px`, height: `${contentH()}px` }} />
       </div>
       <Show when={editorBox()}>
         {(box) => (

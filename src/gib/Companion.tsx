@@ -1,9 +1,11 @@
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from "solid-js";
+import { busy } from "../busy";
 import { shortcutLabel } from "../commands";
 import { saveToLibrary } from "../library";
 import { activeSql, activeTab, formatMs, gibEvent, gibName, gibShows, notify, openPalette, reducedMotion, runActive, saveGib, splashDone, state, type GibEvent } from "../state";
 import { nextTip, queryAdvice, statementKey, type Advice } from "./advice";
 import { memory, saveMemory, sessionAdvice } from "./memory";
+import { setGibOverhang } from "./overhang";
 import { Gib, type GibActivity, type GibMood } from "./Gib";
 import { budgetAllows, dayKey, IDLE_AFTER_MS, IDLE_GAP_MS, pickRoutine as choose, reactionFor, SAME_REACTION_MS, spend, type Reaction, type ReactionEvent } from "./reactions";
 
@@ -100,6 +102,82 @@ export function Companion() {
   const shown = () => gibShows("companion");
   createEffect(() => setBubbleOpen(shown() && bubble() !== null));
   onCleanup(() => setBubbleOpen(false));
+  /*
+   * A bubble never lies over your work: while one is open, the columns it stands over (the workspace and, when it
+   * reaches that far, the right panel; App.css, --gib-reserve) give up a strip at the bottom as tall as the bubble
+   * stands above the status bar, so the grid, the results toolbar and the busy card move up instead of hiding under it.
+   * The explorer and the stripe on the left keep their height, so no empty band runs across the whole window. Only a
+   * short word with nothing to click («Listo en 2 s.») leaves the layout alone: the greeting and every tip move it.
+   */
+  let tipEl: HTMLDivElement | undefined;
+  let reserveObserver: ResizeObserver | undefined;
+  const reserveColumns = () => [...document.querySelectorAll<HTMLElement>(".main > .center, .main > .inspector")];
+  const setReserve = (px: number, fromX = Infinity) => {
+    for (const column of reserveColumns()) {
+      const over = px > 0 && column.getBoundingClientRect().right > fromX;
+      column.style.setProperty("--gib-reserve", over ? `${Math.round(px)}px` : "0px");
+    }
+  };
+  const measureReserve = () => {
+    const companion = tipEl?.parentElement;
+    if (!tipEl || !companion) return setReserve(0);
+    // offsetTop/offsetLeft ignore the pop-in transform: the companion's place in the status bar plus the bubble's in it.
+    const left = companion.getBoundingClientRect().left + tipEl.offsetLeft;
+    setReserve(-(companion.offsetTop + tipEl.offsetTop) + 8, left);
+  };
+  const brief = (b: Bubble) => b.kind === "ok" && !b.action && b.text.length <= 40;
+  createEffect(() => {
+    const open = bubble();
+    reserveObserver?.disconnect();
+    if (!open || brief(open) || !tipEl) return setReserve(0);
+    reserveObserver = new ResizeObserver(measureReserve);
+    reserveObserver.observe(tipEl);
+    measureReserve();
+  });
+  onCleanup(() => {
+    reserveObserver?.disconnect();
+    setReserve(0);
+  });
+  /*
+   * Gib stands taller than the status bar, so his head lies over the last few pixels of whatever is above him. The
+   * grid adds that much empty room under its last row (Grid.tsx, gibOverhang), so the last row can always be scrolled
+   * clear of him and, when the rows fit, stops above his head.
+   */
+  let companionEl: HTMLDivElement | undefined;
+  onMount(() => {
+    const measure = () => {
+      const gib = companionEl?.querySelector(".gib");
+      const bar = companionEl?.closest(".statusbar");
+      setGibOverhang(gib && bar ? Math.max(0, Math.ceil(bar.getBoundingClientRect().top - gib.getBoundingClientRect().top)) : 0);
+    };
+    const observer = new ResizeObserver(measure);
+    const watch = () => {
+      if (!companionEl) return;
+      observer.observe(companionEl);
+      const gib = companionEl.querySelector(".gib");
+      if (gib) observer.observe(gib);
+      measure();
+    };
+    createEffect(() => {
+      if (shown()) queueMicrotask(watch);
+      else setGibOverhang(0);
+    });
+    onCleanup(() => {
+      observer.disconnect();
+      setGibOverhang(0);
+    });
+  });
+  // A long operation on the active tab (Cargar todo, a reload) has its own card with Cancelar: a bubble he opened on
+  // his own steps aside, and a tip such as «pulsa Cargar todo» is out of date once the load is running anyway.
+  const activeBusy = () => {
+    const id = state.activeTabId;
+    return Boolean(id && busy[id]);
+  };
+  createEffect(on(activeBusy, (isBusy) => {
+    if (!isBusy || !bubble() || bubble()!.sticky) return;
+    window.clearTimeout(bubbleTimer);
+    setBubble(null);
+  }));
   // Anything at work: a query, a table loading, or the AI answering (he thinks along).
   const running = () => state.ai.running || state.tabs.some((tab) => (tab.kind === "sql" && tab.running) || (tab.kind === "table" && tab.loading));
 
@@ -137,6 +215,7 @@ export function Companion() {
     if (!shown()) return false;
     if (next.kind === "tip" && !prefs().tips) return false;
     if (bubble()?.sticky) return false;
+    if (activeBusy()) return false;
     const now = Date.now();
     if (budgeted && !budgetAllows(spent, now, prefs().frequency)) return false;
     if (budgeted) spent = spend(spent, now);
@@ -520,10 +599,11 @@ export function Companion() {
 
   return (
     <Show when={shown()}>
-      <div class="companion" classList={{ landed: splashDone() }}>
+      <div ref={companionEl} class="companion" classList={{ landed: splashDone() }}>
         <Show when={bubble()}>
           {(b) => (
             <div
+              ref={tipEl}
               class={`tip ${b().kind}`}
               role="status"
               // Reading it: it stays while the pointer is on it, and gives a moment after.

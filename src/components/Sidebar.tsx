@@ -25,6 +25,7 @@ import {
   openTable,
   pathKey,
   refreshNode,
+  rowHeight,
   serverOf,
   setState,
   startObjectExport,
@@ -70,7 +71,8 @@ import {
 } from "../connManage";
 import { EnvChip } from "./ConsoleSafety";
 
-const ROW = 24;
+/** A tree row's pitch: the explorer follows the density, the theme's row height and Tamaño de la interfaz like the grid. */
+const ROW = () => rowHeight();
 
 /** The "Favoritas" section is folded with the folders, under a name no folder can take by accident. */
 const FAV_KEY = ":favoritas";
@@ -282,8 +284,8 @@ export function Sidebar() {
 
   const visible = createMemo(() => {
     const all = rows();
-    const first = Math.max(0, Math.floor(scrollTop() / ROW) - 8);
-    const last = Math.min(all.length, Math.ceil((scrollTop() + height()) / ROW) + 8);
+    const first = Math.max(0, Math.floor(scrollTop() / ROW()) - 8);
+    const last = Math.min(all.length, Math.ceil((scrollTop() + height()) / ROW()) + 8);
     return { first, items: all.slice(first, last), total: all.length };
   });
 
@@ -377,9 +379,9 @@ export function Sidebar() {
 
   function ensureVisible(index: number) {
     if (!scroller) return;
-    const top = index * ROW;
+    const top = index * ROW();
     if (top < scroller.scrollTop) scroller.scrollTop = top;
-    else if (top + ROW > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + ROW - scroller.clientHeight;
+    else if (top + ROW() > scroller.scrollTop + scroller.clientHeight) scroller.scrollTop = top + ROW() - scroller.clientHeight;
   }
 
   /** Selects a row once it is in the list (after a change that adds it) and scrolls to it. */
@@ -451,7 +453,7 @@ export function Sidebar() {
   function menuFromKeyboard(row: Row, index: number) {
     const rect = scroller?.getBoundingClientRect();
     const x = (rect?.left ?? 0) + 24 + row.depth * 14;
-    const y = (rect?.top ?? 0) + index * ROW - (scroller?.scrollTop ?? 0) + ROW;
+    const y = (rect?.top ?? 0) + index * ROW() - (scroller?.scrollTop ?? 0) + ROW();
     rowMenu(new MouseEvent("contextmenu", { clientX: x, clientY: y }), row);
   }
 
@@ -981,10 +983,10 @@ export function Sidebar() {
         aria-label="Conexiones y objetos"
         aria-multiselectable="true"
       >
-        <div class="tree-space" style={{ height: `${visible().total * ROW}px`, position: "relative" }}>
+        <div class="tree-space" style={{ height: `${visible().total * ROW()}px`, position: "relative", "--tree-row": `${ROW()}px` }}>
           <For each={visible().items}>
             {(row, i) => (
-              <div class="tree-row-wrap" style={{ transform: `translateY(${(visible().first + i()) * ROW}px)` }} onClick={() => release(row)}>
+              <div class="tree-row-wrap" style={{ transform: `translateY(${(visible().first + i()) * ROW()}px)` }} onClick={() => release(row)}>
                 <TreeRow
                   row={row}
                   selected={state.treeSelected === row.key}

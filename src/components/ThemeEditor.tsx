@@ -44,6 +44,7 @@ import {
   exportThemeJson,
   themeAccent,
   isCommunityTheme,
+  isOwnColor,
   isSafeColor,
   newThemeId,
   sanitizeStyles,
@@ -110,6 +111,14 @@ async function openLink(url: string) {
 const HISTORY_MAX = 100;
 /** Changes to the same thing closer than this (dragging a colour picker or a slider) are one undo step. */
 const COALESCE_MS = 700;
+
+/** A computed colour written as rgb() (with its alpha when not opaque); anything unparsable as it is. */
+function cssRgb(value: string): string {
+  const c = parseColor(value);
+  if (!c) return value;
+  const [r, g, b] = [c.r, c.g, c.b].map((n) => Math.round(n));
+  return c.a < 1 ? `rgb(${r} ${g} ${b} / ${+c.a.toFixed(2)})` : `rgb(${r}, ${g}, ${b})`;
+}
 
 /** Ajustes › Editor de tema (a section of its own in the General group; Apariencia opens it on a theme). */
 export function ThemeEditor() {
@@ -183,8 +192,38 @@ export function ThemeEditor() {
       setValues(readTokens());
     });
   });
+  // The draft repaints the editor itself: while its secondary or faint text is unreadable on the panels, the editor's
+  // own labels (settings nav, header, tokens, contrast list, footer; not the preview) use a mix of the main text colour
+  // instead (App.css, data-te-guard), so you can still find your way back to fix it.
+  createEffect(() => {
+    const v = values();
+    const low = (fg: string, min: number) => ["--panel", "--surface"].some((bg) => {
+      const ratio = v[fg] && v[bg] ? contrastOf(v[fg], v[bg], v["--bg"] || "#ffffff") : null;
+      return ratio !== null && ratio < min;
+    });
+    const guard = low("--text-muted", 4.5) || low("--text-faint", 3);
+    if (guard) document.documentElement.dataset.teGuard = "";
+    else delete document.documentElement.dataset.teGuard;
+    // The main text itself unreadable: the chrome takes near-black or near-white, whichever reads better on the panel
+    // (App.css, data-te-text-guard); the muted mix above then follows it.
+    const root = document.documentElement;
+    if (low("--text", 4.5) && v["--panel"]) {
+      const light = "#f4f2ee";
+      const dark = "#1c1b19";
+      const onLight = contrastOf(light, v["--panel"], v["--bg"] || "#ffffff") ?? 0;
+      const onDark = contrastOf(dark, v["--panel"], v["--bg"] || "#ffffff") ?? 0;
+      root.style.setProperty("--te-safe-text", onLight >= onDark ? light : dark);
+      root.dataset.teTextGuard = "";
+    } else {
+      delete root.dataset.teTextGuard;
+      root.style.removeProperty("--te-safe-text");
+    }
+  });
   setThemeLeaveGuard(leaveChanges);
   onCleanup(() => {
+    delete document.documentElement.dataset.teGuard;
+    delete document.documentElement.dataset.teTextGuard;
+    document.documentElement.style.removeProperty("--te-safe-text");
     setThemeLeaveGuard(null);
     setThemeEditorTarget("");
     endThemePreview();
@@ -242,7 +281,8 @@ export function ThemeEditor() {
     setBad({ ...bad(), [name]: "" });
     update({ colors, styles });
   };
-  const tokenChanged = (name: string) => Boolean(draft().colors[name] || draft().styles[name]);
+  // The same rule as the proposal check (themeChangeCount): a new theme's accent, the base's own, is not a change.
+  const tokenChanged = (name: string) => isOwnColor(draft(), name) || Boolean(draft().styles[name]);
   const groupChanged = (id: string) =>
     (TOKEN_GROUPS.find((item) => item.id === id)?.tokens.some((token) => tokenChanged(token.name)) ?? false) ||
     (id === "editor" && Object.keys(draft().editor).length > 0);
@@ -389,6 +429,16 @@ export function ThemeEditor() {
     const ratio = pairRatio(pair, values());
     return ratio !== null && ratio < pair.min;
   }).length);
+  /** The pairs with those below their minimum first (worst first), so a failing pair is never out of sight. */
+  const contrastOrder = createMemo(() => {
+    const short = (pair: (typeof CONTRAST_PAIRS)[number]) => {
+      const ratio = pairRatio(pair, values());
+      return ratio !== null && ratio < pair.min ? ratio / pair.min : 1;
+    };
+    return CONTRAST_PAIRS.map((pair) => ({ pair, short: short(pair) }))
+      .sort((a, b) => a.short - b.short)
+      .map((item) => item.pair);
+  });
   /** The pairs below their minimum, by token (both sides): shown under the token's row. */
   const lowByToken = createMemo(() => {
     const out = new Map<string, { other: string; ratio: number; min: number }[]>();
@@ -422,7 +472,8 @@ export function ThemeEditor() {
   const TokenRow = (props: { token: TokenInfo; group?: string }): JSX.Element => {
     const name = props.token.name;
     const own = () => draft().colors[name];
-    const shown = () => own() ?? values()[name] ?? "";
+    // The computed colour as rgb(): a token derived with color-mix() computes to color(srgb 0.2039 0.1…), unreadable.
+    const shown = () => own() ?? cssRgb(values()[name] ?? "");
     const hex = () => {
       const parsed = parseColor(values()[name] ?? "");
       return parsed ? toHex(parsed) : "#000000";
@@ -542,8 +593,10 @@ export function ThemeEditor() {
           <For each={state.settings.customThemes}>{(theme) => <option value={theme.id}>{theme.name}</option>}</For>
         </select>
         <input class="te-name" aria-label="Nombre del tema" value={draft().name} maxLength={60} onInput={(event) => update({ name: event.currentTarget.value }, "name")} />
-        <button type="button" class="icon-btn" title="Deshacer (Ctrl+Z)" disabled={!undoStack().length} onClick={undo}><Undo2 size={15} /></button>
-        <button type="button" class="icon-btn" title="Rehacer (Ctrl+Y)" disabled={!redoStack().length} onClick={redo}><Redo2 size={15} /></button>
+        <span class="te-history">
+          <button type="button" class="icon-btn" title="Deshacer (Ctrl+Z)" disabled={!undoStack().length} onClick={undo}><Undo2 size={15} /></button>
+          <button type="button" class="icon-btn" title="Rehacer (Ctrl+Y)" disabled={!redoStack().length} onClick={redo}><Redo2 size={15} /></button>
+        </span>
         <span class="spacer" />
         <button type="button" class="btn tiny te-propose" title="Proponer este tema al proyecto (GitHub)" onClick={() => void propose()}><Send size={13} /> Proponer al proyecto</button>
         <button type="button" class="icon-btn" title="Tema nuevo" onClick={() => void switchTo(fresh(draft().base), false)}><Plus size={15} /></button>
@@ -578,7 +631,37 @@ export function ThemeEditor() {
               <button type="button" class="icon-btn tiny" title="Borrar la búsqueda" onClick={() => setQuery("")}><X size={12} /></button>
             </Show>
           </div>
-          <div class="te-groups" role="tablist">
+          <div
+            class="te-groups"
+            role="tablist"
+            ref={(el) => {
+              // One row that scrolls sideways in a narrow editor: the selected tab is brought into view, and a fade
+              // at either edge says there are more tabs that way.
+              const edges = () => {
+                el.classList.toggle("more-before", el.scrollLeft > 1);
+                el.classList.toggle("more-after", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+              };
+              el.addEventListener("scroll", edges, { passive: true });
+              const observer = new ResizeObserver(edges);
+              observer.observe(el);
+              onCleanup(() => observer.disconnect());
+              createEffect(() => {
+                group();
+                found();
+                queueMicrotask(() => {
+                  const on = el.querySelector<HTMLElement>("button.on");
+                  if (on && el.scrollWidth > el.clientWidth) {
+                    const strip = el.getBoundingClientRect();
+                    const tab = on.getBoundingClientRect();
+                    // Past the fade, so the whole name reads.
+                    if (tab.left < strip.left + 40) el.scrollLeft += tab.left - strip.left - 40;
+                    else if (tab.right > strip.right - 40) el.scrollLeft += tab.right - strip.right + 40;
+                  }
+                  edges();
+                });
+              });
+            }}
+          >
             <button type="button" role="tab" classList={{ on: !found() && group() === "general" }} onClick={() => { setQuery(""); setGroup("general"); }}>General</button>
             <button type="button" role="tab" classList={{ on: !found() && group() === "style" }} onClick={() => { setQuery(""); setGroup("style"); }}>
               Estilo
@@ -742,7 +825,7 @@ export function ThemeEditor() {
               </Show>
             </div>
             <ul>
-              <For each={CONTRAST_PAIRS}>
+              <For each={contrastOrder()}>
                 {(pair) => {
                   const ratio = () => pairRatio(pair, values());
                   const low = () => ratio() !== null && ratio()! < pair.min;
@@ -762,11 +845,15 @@ export function ThemeEditor() {
       </div>
 
       <footer class="te-foot">
-        <span class="muted small">{dirty() ? "Cambios sin guardar: lo que ves es una vista previa." : saved() ? "Guardado." : "Tema nuevo: guárdalo para conservarlo."}</span>
-        <span class="spacer" />
-        <button type="button" class="btn" disabled={!dirty()} onClick={() => commit(plainClone(pristine()))}>Descartar cambios</button>
-        <button type="button" class="btn" disabled={!dirty() && !!saved()} onClick={() => void save(false)}>Guardar</button>
-        <button type="button" class="btn primary" disabled={!dirty() && state.settings.theme === choiceOf(draft())} onClick={() => void save(true)}>Guardar y usar</button>
+        {(() => {
+          const note = () => (dirty() ? "Cambios sin guardar: lo que ves es una vista previa." : saved() ? "Guardado." : "Tema nuevo: guárdalo para conservarlo.");
+          return <span class="muted small" title={note()}>{note()}</span>;
+        })()}
+        <span class="te-foot-actions">
+          <button type="button" class="btn" disabled={!dirty()} onClick={() => commit(plainClone(pristine()))}>Descartar cambios</button>
+          <button type="button" class="btn" disabled={!dirty() && !!saved()} onClick={() => void save(false)}>Guardar</button>
+          <button type="button" class="btn primary" disabled={!dirty() && state.settings.theme === choiceOf(draft())} onClick={() => void save(true)}>Guardar y usar</button>
+        </span>
       </footer>
     </div>
   );

@@ -5,6 +5,22 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Celer</title>
+    <script>
+      // Until the saved settings are applied (state.ts, boot), the page shows only the last chosen theme's background:
+      // the default dark theme never flashes before a light one. A second at most, should start-up stall.
+      (function () {
+        var root = document.documentElement;
+        var bg = null;
+        try {
+          bg = localStorage.getItem("celer.paint");
+        } catch (e) {}
+        // A first start has no theme to wait for: the default one is what boot applies.
+        if (!bg) return;
+        root.style.background = bg;
+        root.setAttribute("data-booting", "");
+        setTimeout(function () { root.removeAttribute("data-booting"); }, 1000);
+      })();
+    </script>
   </head>
 
   <body>

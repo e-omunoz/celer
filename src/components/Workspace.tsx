@@ -263,12 +263,23 @@ function TabBar() {
     ]);
   }
 
+  // Tabs keep a readable width and the bar scrolls (App.css): the active tab is brought into view, and the wheel
+  // scrolls the bar sideways (its scrollbar is hidden).
+  createEffect(() => {
+    const id = state.activeTabId;
+    queueMicrotask(() => bar?.querySelector<HTMLElement>(`.tab[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+  });
+
   return (
     <div
       class="tabbar"
       ref={bar}
       role="tablist"
       classList={{ "drop-in": Boolean(incomingDrag()) }}
+      onWheel={(event) => {
+        if (!bar || bar.scrollWidth <= bar.clientWidth || event.deltaX) return;
+        bar.scrollLeft += event.deltaY;
+      }}
       onDblClick={(event) => event.target === event.currentTarget && openQuery(activeSql()?.connId ?? null)}
       onDragOver={(event) => {
         // A tab of this bar being moved (another window's is handled by the window, above).
@@ -660,21 +671,21 @@ function SqlPane(props: { tab: SqlTab }) {
         <div class="results-head">
           <button type="button" class="rtab" classList={{ on: props.tab.activeResult === -1 && !props.tab.activePinned && !props.tab.activePlan && !props.tab.compare, error: Boolean(props.tab.error) }} onClick={() => setActiveResult(props.tab.id, -1)}>
             <Show when={props.tab.error} fallback={<FileCode2 size={13} />}><CircleAlert size={13} /></Show>
-            Salida
+            <span class="rtab-label">Salida</span>
             <Show when={props.tab.output.length}><small>{props.tab.output.length}</small></Show>
           </button>
           <For each={gridResults()}>
             {({ item, index }) => (
               <button type="button" class="rtab" classList={{ on: index === props.tab.activeResult && !props.tab.activePinned && !props.tab.activePlan && !props.tab.compare }} onClick={() => setActiveResult(props.tab.id, index)}>
                 <Show when={item.columns.length} fallback={<Rows3 size={13} />}><ObjIcon kind="table" size={13} /></Show>
-                {item.columns.length ? `Resultado ${gridResults().filter((r) => r.item.columns.length && r.index <= index).length}` : "Actualización"}
+                <span class="rtab-label">{item.columns.length ? `Resultado ${gridResults().filter((r) => r.item.columns.length && r.index <= index).length}` : "Actualización"}</span>
                 <small>{item.columns.length ? `${item.rows.length.toLocaleString()}${item.hasMore ? "+" : ""}` : (item.rowsAffected ?? 0).toLocaleString()}</small>
               </button>
             )}
           </For>
           <Show when={props.tab.plan}>
             <button type="button" class="rtab" classList={{ on: props.tab.activePlan }} title={props.tab.plan!.sql} onClick={() => showPlan(props.tab.id)}>
-              <Gauge size={13} /> Plan
+              <Gauge size={13} /> <span class="rtab-label">Plan</span>
             </button>
           </Show>
           <For each={props.tab.pinned}>
@@ -706,7 +717,7 @@ function SqlPane(props: { tab: SqlTab }) {
             </span>
           </Show>
           <Show when={props.tab.running}>
-            <span class="running-timer"><span class="pulse" /> Ejecutando… {formatMs(elapsedLive())}<Show when={progress()}>{(text) => <> · {text()}</>}</Show></span>
+            <span class="running-timer"><span class="pulse" /><span class="running-text">Ejecutando… {formatMs(elapsedLive())}<Show when={progress()}>{(text) => <> · {text()}</>}</Show></span></span>
           </Show>
           <Show when={!props.tab.running && !props.tab.activePlan && !props.tab.compare && result()?.columns.length}>
             <span class="muted small">
@@ -872,13 +883,13 @@ function TablePane(props: { tab: TableTab }) {
   return (
     <div class="pane" data-focus-region="results">
       <EnvStrip conn={conn()} />
-      <div class="pane-toolbar">
+      <div class="pane-toolbar table-head">
         <ObjIcon kind={props.tab.obj.kind === "view" ? "view" : "table"} size={16} />
         <strong class="obj-title">{props.tab.qualified}</strong>
         <span class="tag">{props.tab.obj.kind === "view" ? "vista" : "tabla"}</span>
         <Show when={conn()}>
           <span class="muted small">
-            <span class="picker-dot" style={{ background: connColor(conn()) }} /> {conn()!.name}
+            <span class="picker-dot" style={{ background: connColor(conn()) }} /> <span class="conn-name" title={conn()!.name}>{conn()!.name}</span>
           </span>
           <EnvChip conn={conn()} tiny />
         </Show>
@@ -886,7 +897,12 @@ function TablePane(props: { tab: TableTab }) {
         <div class="seg">
           <For each={[["data", "Datos"], ["columns", "Columnas"], ["indexes", "Índices"], ["keys", "Claves"], ["ddl", "DDL"]] as const}>
             {([id, label]) => (
-              <button type="button" classList={{ on: props.tab.section === id }} onClick={() => setTableSection(props.tab.id, id)}>
+              <button
+                type="button"
+                classList={{ on: props.tab.section === id }}
+                ref={(el) => createEffect(() => props.tab.section === id && el.scrollIntoView({ block: "nearest", inline: "nearest" }))}
+                onClick={() => setTableSection(props.tab.id, id)}
+              >
                 {label}
                 <Show when={id === "columns" && props.tab.columnsMeta.length}><small>{props.tab.columnsMeta.length}</small></Show>
                 <Show when={id === "indexes" && props.tab.indexes.length}><small>{props.tab.indexes.length}</small></Show>

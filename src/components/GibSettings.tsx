@@ -105,7 +105,7 @@ export function GibSettings() {
         <div class="field">
           <span>Color de la corbata y los accesorios</span>
           <div class="swatches">
-            <button type="button" class="swatch big classic" classList={{ on: color() === "classic" }} style={{ background: CLASSIC }} title="Clásico (corbata negra)" aria-label="Clásico" onClick={() => save({ color: "classic" })} />
+            <button type="button" class="swatch big classic" classList={{ on: color() === "classic" }} style={{ background: `var(--gib-tie, ${CLASSIC})` }} title="Clásico: la corbata del tema (negra si el tema no pone otra)" aria-label="Clásico, la corbata del tema" onClick={() => save({ color: "classic" })} />
             <button type="button" class="swatch big follow" classList={{ on: color() === "accent" }} style={{ background: "var(--accent)" }} title="Como el color de acento" aria-label="Como el color de acento" onClick={() => save({ color: "accent" })}>
               <span aria-hidden="true">A</span>
             </button>

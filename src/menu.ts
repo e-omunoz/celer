@@ -6,7 +6,7 @@
  * flipped so it stays inside the window near its edges.
  */
 export function placeMenu(
-  anchor: { x: number; y: number; row?: { left: number; right: number; top: number } },
+  anchor: { x: number; y: number; above?: number; row?: { left: number; right: number; top: number } },
   size: { width: number; height: number },
   view: { width: number; height: number },
   margin = 6,
@@ -20,7 +20,8 @@ export function placeMenu(
     y = Math.min(anchor.row.top - 5, view.height - size.height - margin);
   } else {
     x = Math.min(anchor.x, view.width - size.width - margin);
-    y = anchor.y + size.height > view.height - margin ? anchor.y - size.height : anchor.y;
+    // Flipped up it ends at the pointer, or above the button it opened from (`above`, its top).
+    y = anchor.y + size.height > view.height - margin ? (anchor.above ?? anchor.y) - size.height : anchor.y;
   }
   return { x: Math.max(margin, x), y: Math.max(margin, y) };
 }

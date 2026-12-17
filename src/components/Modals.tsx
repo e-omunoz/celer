@@ -276,6 +276,13 @@ function ParamsDialog(props: { ask: NonNullable<typeof state.paramAsk> }) {
 
 /** Dialogs open, newest last: Esc closes only the one on top (a confirmation over Ajustes, not both). */
 const openDialogs: symbol[] = [];
+/**
+ * The newest toast when the first modal dialog opened (null with none open). Toasts up to it are about what the dialog
+ * now hides: they wait out of sight (Overlays.tsx) instead of landing on the dialog's header, the top centre where
+ * toasts go while a dialog is open.
+ */
+const [toastsBeforeDialog, setToastsBeforeDialog] = createSignal<number | null>(null);
+export { toastsBeforeDialog };
 
 /** A modal dialog is open: the workspace shortcuts behind it wait (App.tsx), as F6 does (focus.ts). */
 export const hasOpenDialog = () => openDialogs.length > 0;
@@ -284,9 +291,11 @@ export function Dialog(props: { title: string; onClose: () => void; children: JS
   // Read before the children render (they focus their first field): it gets the focus back on close.
   const opener = document.activeElement;
   const me = Symbol(props.title);
+  if (!openDialogs.length) setToastsBeforeDialog(state.toasts.reduce((max, toast) => Math.max(max, toast.id), 0));
   openDialogs.push(me);
   onCleanup(() => {
     openDialogs.splice(openDialogs.indexOf(me), 1);
+    if (!openDialogs.length) setToastsBeforeDialog(null);
     returnFocus(opener);
   });
   onMount(() => {
