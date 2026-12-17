@@ -2109,6 +2109,8 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .gib.mood-wave .mouth { d: path("M92 123q11 11 24 0"); stroke-width: 2.8; }
 .gib.mood-wave .blush { opacity: 0.65; }
 /* thinking: hand on the chin (tapping), head tilted, eyes up and to the side, one brow raised */
+/* Hand on his chin: an upright balloon from there would sit on his face and glasses, so he lets it go while he thinks. */
+.gib.mood-think .acc-balloon { display: none; }
 .gib.mood-think .g-head { transform: rotate(-8deg); }
 .gib.mood-think .g-all { animation: gib-ponder calc(2.4s * var(--motion-gib)) ease-in-out infinite; }
 .gib.mood-think .arm-r { transform: rotate(101deg); }
