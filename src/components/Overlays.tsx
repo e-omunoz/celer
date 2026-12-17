@@ -39,7 +39,7 @@ export function ContextMenu() {
 
   return (
     <Show when={state.menu} keyed>
-      {(menu) => <MenuPanel items={menu.items} anchor={{ x: menu.x, y: menu.y }} root />}
+      {(menu) => <MenuPanel items={menu.items} anchor={{ x: menu.x, y: menu.y, above: menu.above }} root />}
     </Show>
   );
 }
@@ -49,7 +49,7 @@ export function ContextMenu() {
  * Keyboard: arrows move, → or Intro open a submenu, ← or Esc close it and go back to its row, Esc on the root closes
  * the menu. The mouse opens a submenu by resting on its row.
  */
-function MenuPanel(props: { items: MenuItem[]; anchor: { x: number; y: number; row?: { left: number; right: number; top: number } }; root?: boolean; onBack?: () => void; onEnter?: () => void }) {
+function MenuPanel(props: { items: MenuItem[]; anchor: { x: number; y: number; above?: number; row?: { left: number; right: number; top: number } }; root?: boolean; onBack?: () => void; onEnter?: () => void }) {
   let el: HTMLDivElement | undefined;
   const [pos, setPos] = createSignal({ x: props.anchor.x, y: props.anchor.y });
   const [active, setActive] = createSignal(props.root ? -1 : nextMenuItem(props.items, -1, 1));

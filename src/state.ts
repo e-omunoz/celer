@@ -406,7 +406,8 @@ export const [state, setState] = createStore({
   activity: null as ActivityState | null,
   paletteOpen: false,
   paletteMode: "all" as "all" | "actions" | "tables",
-  menu: null as { x: number; y: number; items: MenuItem[] } | null,
+  /** `above`: a button menu's flip point (the button's top), so a menu that opens upwards does not cover it. */
+  menu: null as { x: number; y: number; above?: number; items: MenuItem[] } | null,
   gridStats: null as GridStats | null,
   cursorPos: { line: 1, col: 1 },
   aboutOpen: false,
@@ -3511,7 +3512,10 @@ export function dismissConfirm() {
 export function openMenu(event: MouseEvent, items: MenuItem[]) {
   event.preventDefault();
   event.stopPropagation();
-  setState("menu", { x: event.clientX, y: event.clientY, items });
+  // A button's menu (a click, by mouse or keyboard) opens under the button, not over it where the pointer is (or at
+  // 0, 0 for a keyboard click); a context menu opens at the pointer.
+  const button = event.type === "click" && event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
+  setState("menu", button ? { x: button.left, y: button.bottom + 4, above: button.top - 4, items } : { x: event.clientX, y: event.clientY, items });
 }
 
 export function closeMenu() {

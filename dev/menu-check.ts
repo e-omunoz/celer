@@ -11,6 +11,9 @@ const size = { width: 220, height: 300 };
 assert.deepEqual(placeMenu({ x: 100, y: 100 }, size, view), { x: 100, y: 100 });
 assert.deepEqual(placeMenu({ x: 1200, y: 100 }, size, view), { x: 1280 - 220 - 6, y: 100 }, "moved left at the right edge");
 assert.deepEqual(placeMenu({ x: 100, y: 700 }, size, view), { x: 100, y: 400 }, "opens upwards at the bottom");
+// A button's menu: under the button, or above it (ending at its top) when the bottom has no room.
+assert.deepEqual(placeMenu({ x: 100, y: 40, above: 8 }, size, view), { x: 100, y: 40 }, "under its button");
+assert.deepEqual(placeMenu({ x: 100, y: 790, above: 762 }, size, view), { x: 100, y: 462 }, "above its button at the bottom");
 assert.deepEqual(placeMenu({ x: 100, y: 200 }, { width: 220, height: 900 }, view), { x: 100, y: 6 }, "taller than the window: from the top");
 
 // ---- a submenu: beside its row, on the left when the right has no room, never off the bottom
