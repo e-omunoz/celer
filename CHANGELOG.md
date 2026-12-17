@@ -29,6 +29,27 @@ All notable changes to Celer are documented here. The format follows
 - **Accessibility.** The focus ring passes 3:1 on light themes; the explorer tree and the results grid show keyboard
   focus, and Tab leaves the grid after its last cell; a selected row's detail and Fjord's field hints pass 4.5:1; the
   «Del color del texto» app icon shows on light themes.
+- **Gib's bubble no longer covers your work.** While a tip is open the window gives up a strip above the status bar for
+  it, so the grid, the results toolbar and the busy card move up instead of hiding under it; a tip he opened himself
+  steps aside while «Cargar todo» or a reload runs, and the bubble grows with Tamaño de la interfaz instead of wrapping
+  into a narrow column.
+- **SQL editor colours.** Table and schema names take the Tablas y esquemas colour; the active line shows inside the
+  current-statement band; the completion list follows the editor text size. In the theme editor's preview the
+  parameter colour, the active line, Gib's fur and tie and Tamaño de la interfaz now show too.
+- **Theme editor at large sizes and small windows.** Its own labels stay readable while the draft's secondary text is
+  not; token names, the theme picker, the footer note and the search placeholder are no longer cut mid-word; the
+  search and group tabs stay in view while the tokens scroll; the contrast samples and level chips fit their rows.
+- **More of the interface follows Tamaño de la interfaz.** The explorer's rows (and density), the busy card, context
+  menus and Gib's accessory tiles (whose labels now hyphenate instead of breaking at any letter).
+- **Small windows.** The side panels give way so the console keeps its connection name (with an ellipsis, never just
+  the icon), its database and the result actions; the footers of Reportar un fallo and Nueva conexión stay in view;
+  the table viewer's connection name ends in an ellipsis; the Gib preview in Ajustes stays in view while you scroll.
+- **Visual polish.** The start-up no longer paints the previous theme for a second after a theme change; the progress
+  bar's segment rides with its rider; the Órbitas ring, the top hat and the headphones show on light or dark
+  backgrounds; Gib puts the balloon away while thinking instead of holding it over his face; export format cards read
+  as cards on dark themes; toasts raised before a dialog wait instead of covering its title, and explanations in toasts
+  and the bug report use the interface font; the search palette's highlighted detail passes 4.5:1; the WHERE field
+  uses the room of a wide toolbar.
 
 ## [2.9.0] - 2026-12-17
 
