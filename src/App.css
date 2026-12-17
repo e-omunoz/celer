@@ -800,7 +800,8 @@ kbd {
 
 /* Settings › Apariencia › Gib */
 .gib-settings { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 14px; }
-.gib-preview { flex: none; width: 168px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: radial-gradient(70% 60% at 50% 40%, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface)); }
+/* The preview stays in view (sticky in the settings pane) while you scroll down to eyes, face, neck, hand and back. */
+.gib-preview { flex: none; position: sticky; top: 0; z-index: 1; width: 168px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: radial-gradient(70% 60% at 50% 40%, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface)); }
 .gib-preview-name { font-size: 0.9231rem; font-weight: 600; color: var(--text-muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gib-look { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
 .gib-look .field input[type="text"] { max-width: 240px; }
@@ -813,8 +814,10 @@ kbd {
 .gib-acc-slot-name { display: flex; align-items: baseline; gap: 8px; font-size: 0.9231rem; }
 .gib-acc-slot-name small { color: var(--text-muted); font-size: 0.8462rem; }
 .gib-acc-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
-.gib-acc-tile { width: 80px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 8px 4px 5px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 0.8462rem; line-height: 1.2; text-align: center; transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast); }
-.gib-acc-tile > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; min-height: 2.4em; overflow: hidden; overflow-wrap: anywhere; }
+/* In rem, so a larger Tamaño de la interfaz widens the tile with its label; a long word is hyphenated (lang="es"),
+   never cut at an arbitrary letter. */
+.gib-acc-tile { width: max(80px, 6.6rem); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 8px 4px 5px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: 0.8462rem; line-height: 1.2; text-align: center; transition: background var(--motion-fast), color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast); }
+.gib-acc-tile > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-width: 100%; min-height: 2.4em; overflow: hidden; hyphens: auto; overflow-wrap: break-word; }
 /* The picture zooms on the slot's part: the head close up, the right hand of the standing pose, the whole back. */
 .gib-acc-pic { position: relative; display: flex; justify-content: center; align-items: flex-start; width: 64px; height: 56px; overflow: hidden; border-radius: calc(var(--radius) - 2px); }
 .gib-acc-pic .gib { transform-origin: 50% 0; }
@@ -836,7 +839,7 @@ kbd {
 .gib-presence-body:disabled { opacity: 0.5; }
 .gib-presence-body .field { gap: 6px; }
 .ai-empty > .gib { margin-bottom: 8px; }
-@media (max-width: 720px) { .gib-settings { flex-direction: column; align-items: stretch; } .gib-preview { width: auto; } }
+@media (max-width: 720px) { .gib-settings { flex-direction: column; align-items: stretch; } .gib-preview { position: static; width: auto; } }
 
 .stepper { display: inline-flex; align-items: center; height: 30px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; width: fit-content; }
 .stepper button { width: 30px; height: 100%; color: var(--text-muted); font-size: 1.1538rem; }
