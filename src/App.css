@@ -3191,6 +3191,12 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 :root:not([data-rider="none"]) .progress-bar { --fx-rider-box-h: calc(12px * var(--fx-rider-scale, 1) * var(--fx-rider-h, 1)); --fx-bar-h: calc(4px + var(--fx-rider-box-h)); height: var(--fx-bar-h); overflow: hidden; pointer-events: none; container-type: inline-size; background: linear-gradient(color-mix(in srgb, var(--fx-rider-color, var(--fx-1)) 12%, transparent) 0 3px, transparent 3px); }
 :root:not([data-rider="none"]) .data-toolbar + .progress-bar { margin-bottom: calc(-1 * var(--fx-bar-h)); }
 :root:not([data-rider="none"]) .progress-bar::after { bottom: auto; height: 3px; }
+/* The coloured segment travels with the rider (same cycle, keyframes and easing, see fx-ride-seg): its front end stays
+   under the drawing's middle, whatever the loader's own segment animation would do. */
+:root:not([data-rider="none"]) .progress-bar { --fx-rider-w: calc(var(--fx-rider-box-h) * var(--fx-rider-aspect, 3)); }
+:root:not([data-rider="none"]) .progress-bar::after { animation: fx-ride-seg calc(1.6s * var(--motion-scale) * var(--fx-ride-speed, 1)) var(--ease-in-out) infinite; }
+:root[data-loader="minimal"]:not([data-rider="none"]) .progress-bar::after { width: 35%; transform-origin: center; }
+:root[data-motion="reduce"]:not([data-rider="none"]) .progress-bar::after { animation: none; transform: none; width: 100%; opacity: 0.5; }
 :root:not([data-rider="none"]) .progress-bar::before { content: ""; position: absolute; top: 3px; left: 0; width: calc(var(--fx-rider-box-h) * var(--fx-rider-aspect, 3)); height: var(--fx-rider-box-h); background: var(--fx-rider-color, var(--fx-1)); -webkit-mask: var(--fx-rider) center / contain no-repeat; mask: var(--fx-rider) center / contain no-repeat; z-index: 1; transform: translateX(-100%); will-change: transform; animation: fx-ride calc(1.6s * var(--motion-scale) * var(--fx-ride-speed, 1)) var(--ease-in-out) infinite; }
 :root[data-motion="reduce"]:not([data-rider="none"]) .progress-bar::before { animation: none; transform: translateX(8px); }
 :root:not([data-rider="none"]) .splash-text p::before { content: ""; display: inline-block; --fx-rider-box-h: calc(10px * var(--fx-rider-scale, 1) * var(--fx-rider-h, 1)); width: calc(var(--fx-rider-box-h) * var(--fx-rider-aspect, 3)); height: var(--fx-rider-box-h); margin-right: 8px; vertical-align: middle; background: var(--fx-rider-color, var(--fx-1)); -webkit-mask: var(--fx-rider) center / contain no-repeat; mask: var(--fx-rider) center / contain no-repeat; animation: fx-twirl calc(0.9s * var(--motion-scale) * var(--fx-ride-speed, 1)) var(--ease-in-out) infinite alternate; }
@@ -3208,6 +3214,9 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 
 @keyframes fx-spin { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(200deg) scale(1.18); } 100% { transform: rotate(360deg) scale(1); } }
 @keyframes fx-heart { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--fx-1) 55%, transparent); } 30% { transform: scale(1.45); } 60% { transform: scale(1.1); box-shadow: 0 0 0 6px transparent; } }
+/* Mirrors fx-ride for a segment as wide as 100% of itself: its right edge sits at the rider's centre at every keyframe
+   (-100% of the rider's width, then mid-bar, then the far edge), so with the same easing they never drift apart. */
+@keyframes fx-ride-seg { from { transform: translateX(calc(-100% - var(--fx-rider-w) / 2)); } 50% { transform: translateX(calc(50cqw - 100%)); } to { transform: translateX(calc(100cqw - 100% + var(--fx-rider-w) / 2)); } }
 @keyframes fx-ride { from { transform: translateX(-100%) rotate(-8deg); } 50% { transform: translateX(calc(50cqw - 50%)) rotate(8deg); } to { transform: translateX(100cqw) rotate(-8deg); } }
 @keyframes fx-stripes { to { background-position: 22.6px 0; } }
 @keyframes fx-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
