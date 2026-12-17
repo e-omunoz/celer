@@ -41,3 +41,6 @@ review-out/
 # Written by the engine tests (engine_tests.rs): Informix timings and SQL Server showplans.
 /target-informix-speed.txt
 /target-showplan-*.xml
+
+# Agent worktrees (Claude Code workflows): never part of the repo
+.claude/worktrees/
