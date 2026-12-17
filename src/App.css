@@ -1516,6 +1516,9 @@ table.meta td.fk-action .btn { display: inline-flex; align-items: center; gap: 4
 .toast-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; font-size: 0.9615rem; }
 .toast-body b { font-weight: 500; }
 .toast-body span { color: var(--text-muted); font-size: 0.9231rem; word-break: break-word; white-space: pre-wrap; max-height: 9em; overflow: auto; font-family: var(--mono); }
+.toast-body span.prose { font-family: var(--sans); word-break: normal; overflow-wrap: break-word; }
+/* Raised before the open dialog (Modals.tsx): out of sight until it closes, rather than over the dialog's title. */
+.toast.earlier { display: none; }
 
 .dialog {
   position: fixed; z-index: 80; top: 50%; left: 50%; transform: translate(-50%, -50%);
