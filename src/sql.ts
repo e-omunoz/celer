@@ -120,6 +120,7 @@ export function firstKeyword(sql: string, dialect?: string): string {
 const MUTATING = ["INSERT", "UPDATE", "DELETE", "MERGE", "TRUNCATE", "CREATE", "ALTER", "DROP", "GRANT", "REVOKE", "REPLACE", "UPSERT", "RENAME", "CALL", "EXEC", "EXECUTE"];
 
 export function isMutating(sql: string, dialect?: string): boolean {
+  if (dialect === "mongo") return mongoWrites(sql);
   return splitSql(sql, dialect).some((s) => {
     const kw = firstKeyword(s.sql, dialect);
     if (MUTATING.includes(kw)) return true;
@@ -130,6 +131,7 @@ export function isMutating(sql: string, dialect?: string): boolean {
 
 /** Statements that deserve a confirmation on production connections. */
 export function needsProductionConfirm(sql: string, dialect?: string): boolean {
+  if (dialect === "mongo") return mongoNeedsConfirm(sql);
   return splitSql(sql, dialect).some((s) => {
     let code = codeOnly(s.sql, dialect);
     let kw = firstKeyword(s.sql, dialect);
@@ -141,6 +143,34 @@ export function needsProductionConfirm(sql: string, dialect?: string): boolean {
     if (kw === "WITH") return /\b(delete|update)\b/i.test(code) && !/\bwhere\b/i.test(code);
     return false;
   });
+}
+
+// MongoDB connections run mongosh-style statements (src-tauri/src/mongo.rs, whose `writes` is what the core enforces
+// on read-only connections); these mirror it for the interface's warnings.
+const MONGO_WRITES = /\.\s*(insertOne|insertMany|insert|updateOne|updateMany|update|replaceOne|deleteOne|deleteMany|remove|createIndex|createIndexes|dropIndex|dropIndexes|drop|dropDatabase|renameCollection|findOneAndUpdate|findOneAndReplace|findOneAndDelete|bulkWrite|createCollection|createView)\s*\(|\$(out|merge)\b/;
+const MONGO_READ_COMMANDS = /\.\s*(runCommand|adminCommand)\s*\(\s*\{\s*["'`]?(find|aggregate|count|distinct|listCollections|listIndexes|listDatabases|dbStats|collStats|buildInfo|serverStatus|ping|hello|isMaster|explain|connectionStatus|hostInfo|getParameter|currentOp|usersInfo|rolesInfo)["'`]?\s*:/;
+
+/** A MongoDB statement's code without comments and with its strings emptied. */
+function mongoCode(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ").replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
+}
+
+/** The MongoDB script changes data or structure. */
+export function mongoWrites(text: string): boolean {
+  const code = mongoCode(text);
+  if (MONGO_WRITES.test(code)) return true;
+  const commands = text.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ").match(/\.\s*(runCommand|adminCommand)\s*\([^]*?$/gm) ?? [];
+  return commands.some((c) => !MONGO_READ_COMMANDS.test(c));
+}
+
+/** MongoDB statements that deserve a confirmation on production connections: dropping, renaming, raw commands that
+ * write, and updates or deletes of every document (no filter or an empty one). */
+export function mongoNeedsConfirm(text: string): boolean {
+  const code = mongoCode(text);
+  if (/\.\s*(drop|dropDatabase|dropIndex|dropIndexes|renameCollection)\s*\(/.test(code)) return true;
+  if (/\.\s*(deleteMany|updateMany|remove|update)\s*\(\s*(\{\s*\}\s*)?[,)]/.test(code)) return true;
+  const commands = text.match(/\.\s*(runCommand|adminCommand)\s*\([^]*?$/gm) ?? [];
+  return commands.some((c) => !MONGO_READ_COMMANDS.test(c));
 }
 
 /**
