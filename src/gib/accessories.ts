@@ -80,7 +80,9 @@ export const GIB_ITEMS = [
     id: "chef",
     slot: "head",
     label: "Gorro de cocinero",
-    art: `<g fill="#FBFAF7"><circle cx="77" cy="24" r="15"/><circle cx="100" cy="15" r="17"/><circle cx="123" cy="24" r="15"/><rect x="66" y="22" width="68" height="24"/></g><path d="M88 22q-2 10 0 22M112 22q2 10 0 22" stroke="#D9DCE2" stroke-width="1.6" stroke-linecap="round"/><path fill="#EEF0F3" stroke="#D2D6DD" stroke-width="1.4" d="M62 42h76v12H62z"/>`,
+    // The white hat gets a grey silhouette behind it (the same shapes, stroked): on a light tile or background it
+    // vanished, only its creases showed.
+    art: `<g fill="#FBFAF7" stroke="#A9AFB9" stroke-width="3.2" stroke-linejoin="round"><circle cx="77" cy="24" r="15"/><circle cx="100" cy="15" r="17"/><circle cx="123" cy="24" r="15"/><rect x="66" y="22" width="68" height="24"/></g><g fill="#FBFAF7"><circle cx="77" cy="24" r="15"/><circle cx="100" cy="15" r="17"/><circle cx="123" cy="24" r="15"/><rect x="66" y="22" width="68" height="24"/></g><path d="M88 22q-2 10 0 22M112 22q2 10 0 22" stroke="#D9DCE2" stroke-width="1.6" stroke-linecap="round"/><path fill="#EEF0F3" stroke="#D2D6DD" stroke-width="1.4" d="M62 42h76v12H62z"/>`,
   },
   {
     id: "antennae",
