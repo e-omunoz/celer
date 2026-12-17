@@ -843,6 +843,9 @@ function OutputLog(props: { tab: SqlTab }) {
 
 // ---------------------------------------------------------------- table viewer
 
+const SQL_SECTIONS = [["data", "Datos"], ["columns", "Columnas"], ["indexes", "Índices"], ["keys", "Claves"], ["ddl", "DDL"]] as const;
+const MONGO_SECTIONS = [["data", "Datos"], ["columns", "Campos"], ["indexes", "Índices"], ["ddl", "Script"]] as const;
+
 function TablePane(props: { tab: TableTab }) {
   const editable = () => canEdit(props.tab);
   const conn = () => connectionById(props.tab.connId);
@@ -861,6 +864,8 @@ function TablePane(props: { tab: TableTab }) {
   // Checked while typing: "click" on engines where double quotes name columns, LIKE without wildcards.
   // MongoDB: the filter and the sort are documents ({ estado: "A" }, { creado: -1 }), not SQL.
   const mongo = () => kindOf(props.tab.connId) === "mongo";
+  /** The structure tab: a collection's sampled fields (not the fields of the documents the filter shows). */
+  const structure = () => (mongo() && props.tab.fieldsMeta.length ? props.tab.fieldsMeta : props.tab.columnsMeta);
   const hints = createMemo(() => (mongo() ? [] : whereHints(where(), props.tab.columnsMeta.map((col) => col.name), kindOf(props.tab.connId))));
   const useFix = (fixed: string, run = false) => {
     setWhere(fixed);
@@ -894,7 +899,7 @@ function TablePane(props: { tab: TableTab }) {
       <div class="pane-toolbar table-head">
         <ObjIcon kind={props.tab.obj.kind === "view" ? "view" : "table"} size={16} />
         <strong class="obj-title">{props.tab.qualified}</strong>
-        <span class="tag">{props.tab.obj.kind === "view" ? "vista" : "tabla"}</span>
+        <span class="tag">{props.tab.obj.kind === "view" ? "vista" : mongo() ? "colección" : "tabla"}</span>
         <Show when={conn()}>
           <span class="muted small">
             <span class="picker-dot" style={{ background: connColor(conn()) }} /> <span class="conn-name" title={conn()!.name}>{conn()!.name}</span>
@@ -903,7 +908,8 @@ function TablePane(props: { tab: TableTab }) {
         </Show>
         <span class="spacer" />
         <div class="seg">
-          <For each={[["data", "Datos"], ["columns", "Columnas"], ["indexes", "Índices"], ["keys", "Claves"], ["ddl", "DDL"]] as const}>
+          {/* MongoDB: fields instead of columns, no foreign keys, and the collection's createCollection/createIndex script instead of DDL. */}
+          <For each={mongo() ? MONGO_SECTIONS : SQL_SECTIONS}>
             {([id, label]) => (
               <button
                 type="button"
@@ -912,7 +918,7 @@ function TablePane(props: { tab: TableTab }) {
                 onClick={() => setTableSection(props.tab.id, id)}
               >
                 {label}
-                <Show when={id === "columns" && props.tab.columnsMeta.length}><small>{props.tab.columnsMeta.length}</small></Show>
+                <Show when={id === "columns" && structure().length}><small>{structure().length}</small></Show>
                 <Show when={id === "indexes" && props.tab.indexes.length}><small>{props.tab.indexes.length}</small></Show>
                 <Show when={id === "keys" && props.tab.keys.length}><small>{props.tab.keys.length}</small></Show>
               </button>
@@ -956,7 +962,7 @@ function TablePane(props: { tab: TableTab }) {
               <Filter size={13} /> <span>Filtro{props.tab.filters.length ? ` (${props.tab.filters.filter((item) => item.enabled).length})` : ""}</span>
             </button>
             <div class="filter-field" classList={{ warn: hints().length > 0, err: props.tab.errorAt !== null }}>
-              <span>{mongo() ? "Filtro" : "WHERE"}</span>
+              <span>{mongo() ? "find" : "WHERE"}</span>
               <input
                 ref={whereInput}
                 value={where()}
@@ -968,7 +974,7 @@ function TablePane(props: { tab: TableTab }) {
               <Show when={props.tab.where}><button type="button" class="icon-btn tiny" title="Quitar filtro" onClick={() => { setWhere(""); setTableFilter(props.tab.id, "", orderBy()); }}><X size={12} /></button></Show>
             </div>
             <div class="filter-field narrow">
-              <span>{mongo() ? "Orden" : "ORDER BY"}</span>
+              <span>{mongo() ? "sort" : "ORDER BY"}</span>
               <input value={orderBy()} placeholder={mongo() ? "{ _id: -1 }" : "1 DESC"} spellcheck={false} onInput={(event) => setOrderBy(event.currentTarget.value)} onKeyDown={(event) => event.key === "Enter" && apply()} />
             </div>
             <span class="spacer" />
@@ -1079,10 +1085,10 @@ function TablePane(props: { tab: TableTab }) {
           <div class="meta-scroll">
             <table class="meta">
               <thead>
-                <tr><th>#</th><th>Columna</th><th>Tipo</th><th>Nulos</th><th>Por defecto</th><th>Clave</th></tr>
+                <tr><th>#</th><th>{mongo() ? "Campo" : "Columna"}</th><th>Tipo</th><th>Nulos</th><th>Por defecto</th><th>Clave</th></tr>
               </thead>
               <tbody>
-                <For each={props.tab.columnsMeta}>
+                <For each={structure()}>
                   {(col, index) => (
                     <tr>
                       <td class="num">{index() + 1}</td>

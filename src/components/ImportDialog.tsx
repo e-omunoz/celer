@@ -21,6 +21,7 @@ import {
 import { columnLetters } from "../importFormats";
 import { nonTransactionalNote } from "../testDataSql";
 import { ObjIcon } from "../icons";
+import { kindOf } from "../state";
 import { Dialog } from "./Modals";
 
 const DELIMITERS: [string, string][] = [
@@ -34,8 +35,11 @@ export function ImportDialog() {
   const data = createMemo(() => parsed());
   const count = createMemo(() => importRowCount());
   const mappedCount = () => importer.mapping.filter((value) => value >= 0).length;
+  /** MongoDB: documents into a collection; it generates `_id` and has no required fields. */
+  const mongo = () => kindOf(importer.connId) === "mongo";
+  const rowWord = (n: number) => (mongo() ? (n === 1 ? "documento" : "documentos") : n === 1 ? "fila" : "filas");
   const missingRequired = () =>
-    importer.columns.filter((col, index) => !col.nullable && !col.identity && !col.default && importer.mapping[index] < 0).map((col) => col.name);
+    mongo() ? [] : importer.columns.filter((col, index) => !col.nullable && !col.identity && !col.default && importer.mapping[index] < 0).map((col) => col.name);
   /** What «todo» imports: the used area from the header row down (a title above it left out). */
   const usedRange = () => {
     const a = importer.range.trim() ? importer.area : (importArea() ?? importer.area);
@@ -73,7 +77,7 @@ export function ImportDialog() {
               <span>
                 Leyendo la hoja…{" "}
                 <Show when={reading().total}>
-                  <b>{reading().rows.toLocaleString()}</b> de {reading().total.toLocaleString()} filas
+                  <b>{reading().rows.toLocaleString()}</b> de {reading().total.toLocaleString()} {rowWord(reading().total)}
                 </Show>
               </span>
               <span class="spacer" />
@@ -99,7 +103,7 @@ export function ImportDialog() {
           <div class="import-file">
             <ObjIcon kind="file" size={16} />
             <b>{importer.fileName}</b>
-            <span class="muted">{count().toLocaleString()} {count() === 1 ? "fila" : "filas"} · {data().header.length} {data().header.length === 1 ? "columna" : "columnas"}</span>
+            <span class="muted">{count().toLocaleString()} {rowWord(count())} · {data().header.length} {data().header.length === 1 ? "columna" : "columnas"}</span>
             <span class="spacer" />
             <button type="button" class="btn tiny" disabled={importer.running || Boolean(importer.reading)} onClick={() => void pickImportFile()}>Cambiar fichero</button>
           </div>
@@ -180,7 +184,11 @@ export function ImportDialog() {
             </For>
           </div>
           <Show when={importer.nonTransactional}>
-            <p class="import-warn">{nonTransactionalNote(importer.nonTransactional)}.</p>
+            <p class="import-warn">
+              {mongo()
+                ? "MongoDB no admite transacciones: si la importación falla o se cancela, los documentos ya insertados se quedan en la colección."
+                : `${nonTransactionalNote(importer.nonTransactional)}.`}
+            </p>
           </Show>
           <Show when={missingRequired().length}>
             <p class="import-warn">Sin valor para columnas obligatorias: {missingRequired().join(", ")}. La base de datos rechazará las filas.</p>
@@ -188,7 +196,7 @@ export function ImportDialog() {
           <Show when={importer.running}>
             <div class="export-progress">
               <LoaderCircle size={15} class="spin" />
-              <span>Importando… <b>{importer.done.toLocaleString()}</b> de {importer.total.toLocaleString()} filas</span>
+              <span>Importando… <b>{importer.done.toLocaleString()}</b> de {importer.total.toLocaleString()} {rowWord(importer.total)}</span>
               <span class="spacer" />
               <div class="mini-progress"><i style={{ width: `${importer.total ? (importer.done / importer.total) * 100 : 0}%` }} /></div>
             </div>
@@ -196,11 +204,11 @@ export function ImportDialog() {
         </Show>
       </div>
       <footer>
-        <span class="muted small">{importer.nonTransactional ? `${importer.nonTransactional} no admite transacciones: lo importado antes de un fallo se queda.` : "Todo se importa en una sola transacción: si una fila falla, no se guarda ninguna."}</span>
+        <span class="muted small">{importer.nonTransactional ? "" : "Todo se importa en una sola transacción: si una fila falla, no se guarda ninguna."}</span>
         <span class="spacer" />
         <button type="button" class="btn" onClick={cancelImport}>{importer.running ? "Detener" : "Cancelar"}</button>
         <button type="button" class="btn primary" disabled={importer.running || Boolean(importer.reading) || !count() || !mappedCount() || rangeBad()} onClick={() => void runImport()}>
-          Importar {count() ? count().toLocaleString() : ""} filas
+          Importar {count() ? count().toLocaleString() : ""} {rowWord(count())}
         </button>
       </footer>
     </Dialog>

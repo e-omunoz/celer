@@ -49,7 +49,7 @@ import { compareDataWithMarked, dataCompare, isTableMarked, markTableForCompare,
 import { engineOf } from "../types";
 import { connLink, linkTitle } from "../connStatus";
 import { LinkDot } from "./LinkDot";
-import { buildConnTree, connMatches, countConns, filterActive, folderName, isInside, NO_FILTER, parentFolder, passesFilter, sortConns, type FolderNode, type QuickFilter } from "../connTree";
+import { buildConnTree, connHasOwnPort, connHost, connMatches, countConns, filterActive, folderName, isInside, NO_FILTER, parentFolder, passesFilter, sortConns, type FolderNode, type QuickFilter } from "../connTree";
 import { clickSelection, countOf, effectiveKeys, extendSelection, isToggleClick, selectAllLike, selectionLabel, singleSelection, stepKey, type TreeSelection } from "../treeSelect";
 import {
   createFolder,
@@ -1208,7 +1208,7 @@ function TreeRow(props: {
     const open = () => connected() && state.tree[pathKey(conn.id, [])]?.open;
     const busy = () => state.connecting[conn.id];
     const link = () => connLink(conn.id);
-    const where = `${engineOf(conn.kind).label}${conn.host ? ` · ${conn.host}${conn.port ? `:${conn.port}` : ""}` : conn.filePath ? ` · ${conn.filePath}` : ""}${conn.database ? ` · ${conn.database}` : ""}`;
+    const where = `${engineOf(conn.kind).label}${connHost(conn) ? ` · ${connHost(conn)}${conn.port && connHasOwnPort(conn) ? `:${conn.port}` : ""}` : conn.filePath ? ` · ${conn.filePath}` : ""}${conn.database ? ` · ${conn.database}` : ""}`;
     return (
       <div
         class="tree-row conn"
@@ -1263,7 +1263,7 @@ function TreeRow(props: {
         </Show>
         <EnvChip conn={conn} short tiny />
         <Show when={conn.readOnly}><span class="tag">RO</span></Show>
-        <small class="tree-detail">{busy() ? "conectando…" : conn.host || (conn.filePath ? conn.filePath.split(/[\\/]/).pop() : "")}</small>
+        <small class="tree-detail">{busy() ? "conectando…" : connHost(conn) || (conn.filePath ? conn.filePath.split(/[\\/]/).pop() : "")}</small>
         <button
           type="button"
           class="fav-star"
@@ -1325,7 +1325,8 @@ function TreeRow(props: {
       <ObjIcon kind={icon} size={15} />
       <span class="tree-name" classList={{ folder: node.kind === "folder" }}>{highlight(node.name, props.filter)}</span>
       <Show when={node.kind === "folder" && entry()?.status === "ready"}><small class="tree-count">{entry()!.nodes.length}</small></Show>
-      <Show when={node.detail}><small class="tree-detail">{node.detail}</small></Show>
+      {/* A short detail (a collection's document count) stays whole and the name gives way instead. */}
+      <Show when={node.detail}><small class="tree-detail" classList={{ short: (node.detail ?? "").length <= 12 }}>{node.detail}</small></Show>
     </div>
   );
 }

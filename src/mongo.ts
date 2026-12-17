@@ -367,20 +367,72 @@ export const DB_METHODS: [string, string][] = [
   ["version", "Versión del servidor"],
 ];
 
-/** Query, update and aggregation operators offered after `$`. */
-export const OPERATORS: string[] = [
-  // query
+/** Query operators: inside a filter (find, countDocuments, deleteMany, the first argument of an update, $match). */
+export const QUERY_OPERATORS: string[] = [
   "$eq", "$ne", "$gt", "$gte", "$lt", "$lte", "$in", "$nin", "$and", "$or", "$nor", "$not", "$exists", "$type", "$regex", "$options",
-  "$elemMatch", "$size", "$all", "$expr", "$text", "$search",
-  // update
-  "$set", "$unset", "$inc", "$mul", "$rename", "$min", "$max", "$push", "$pull", "$addToSet", "$pop", "$currentDate", "$setOnInsert", "$each",
-  // aggregation stages
-  "$match", "$group", "$project", "$sort", "$limit", "$skip", "$unwind", "$lookup", "$addFields", "$count", "$facet", "$bucket",
-  "$sortByCount", "$replaceRoot", "$sample", "$out", "$merge", "$unionWith", "$densify", "$fill",
-  // accumulators and expressions
-  "$sum", "$avg", "$first", "$last", "$push", "$count", "$concat", "$toUpper", "$toLower", "$dateToString", "$year", "$month",
-  "$dayOfMonth", "$cond", "$ifNull", "$size", "$arrayElemAt", "$filter", "$map", "$toString", "$toInt", "$round",
+  "$elemMatch", "$size", "$all", "$expr", "$text", "$search", "$mod", "$where",
 ];
+/** Update operators: the top level of an update document. */
+export const UPDATE_OPERATORS: string[] = [
+  "$set", "$unset", "$inc", "$mul", "$rename", "$min", "$max", "$push", "$pull", "$addToSet", "$pop", "$currentDate", "$setOnInsert", "$each",
+];
+/** Aggregation stages: the top level of each element of a pipeline. */
+export const STAGES: string[] = [
+  "$match", "$group", "$project", "$sort", "$limit", "$skip", "$unwind", "$lookup", "$addFields", "$set", "$unset", "$count", "$facet", "$bucket",
+  "$sortByCount", "$replaceRoot", "$sample", "$out", "$merge", "$unionWith", "$densify", "$fill",
+];
+/** Accumulators and expressions: inside a stage ($group, $project…) and inside $expr. */
+export const EXPRESSION_OPERATORS: string[] = [
+  "$sum", "$avg", "$min", "$max", "$first", "$last", "$push", "$addToSet", "$count", "$concat", "$toUpper", "$toLower", "$dateToString", "$year", "$month",
+  "$dayOfMonth", "$cond", "$ifNull", "$size", "$arrayElemAt", "$filter", "$map", "$toString", "$toInt", "$round",
+  "$eq", "$ne", "$gt", "$gte", "$lt", "$lte", "$in", "$and", "$or", "$not",
+];
+/** Every operator, where the cursor's place says nothing. */
+export const OPERATORS: string[] = [...new Set([...QUERY_OPERATORS, ...UPDATE_OPERATORS, ...STAGES, ...EXPRESSION_OPERATORS])];
+
+const FILTER_METHODS = new Set(["find", "findOne", "countDocuments", "deleteOne", "deleteMany", "findOneAndDelete", "distinct", "watch"]);
+const UPDATE_METHODS = new Set(["updateOne", "updateMany", "findOneAndUpdate", "replaceOne", "findOneAndReplace"]);
+
+/**
+ * The `$` operators that fit where the cursor is, from the call it is in: query operators in a filter, update
+ * operators at the top of an update, stages at the top of a pipeline element, expressions inside a stage or $expr.
+ */
+export function operatorsAt(before: string): string[] {
+  // Open brackets with, for "(", the method called and how many arguments were passed before the cursor's.
+  const stack: { ch: string; method?: string; arg: number; key?: string }[] = [];
+  let quote = "";
+  for (let i = 0; i < before.length; i++) {
+    const c = before[i];
+    if (quote) {
+      if (c === "\\") i++;
+      else if (c === quote) quote = "";
+      continue;
+    }
+    if (c === '"' || c === "'") quote = c;
+    else if (c === "(") stack.push({ ch: c, method: /([A-Za-z_$][\w$]*)\s*$/.exec(before.slice(0, i))?.[1], arg: 0 });
+    else if (c === "{" || c === "[") stack.push({ ch: c, arg: 0, key: /(\$[\w]+)\s*:\s*$/.exec(before.slice(0, i))?.[1] });
+    else if (c === ")" || c === "}" || c === "]") stack.pop();
+    else if (c === "," && stack.length) stack[stack.length - 1].arg++;
+  }
+  // Inside $expr, aggregation expressions.
+  if (stack.some((b) => b.key === "$expr")) return EXPRESSION_OPERATORS;
+  const call = stack.map((b, i) => ({ b, i })).reverse().find(({ b }) => b.ch === "(");
+  if (!call) return OPERATORS;
+  const inner = stack.slice(call.i + 1);
+  const method = call.b.method ?? "";
+  if (method === "aggregate") {
+    // [ { $stage: … } ]: depth 2 is the top of a stage; $match keeps query operators, others take expressions.
+    const top = inner[0]?.ch === "[" ? 2 : 1;
+    if (inner.length <= top) return STAGES;
+    return inner[top]?.key === "$match" ? QUERY_OPERATORS : EXPRESSION_OPERATORS;
+  }
+  if (UPDATE_METHODS.has(method) && call.b.arg === 1) {
+    if (inner[0]?.ch === "[") return inner.length <= 2 ? STAGES : EXPRESSION_OPERATORS;
+    return inner.length <= 1 ? UPDATE_OPERATORS : QUERY_OPERATORS;
+  }
+  if (FILTER_METHODS.has(method) || UPDATE_METHODS.has(method)) return QUERY_OPERATORS;
+  return OPERATORS;
+}
 
 /** Constructors the core understands in arguments. */
 export const CONSTRUCTORS: string[] = ["ObjectId", "ISODate", "NumberLong", "NumberInt", "NumberDecimal", "UUID", "Timestamp", "BinData"];

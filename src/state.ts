@@ -160,6 +160,8 @@ export interface TableTab {
   quoted: string[];
   section: "data" | "columns" | "indexes" | "keys" | "ddl";
   columnsMeta: TableColumn[];
+  /** MongoDB: the collection's fields from a sample (the Campos tab), steady while columnsMeta follows the documents shown. */
+  fieldsMeta: TableColumn[];
   gridCols: ColumnInfo[];
   rows: Cell[][];
   hasMore: boolean;
@@ -791,6 +793,7 @@ function blankTable(id: string, connId: string, obj: ObjectRef, sessionId: strin
     quoted: [],
     section,
     columnsMeta: [],
+    fieldsMeta: [],
     gridCols: [],
     rows: [],
     hasMore: false,
@@ -2057,10 +2060,18 @@ export async function runActive(mode: "statement" | "script" | "explain" | "anal
     return true;
   }
   // hasUnfilteredWrite also sees the DELETE / UPDATE inside a CTE (WITH d AS (DELETE …) SELECT … WHERE …).
-  if (conn?.production && state.settings.confirmMutations && (needsProductionConfirm(sql, conn.kind) || hasUnfilteredWrite(sql, conn.kind))) {
+  // A read-only connection refuses the write in the core anyway: no confirmation first for a statement that will not run.
+  const mongo = conn?.kind === "mongo";
+  if (conn?.readOnly) {
+    // nothing to confirm
+  } else if (conn?.production && state.settings.confirmMutations && (needsProductionConfirm(sql, conn.kind) || hasUnfilteredWrite(sql, conn.kind))) {
     const ok = await confirmDialog(
       `Ejecutar en ${conn.name} (producción)`,
-      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}La sentencia modifica datos sin WHERE o cambia la estructura (DROP, TRUNCATE, ALTER). Revisa antes de continuar.`,
+      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}${
+        mongo
+          ? "La sentencia modifica documentos sin filtro o cambia la estructura (drop, dropIndex, renameCollection…)."
+          : "La sentencia modifica datos sin WHERE o cambia la estructura (DROP, TRUNCATE, ALTER)."
+      } Revisa antes de continuar.`,
       "Ejecutar de todos modos",
       true,
       fromAi ? AI_CONFIRM_MS : 0,
@@ -2068,8 +2079,10 @@ export async function runActive(mode: "statement" | "script" | "explain" | "anal
     if (!ok) return false;
   } else if (state.settings.confirmNoWhere && hasUnfilteredWrite(sql, conn?.kind)) {
     const ok = await confirmDialog(
-      "DELETE / UPDATE sin WHERE",
-      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}La sentencia no tiene WHERE: afectará a todas las filas de la tabla.`,
+      mongo ? "updateMany / deleteMany sin filtro" : "DELETE / UPDATE sin WHERE",
+      `${fromAi ? `La IA${fromAi === "ai" ? "" : ` (${fromAi})`} pide ejecutar esta sentencia. ` : ""}${
+        mongo ? "La sentencia no tiene filtro: afectará a todos los documentos de la colección." : "La sentencia no tiene WHERE: afectará a todas las filas de la tabla."
+      }`,
       "Ejecutar de todos modos",
       true,
       fromAi ? AI_CONFIRM_MS : 0,
@@ -2441,7 +2454,7 @@ export async function fetchAll(tabId: string) {
         "info",
         tab?.kind === "table"
           ? "Ordenar y filtrar se hacen en el servidor; para análisis más grandes, exporta."
-          : "Ordenar por columna se hace en local y puede tardar un momento; para más, añade ORDER BY o exporta.",
+          : `Ordenar por columna se hace en local y puede tardar un momento; para más, añade ${tab && kindOf(tab.connId) === "mongo" ? ".sort()" : "ORDER BY"} o exporta.`,
       );
     }
   }
@@ -2801,7 +2814,7 @@ export async function reloadTable(tabId: string, full = false) {
         mongo && tab.obj.kind === "view" ? ([] as MetaNode[]) : api().metaChildren(sid, [...base, "indexes"]).catch(() => [] as MetaNode[]),
         mongo ? ([] as MetaNode[]) : api().metaChildren(sid, [...base, "fks"]).catch(() => [] as MetaNode[]),
       ]);
-      patchTab(tabId, { columnsMeta, quoted, qualified: sqlInfo.qualified, baseSelect: sqlInfo.select, ddl, indexes, keys });
+      patchTab(tabId, { columnsMeta, fieldsMeta: columnsMeta, quoted, qualified: sqlInfo.qualified, baseSelect: sqlInfo.select, ddl, indexes, keys });
       current = state.tabs[tabIndex(tabId)] as TableTab;
     }
     select = current.baseSelect;
@@ -3160,7 +3173,8 @@ function saveMongoTable(tabId: string) {
   if (!tab || tab.kind !== "table") return;
   const statements = mongoChangeStatements(tab);
   setState({
-    previewSql: `// MongoDB no tiene transacciones aquí: cada sentencia se aplica por separado.\n${statements.join("\n")}`,
+    // The review dialog's lead says they run one by one (Modals.tsx).
+    previewSql: statements.join("\n"),
     previewRun: async () => {
       const current = state.tabs[tabIndex(tabId)];
       if (!current || current.kind !== "table") return;
@@ -3650,6 +3664,8 @@ const EXT: Record<ExportFormat, string> = { csv: "csv", tsv: "tsv", json: "json"
 
 function openExport(source: ExportSource) {
   setState({ exportOpen: true, exportSource: source, exportRows: 0, exportRunning: false, exportPath: "" });
+  // MongoDB has no SQL INSERT export (the dialog leaves it out): a remembered SQL choice becomes JSON documents.
+  if (kindOf(source.connId) === "mongo" && state.exportFormat === "sql") setState("exportFormat", "json");
   setState("exportOpts", "tableName", source.tableName);
 }
 
@@ -3882,14 +3898,26 @@ export async function copySchemaForAi(connId: string, obj?: ObjectRef) {
     if (obj) {
       const [columns, ddl] = await Promise.all([api().tableColumns(opened.sessionId, obj), api().objectDdl(opened.sessionId, obj).catch(() => "")]);
       const name = [obj.schema, obj.name].filter((part) => part && part !== "main").join(".");
-      text = [
-        `## ${obj.kind === "view" ? "Vista" : "Tabla"} \`${name}\` (${engine})`,
-        "",
-        "| Columna | Tipo | Nulos | Clave | Por defecto |",
-        "| --- | --- | --- | --- | --- |",
-        ...columns.map((col) => `| ${col.name} | ${col.typeName} | ${col.nullable ? "sí" : "no"} | ${col.primaryKey ? "PK" : ""} | ${col.default ?? ""} |`),
-        ...(ddl ? ["", "```sql", ddl.trim(), "```"] : []),
-      ].join("\n");
+      // A "|" inside a cell would split it into another column.
+      const md = (value: string) => value.replace(/\|/g, "\\|");
+      text =
+        conn?.kind === "mongo"
+          ? [
+              `## ${obj.kind === "view" ? "Vista" : "Colección"} \`${name}\` (${engine}, campos de una muestra de documentos)`,
+              "",
+              "| Campo | Tipo | Puede faltar o ser null |",
+              "| --- | --- | --- |",
+              ...columns.map((col) => `| ${md(col.name)} | ${md(col.typeName)} | ${col.nullable ? "sí" : "no"} |`),
+              ...(ddl ? ["", "```javascript", ddl.trim(), "```"] : []),
+            ].join("\n")
+          : [
+              `## ${obj.kind === "view" ? "Vista" : "Tabla"} \`${name}\` (${engine})`,
+              "",
+              "| Columna | Tipo | Nulos | Clave | Por defecto |",
+              "| --- | --- | --- | --- | --- |",
+              ...columns.map((col) => `| ${md(col.name)} | ${md(col.typeName)} | ${col.nullable ? "sí" : "no"} | ${col.primaryKey ? "PK" : ""} | ${md(col.default ?? "")} |`),
+              ...(ddl ? ["", "```sql", ddl.trim(), "```"] : []),
+            ].join("\n");
     } else {
       const schema = await api().completion(opened.sessionId, opened.database);
       const lines = schema.tables.map((table) => `- \`${table.schema && table.schema !== "main" ? `${table.schema}.` : ""}${table.name}\`(${table.columns.join(", ")})`);

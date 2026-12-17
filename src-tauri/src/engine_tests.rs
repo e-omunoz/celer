@@ -4980,6 +4980,46 @@ fn mongo_engine() {
     assert!(d.ping().is_ok());
 }
 
+/// A JSON export writes whole documents in Extended JSON (nested values, ObjectId, dates, Decimal128 kept); a column
+/// of int and long values is a long column, so the viewer's edit keeps a NumberLong a long; the structure lists every
+/// field but _id as optional, with a mixed number type as its widest type.
+#[test]
+fn mongo_export_and_types() {
+    let Some(mut d) = mongo(false) else { return };
+    let _guard = watchdog("mongo_export_and_types", 300);
+    // Eva as seed-mongo.js has her (an edit made by hand in the viewer may have changed her).
+    d.execute("db.customers.updateOne({ _id: ObjectId('65a1b2c3d4e5f60718293a03') }, { $set: { name: 'Eva', age: NumberLong(28) } })", 1).unwrap();
+    let path = std::env::temp_dir().join(format!("celer-mongo-export-{}.json", std::process::id()));
+    let o = crate::export::ExportOptions { format: "json".into(), path: path.to_string_lossy().into(), ..Default::default() };
+    let n = crate::export::export(&mut d, "db.customers.find({}).sort({ _id: 1 })", &o, DbKind::Mongo, &|_| {}, &|| false).unwrap();
+    assert_eq!(n, 3);
+    let text = std::fs::read_to_string(&path).unwrap();
+    let _ = std::fs::remove_file(&path);
+    let docs: Vec<serde_json::Value> = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+    assert_eq!(docs[0]["address"]["city"], "Madrid", "{text}");
+    assert_eq!(docs[0]["tags"], serde_json::json!(["a", "b"]));
+    assert_eq!(docs[0]["_id"]["$oid"], "65a1b2c3d4e5f60718293a01");
+    assert_eq!(docs[0]["since"]["$date"], "2024-01-31T10:00:00Z");
+    assert_eq!(docs[1]["balance"]["$numberDecimal"], "10.50");
+    assert!(docs[2].get("email").is_none(), "a missing field stays missing: {text}");
+    // The flag is the export's only: a later query is a grid again.
+    assert!(all_rows(&mut d, "db.customers.find({})").0.len() > 1);
+
+    let (cols, _) = all_rows(&mut d, "db.customers.find({})");
+    assert_eq!(cols.iter().find(|c| c.name == "age").unwrap().type_name, "long");
+    d.execute("db.celer_tmp_types.insertOne({ _id: 1, age: NumberLong(28) })", 1).unwrap();
+    d.execute("db.celer_tmp_types.updateOne({ _id: 1 }, { $set: { age: NumberLong(\"29\") } })", 1).unwrap();
+    let (_, rows) = all_rows(&mut d, "db.celer_tmp_types.aggregate([{ $project: { t: { $type: '$age' } } }])");
+    assert!(matches!(&rows[0][1], Cell::Text(t) if t == "long"), "{rows:?}");
+    d.execute("db.celer_tmp_types.drop()", 1).unwrap();
+
+    let obj = crate::model::ObjectRef::new("celer", "", "events", "collection");
+    let fields = d.table_columns(&obj).unwrap();
+    let score = fields.iter().find(|c| c.name == "score").unwrap();
+    assert_eq!((score.type_name.as_str(), score.nullable), ("double", true), "{score:?}");
+    assert!(!fields.iter().find(|c| c.name == "_id").unwrap().nullable);
+}
+
 /// A read-only connection refuses every write (driver and the core's check) and still reads; the MCP filter only
 /// lets single reads through.
 #[test]

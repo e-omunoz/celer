@@ -855,8 +855,11 @@ pub fn cell(v: &Bson) -> Cell {
 }
 
 /// Columns of a batch: the union of the top-level fields in first-seen order, `_id` first, each with the type its
-/// values share ("mixed" when they differ).
+/// values share ("mixed" when they differ, the widest one when they are all numbers).
 fn columns_of(docs: &[Document]) -> Vec<ColumnInfo> {
+    if crate::model::whole_documents() {
+        return vec![ColumnInfo { name: DOCUMENT_COL.into(), type_name: "object".into(), kind: ColKind::Other }];
+    }
     let mut names: Vec<String> = Vec::new();
     let mut types: HashMap<String, &'static str> = HashMap::new();
     for d in docs {
@@ -871,9 +874,15 @@ fn columns_of(docs: &[Document]) -> Vec<ColumnInfo> {
             types
                 .entry(k.clone())
                 .and_modify(|cur| {
-                    let numeric = |x: &str| matches!(x, "double" | "int" | "long" | "decimal");
+                    // Numbers of different types take the widest one (int < long < double < decimal), so an
+                    // edit written back for the column keeps a NumberLong a long instead of narrowing it to int.
+                    let rank = |x: &str| ["int", "long", "double", "decimal"].iter().position(|n| *n == x);
                     if *cur != t {
-                        *cur = if numeric(cur) && numeric(t) { "double" } else { "mixed" };
+                        *cur = match (rank(cur), rank(t)) {
+                            (Some(a), Some(b)) if b > a => t,
+                            (Some(_), Some(_)) => cur,
+                            _ => "mixed",
+                        };
                     }
                 })
                 .or_insert(t);
@@ -892,7 +901,13 @@ fn columns_of(docs: &[Document]) -> Vec<ColumnInfo> {
         .collect()
 }
 
+/// The one column of a whole-document export (see `model::set_whole_documents`).
+pub const DOCUMENT_COL: &str = "document";
+
 fn row_of(d: &Document, cols: &[String]) -> Vec<Cell> {
+    if crate::model::whole_documents() {
+        return vec![Cell::Text(to_json(&Bson::Document(d.clone())))];
+    }
     cols.iter().map(|c| d.get(c).map(cell).unwrap_or(Cell::Null)).collect()
 }
 
@@ -1616,7 +1631,7 @@ impl Driver for MongoDriver {
         let _busy = self.busy();
         let (docs, more) = self.read(&mut open.cursor, &mut open.peeked, n.max(1))?;
         let mut messages = Vec::new();
-        if !open.warned {
+        if !open.warned && !crate::model::whole_documents() {
             let new: Vec<&String> = docs.iter().flat_map(|d| d.keys()).filter(|k| !open.cols.contains(k)).collect();
             if !new.is_empty() {
                 open.warned = true;
@@ -1713,23 +1728,29 @@ impl Driver for MongoDriver {
         self.close_cursor()?;
         let _busy = self.busy();
         let db = if obj.database.is_empty() { self.db.clone() } else { obj.database.clone() };
-        let (fields, total) = self.fields(&db, &obj.name)?;
+        let (fields, _) = self.fields(&db, &obj.name)?;
         Ok(fields
             .into_iter()
-            .map(|(name, types, seen)| {
+            .map(|(name, types, _)| {
                 let non_null: Vec<&str> = types.iter().map(|(t, _)| t.as_str()).filter(|t| *t != "null").collect();
-                let main = match non_null.as_slice() {
-                    [] => "null",
-                    [one] => one,
+                // Numbers of several types read as the widest one, like the grid's columns (int < long < double < decimal).
+                let rank = |x: &str| ["int", "long", "double", "decimal"].iter().position(|n| *n == x);
+                let widest = non_null.iter().map(|t| rank(t)).collect::<Option<Vec<_>>>().and_then(|r| r.into_iter().max());
+                let main = match (non_null.as_slice(), widest) {
+                    ([], _) => "null",
+                    ([one], _) => one,
+                    (_, Some(w)) => ["int", "long", "double", "decimal"][w],
                     _ => "mixed",
                 };
                 TableColumn {
                     primary_key: name == "_id",
-                    nullable: seen < total || types.iter().any(|(t, _)| t == "null"),
+                    // No schema: any field but _id may be missing or null in the next document, whatever the sample saw.
+                    nullable: name != "_id",
                     identity: false,
                     default: None,
                     kind: kind_of(main),
-                    type_name: if non_null.len() > 1 { non_null.join("|") } else { main.to_string() },
+                    // Mixed non-numeric types are listed ("string/int"), never with "|", which breaks Markdown tables.
+                    type_name: if main == "mixed" { non_null.join("/") } else { main.to_string() },
                     name,
                 }
             })
@@ -1995,6 +2016,13 @@ mod tests {
         assert!(matches!(&r[4], Cell::Text(t) if t == "2024-01-31 10:00:00"));
         assert!(matches!(&r[5], Cell::Text(t) if t == "{\"k\":1}"));
         assert!(matches!(&row_of(&docs[0], &cn)[0], Cell::Text(t) if t == "65a1b2c3d4e5f60718293a4b"));
+        let ages = columns_of(&[doc! { "age": 30 }, doc! { "age": 28_i64 }]);
+        assert_eq!(ages[0].type_name, "long", "int and long make a long column, so an edit keeps the long");
+        crate::model::set_whole_documents(true);
+        let whole = (columns_of(&docs), row_of(&docs[1], &[]));
+        crate::model::set_whole_documents(false);
+        assert_eq!(whole.0.len(), 1);
+        assert!(matches!(&whole.1[0], Cell::Text(t) if t.contains("\"sub\":{\"k\":1}") && t.contains("\"$date\"")), "{:?}", whole.1);
     }
 
     #[test]

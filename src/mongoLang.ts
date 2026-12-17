@@ -3,7 +3,7 @@
 // JavaScript package is needed: statements are mongosh-style and never run as JavaScript.
 import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import { StreamLanguage, type StringStream } from "@codemirror/language";
-import { COLLECTION_METHODS, CONSTRUCTORS, CURSOR_METHODS, DB_METHODS, mongoCompletionContext, OPERATORS } from "./mongo";
+import { COLLECTION_METHODS, CONSTRUCTORS, CURSOR_METHODS, DB_METHODS, mongoCompletionContext, operatorsAt } from "./mongo";
 import type { CompletionTable } from "./types";
 
 const KEYWORDS = new Set(["db", "use", "show", "new", "true", "false", "null", "undefined"]);
@@ -106,7 +106,7 @@ export function mongoCompletion(get: () => { tables: CompletionTable[] }) {
         options = methods(CURSOR_METHODS);
         break;
       case "operator":
-        options = [...new Set(OPERATORS)].map((op) => ({ label: op, type: "keyword" }));
+        options = operatorsAt(before).map((op) => ({ label: op, type: "keyword" }));
         break;
       case "fieldPath":
         options = fieldsOf(at.collection).map((f) => ({ label: f, type: "property" }));

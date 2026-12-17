@@ -528,7 +528,8 @@ export async function runImport() {
         setImporter("done", Math.min(total, covered));
       }
     });
-    notify(`Importadas ${imported.toLocaleString()} filas en ${importer.obj?.name}`, "success");
+    const mongo = kindOf(importer.connId) === "mongo";
+    notify(`${mongo ? "Importados" : "Importadas"} ${imported.toLocaleString()} ${mongo ? "documentos" : "filas"} en ${importer.obj?.name}`, "success");
     gib("saved");
     releaseSheet();
     setImporter({ open: false, running: false, handle: 0 });
@@ -537,7 +538,7 @@ export async function runImport() {
     setImporter("running", false);
     if (err instanceof SessionOpenError) notify(err.message, "error");
     else if (importer.nonTransactional) {
-      const kept = `${importer.done ? `Al menos ${importer.done.toLocaleString()} filas ya importadas se quedan` : "Puede que alguna fila se haya quedado"} en ${importer.obj?.name}: ${importer.nonTransactional} no admite transacciones.`;
+      const kept = `${kindOf(importer.connId) === "mongo" ? (importer.done ? `Al menos ${importer.done.toLocaleString()} documentos ya importados se quedan` : "Puede que algún documento se haya quedado") : importer.done ? `Al menos ${importer.done.toLocaleString()} filas ya importadas se quedan` : "Puede que alguna fila se haya quedado"} en ${importer.obj?.name}: ${importer.nonTransactional} no admite transacciones.`;
       notify(cancelRequested ? "Importación detenida" : "La importación falló a medias", cancelRequested ? "warning" : "error", cancelRequested ? kept : `${kept} ${errorText(err)}`);
       reloadTableTabs(importer.connId, importer.obj?.name);
     } else notify("No se importó nada: la operación se deshizo", "error", errorText(err));

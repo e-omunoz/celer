@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { isMutating, needsProductionConfirm, splitSql, statementAt } from "../src/sql.ts";
 import * as m from "../src/mongo.ts";
 import { validateConn, visibleFields } from "../src/connForm.ts";
+import { connHost } from "../src/connTree.ts";
 import { emptyConn } from "../src/types.ts";
 import { parseDbeaver } from "../src/migrateParse.ts";
 import { importStatements } from "../src/importFormats.ts";
@@ -129,6 +130,14 @@ assert.equal(m.mongoCompletionContext("db.orders.find({ $o").kind, "operator");
 assert.deepEqual(m.mongoCompletionContext('db.orders.aggregate([{ $group: { _id: "$st'), { kind: "fieldPath", word: "st", collection: "orders" });
 assert.deepEqual(m.mongoCompletionContext("db.orders.find({ sta"), { kind: "field", collection: "orders", word: "sta" });
 assert.equal(m.mongoCompletionContext("db.orders.find({ a: 'x', ").kind, "field");
+// $ operators that fit the place: no pipeline stages inside a find filter.
+assert.ok(m.operatorsAt("db.customers.find({age:{$g").includes("$gt") && !m.operatorsAt("db.customers.find({age:{$g").includes("$group"));
+assert.ok(m.operatorsAt("db.c.aggregate([{ $g").includes("$group") && !m.operatorsAt("db.c.aggregate([{ $g").includes("$gt"));
+assert.ok(m.operatorsAt("db.c.aggregate([{ $match: { age: { $g").includes("$gt"));
+assert.ok(m.operatorsAt("db.c.aggregate([{ $group: { _id: null, n: { $s").includes("$sum"));
+assert.ok(m.operatorsAt("db.c.updateOne({ a: 1 }, { $s").includes("$set") && !m.operatorsAt("db.c.updateOne({ a: 1 }, { $s").includes("$sum"));
+assert.ok(m.operatorsAt("db.c.updateOne({ a: { $g").includes("$gte"));
+assert.ok(m.operatorsAt("db.c.find({ $expr: { $g").includes("$gt") && m.operatorsAt("db.c.find({ $expr: { $s").includes("$sum"));
 
 // ---------------------------------------------------------------- connection form
 const conn = { ...emptyConn("mongo"), name: "m", host: "localhost" };
@@ -170,5 +179,10 @@ assert.ok(isDocumentEngine("mongo") && !isDocumentEngine("postgres"));
 for (const feature of ["er", "schemaCompare", "plan", "sqlGen", "testData", "transactions", "activity"] as const) assert.ok(unsupportedReason(feature, "mongo"), feature);
 assert.equal(unsupportedReason("mcp", "mongo"), null);
 assert.ok(FEATURE_SUPPORT.transactions.engines.includes("postgres"));
+
+// The explorer names the URI's host, not the hidden «Servidor» default.
+assert.equal(connHost({ kind: "mongo", host: "localhost", odbcConnStr: "mongodb+srv://cluster0.example.net/app" }), "cluster0.example.net");
+assert.equal(connHost({ kind: "mongo", host: "db1", odbcConnStr: "" }), "db1");
+assert.equal(connHost({ kind: "postgres", host: "pg", odbcConnStr: "mongodb://x" }), "pg");
 
 console.log("mongo-check: ok");

@@ -2,7 +2,7 @@ import { LoaderCircle } from "lucide-solid";
 import { For, Show } from "solid-js";
 import { isTauri } from "../api";
 import { selectionExportLead } from "../sql";
-import { cancelExport, runExport, setState, state, type ExportFormat } from "../state";
+import { cancelExport, kindOf, runExport, setState, state, type ExportFormat } from "../state";
 import { Dialog } from "./Modals";
 
 const FORMATS: [ExportFormat, string, string][] = [
@@ -22,6 +22,12 @@ export function ExportDialog() {
   const opts = () => state.exportOpts;
   const setOpt = <K extends keyof Opts>(key: K, value: Opts[K]) => setState("exportOpts", key, value as never);
   const format = () => state.exportFormat;
+  /** MongoDB: no SQL INSERT, and a query's JSON is its whole documents in Extended JSON (nested values and BSON types kept). */
+  const mongo = () => kindOf(state.exportSource?.connId) === "mongo";
+  const formats = () =>
+    mongo()
+      ? FORMATS.filter(([id]) => id !== "sql").map(([id, label, hint]): [ExportFormat, string, string] => [id, label, id === "json" && !state.exportSource?.rows ? "Documentos (Extended JSON)" : hint])
+      : FORMATS;
   return (
     <Dialog title={`Exportar ${state.exportSource?.label ?? "datos"}`} class="export-dialog" onClose={() => !state.exportRunning && setState("exportOpen", false)}>
       <Show
@@ -40,7 +46,7 @@ export function ExportDialog() {
         )}
       </Show>
       <div class="format-grid">
-        <For each={FORMATS}>
+        <For each={formats()}>
           {([id, label, hint]) => (
             <button type="button" class="format-card" classList={{ on: format() === id }} disabled={state.exportRunning || (id === "xlsx" && !isTauri())} onClick={() => setState("exportFormat", id)}>
               <b>{label}</b>

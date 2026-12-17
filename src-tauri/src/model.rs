@@ -32,6 +32,20 @@ pub fn full_binary() -> bool {
     FULL_BINARY.with(|f| f.get())
 }
 
+thread_local! {
+    static WHOLE_DOCUMENTS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// A JSON export of a document database (MongoDB): each row is one column holding the whole document as Extended
+/// JSON, so nested objects, arrays and BSON types survive and the file can be imported back as documents.
+pub fn set_whole_documents(on: bool) {
+    WHOLE_DOCUMENTS.with(|f| f.set(on));
+}
+
+pub fn whole_documents() -> bool {
+    WHOLE_DOCUMENTS.with(|f| f.get())
+}
+
 impl Cell {
     pub fn int(v: i64) -> Cell {
         if (-JS_SAFE_INT..=JS_SAFE_INT).contains(&v) {
