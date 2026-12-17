@@ -776,8 +776,10 @@ kbd {
 .field.grow, .grow { flex: 1; }
 .input-group { display: flex; gap: 6px; }
 .input-group input { flex: 1; }
-.form-row { display: flex; gap: 12px; align-items: flex-start; }
-.form-row > .field { flex: 1; }
+.form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.form-row > .field { flex: 1 1 12rem; min-width: 0; }
+/* A select is as wide as its longest option (a select cannot end in an ellipsis): the next field wraps if need be. */
+.form-row > .field:has(> select) { flex-basis: auto; }
 .checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .check { display: inline-flex; align-items: center; gap: 7px; font-size: 0.9615rem; cursor: pointer; }
 .check small { color: var(--text-faint); }
