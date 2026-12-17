@@ -2611,6 +2611,10 @@ textarea.td-param { height: auto; min-height: 26px; padding: 4px 6px; resize: ve
 
 /* CSV import */
 .import-dialog { height: min(640px, calc(100vh - 48px)); }
+/* The body fills the dialog between its title and buttons: the drop zone takes the whole width and the free height
+   (a button shrinks to its text, and the empty panel sat under the buttons), the column map the rest once a file is in. */
+.import-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.import-body > .drop-zone { width: 100%; flex: 1; justify-content: center; }
 .drop-zone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 44px 20px; border: 2px dashed var(--border-strong); border-radius: var(--radius-xl); color: var(--text-muted); text-align: center; transition: border-color var(--motion-fast), background var(--motion-fast); }
 .drop-zone:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .drop-zone b { color: var(--text); font-weight: 600; }
