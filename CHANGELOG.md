@@ -6,6 +6,8 @@ All notable changes to Celer are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-17
+
 ### Fixed
 - **Tamaño de la interfaz scales the whole app.** Every text size is relative to it now, including tab titles, toolbars,
   the status bar, dialog labels, the theme editor and the results grid (its text, header and row height), so 11 or
@@ -1264,7 +1266,8 @@ All notable changes to Celer are documented here. The format follows
 - Phase 1 client: SQL Server, Informix, SQLite and ODBC drivers, CodeMirror editor, canvas grid, table viewer,
   export, history and themes.
 
-[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.9.0...HEAD
+[Unreleased]: https://github.com/e-omunoz/celer/compare/v2.9.1...HEAD
+[2.9.1]: https://github.com/e-omunoz/celer/compare/v2.9.0...v2.9.1
 [2.9.0]: https://github.com/e-omunoz/celer/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/e-omunoz/celer/compare/v2.7.0...v2.8.0
 [2.7.0]: https://github.com/e-omunoz/celer/compare/v2.6.0...v2.7.0
