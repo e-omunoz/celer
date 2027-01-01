@@ -32,7 +32,7 @@ anyhow = "1"
 keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native-sync-persistent", "crypto-rust"] }
 uuid = { version = "1", features = ["v4"] }
 # constant_memory: Excel exports stream rows to a temp file instead of keeping the workbook in RAM (src/export.rs)
-rust_xlsxwriter = { version = "0.105", default-features = false, features = ["constant_memory"] }
+rust_xlsxwriter = { version = "0.107", default-features = false, features = ["constant_memory"] }
 ureq = "3"
 sha2 = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate"] }
@@ -49,11 +49,11 @@ native-tls = "0.2"
 rust_decimal = { version = "1", features = ["db-postgres"] }
 # MySQL / MariaDB — owned by src/mysql.rs
 mysql = { version = "28", default-features = false, features = ["minimal-rust", "native-tls"] }
-calamine = { version = "0.40.0", features = ["dates"] }
+calamine = { version = "0.41.0", features = ["dates"] }
 # SSH tunnels (src/ssh.rs): pure Rust, ring for the crypto (no C toolchain beyond what ring needs)
 # Since 0.66 ciphers, key exchanges, key types and encrypted-key decoding are features: everything the defaults bring
 # except aws-lc-rs (ring is the crypto backend), so the algorithms servers negotiate stay what 0.65 always built in
-russh = { version = "0.66", default-features = false, features = [
+russh = { version = "0.67", default-features = false, features = [
     "ring", "flate2", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem",
     "kex-mlkem-nistp", "key-ecdsa", "key-mldsa", "key-rsa", "key-encryption", "hash-sha1",
 ] }
