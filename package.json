@@ -10,30 +10,30 @@
     "tauri": "tauri"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@anthropic-ai/sdk": "^1.25.0",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",
     "@codemirror/lang-sql": "^6.10.0",
     "@codemirror/language": "^6.13.1",
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.3",
-    "@fontsource/inter": "^5.3.2",
-    "@fontsource/jetbrains-mono": "^5.3.1",
-    "@fontsource/source-serif-4": "^5.3.2",
+    "@codemirror/view": "^6.44.5",
+    "@fontsource/inter": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/source-serif-4": "^6.0.2",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.9.0",
     "@tauri-apps/plugin-opener": "^2",
-    "html-to-image": "^1.11.13",
-    "lucide-solid": "^1.91.0",
-    "solid-js": "^1.9.21",
+    "html-to-image": "^2.3.78",
+    "lucide-solid": "^1.96.0",
+    "solid-js": "^2.0.6",
     "sql.js": "^1.17.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2",
-    "simple-icons": "^16.41.0",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.2",
+    "simple-icons": "^16.42.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.6",
     "vite-plugin-solid": "^2.11.17"
   }
 }
